@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">SkottieAndroid</string>
+
+    <string name="image_is_error">Image is error!</string>
+    <string name="all">All</string>
+    <string name="next">Next</string>
+    <string name="no_media">No Media</string>
+    <string name="select_0_photos">Select 0 photos</string>
+    <string name="long_press_and_drag_to_swap_order">Long press and drag to swap order</string>
+    <string name="all_empty_slots_have_been_selected">All empty slots have been selected</string>
+    <string name="you_need_to_choose_more_0_photos">You need to choose more 0 photos</string>
+</resources>

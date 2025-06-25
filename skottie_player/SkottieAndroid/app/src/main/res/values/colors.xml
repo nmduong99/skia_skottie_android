@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rippleColor">#66FF4E78</color>
+    <color name="activityBackground">#141414</color>
+    <color name="activityBackgroundGreater">#333333</color>
+    <color name="colorAccent">#FF4E78</color>
+    <color name="colorBorderSelectingMedia">#4D4D55</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

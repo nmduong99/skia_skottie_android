@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="@dimen/_1sdp">
+
+    <androidx.constraintlayout.utils.widget.ImageFilterView
+        android:id="@+id/mediaThumb"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:scaleType="centerCrop"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintDimensionRatio="1:1"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:round="@dimen/_8sdp"
+        tools:src="@tools:sample/avatars" />
+
+    <TextView
+        android:id="@+id/mediaTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="@dimen/_10sdp"
+        android:background="@drawable/bg_media_time"
+        android:lineSpacingExtra="8sp"
+        android:paddingHorizontal="@dimen/_5sdp"
+        android:paddingVertical="@dimen/_2sdp"
+        android:textColor="@color/white"
+        android:textSize="@dimen/_10ssp"
+        app:layout_constraintStart_toStartOf="@id/mediaThumb"
+        app:layout_constraintTop_toTopOf="@id/mediaThumb"
+        tools:text="01:24" />
+
+    <View
+        android:id="@+id/viewSelected"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/bg_view_selected_media"
+        app:layout_constraintBottom_toBottomOf="@id/mediaThumb"
+        app:layout_constraintEnd_toEndOf="@id/mediaThumb"
+        app:layout_constraintStart_toStartOf="@id/mediaThumb"
+        app:layout_constraintTop_toTopOf="@id/mediaThumb" />
+
+    <TextView
+        android:id="@+id/textNumberSelected"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:gravity="center"
+        android:textColor="@color/white"
+        android:textSize="@dimen/_30ssp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="+2" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

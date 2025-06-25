@@ -1,0 +1,53 @@
+//
+// Copyright 2011 Tero Saarni
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+#ifndef LOGGER_H
+#define LOGGER_H
+
+#ifndef _WIN32
+#include <strings.h>
+#include <android/log.h>
+
+#ifndef LOG_TAG
+#define LOG_TAG "native_xxxMediaMuxerxxx"
+#endif
+
+
+
+#ifdef NDEBUG
+
+#define LOG_INFO(...)
+#define LOG_DEBUG(...)
+#define LOG_ERROR(...)
+
+#else
+
+#define LOG_INFO(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+#define LOG_DEBUG(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
+#define LOG_ERROR(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+
+#endif // NDEBUG
+
+#else
+#define LOG_INFO(...) printf(__VA_ARGS__)
+#define LOG_DEBUG(...) printf(__VA_ARGS__)
+#define LOG_ERROR(...) printf(__VA_ARGS__)
+#endif // !_WIN32
+
+
+
+
+#endif // LOGGER_H

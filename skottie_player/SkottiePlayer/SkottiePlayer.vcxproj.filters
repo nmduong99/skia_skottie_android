@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="SkottiePlayer.cpp" />
+    <ClCompile Include="EglConfig.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="DwImageResourcesProvider.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="DwSkottieSingleton.h">
+      <Filter>Headers</Filter>
+    </ClCompile>
+    <ClCompile Include="json11.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Sources">
+      <UniqueIdentifier>{3b715d21-8ae3-481b-abac-630159196fa6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Headers">
+      <UniqueIdentifier>{5c259329-cfc2-4069-99e9-b6389e60d13c}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="EglConfig.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="logger.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="SkottieRenderer.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="DwImageResourcesProvider.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="json11.hpp">
+      <Filter>Headers</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
