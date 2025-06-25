@@ -2740,7 +2740,14 @@ if (skia_enable_tools) {
     test_app("skottie_android") {
       is_shared_library = true
 
-      sources = [ "platform_tools/android/apps/skottie/skottielib/src/main/cpp/native-lib.cpp" ]
+      sources = [
+      "platform_tools/android/apps/skottie/skottielib/src/main/cpp/native-lib-2.cpp",
+      "skottie_player/SkottiePlayer/DwImageResourcesProvider.cpp",
+      "skottie_player/SkottiePlayer/DwImageResourcesProvider.h",
+      "skottie_player/SkottiePlayer/DwSkottieSingleton.h",
+      "skottie_player/SkottiePlayer/json11.hpp",
+      "skottie_player/SkottiePlayer/json11.cpp"
+       ]
       libs = []
 
       deps = [

@@ -130,19 +130,22 @@ sk_sp<SkImage> MultiFrameImageAsset::generateFrame(float t) {
     auto decode = [](sk_sp<SkImage> image) {
         SkASSERT(image->isLazyGenerated());
 
-        static constexpr size_t kMaxArea = 2048 * 2048;
+        //static constexpr size_t kMaxArea = 2048 * 2048;
+        static constexpr size_t kMaxArea = 512 * 512;
         const auto image_area = SkToSizeT(image->width() * image->height());
-
+        SkDEBUGF("www image width x height =  %d x %d \n", image->width(), image->height());
         if (image_area > kMaxArea) {
             // When the image is too large, decode and scale down to a reasonable size.
             const auto scale = std::sqrt(static_cast<float>(kMaxArea) / image_area);
             const auto info  = SkImageInfo::MakeN32Premul(scale * image->width(),
                                                           scale * image->height());
+            SkDEBUGF("www image is too large, scale factor %.2f\n", scale);
+
             SkBitmap bm;
             if (bm.tryAllocPixels(info, info.minRowBytes()) &&
                     image->scalePixels(bm.pixmap(),
-                                       SkSamplingOptions(SkFilterMode::kLinear,
-                                                         SkMipmapMode::kNearest),
+                                       SkSamplingOptions(SkFilterMode::kNearest,
+                                                         SkMipmapMode::kNone),
                                        SkImage::kDisallow_CachingHint)) {
                 image = bm.asImage();
             }
@@ -150,6 +153,7 @@ sk_sp<SkImage> MultiFrameImageAsset::generateFrame(float t) {
             // When the image size is OK, just force-decode.
             image = image->makeRasterImage();
         }
+        SkDEBUGF("www image width x height =  %d x %d \n", image->width(), image->height());
 
         return image;
     };
