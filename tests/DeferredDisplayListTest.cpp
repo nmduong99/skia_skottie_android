@@ -20,11 +20,11 @@
 #include "include/core/SkSurfaceProps.h"
 #include "include/core/SkTypes.h"
 #include "include/gpu/GpuTypes.h"
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/GrContextThreadSafeProxy.h"
-#include "include/gpu/GrDirectContext.h"
-#include "include/gpu/GrRecordingContext.h"
-#include "include/gpu/GrTypes.h"
+#include "include/gpu/ganesh/GrBackendSurface.h"
+#include "include/gpu/ganesh/GrContextThreadSafeProxy.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
+#include "include/gpu/ganesh/GrRecordingContext.h"
+#include "include/gpu/ganesh/GrTypes.h"
 #include "include/gpu/ganesh/SkImageGanesh.h"
 #include "include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "include/private/chromium/GrDeferredDisplayList.h"
@@ -39,9 +39,9 @@
 #include "src/gpu/ganesh/GrTextureProxy.h"
 #include "tests/CtsEnforcement.h"
 #include "tests/Test.h"
+#include "tools/ganesh/ProxyUtils.h"
 #include "tools/gpu/BackendSurfaceFactory.h"
 #include "tools/gpu/ManagedBackendTexture.h"
-#include "tools/gpu/ProxyUtils.h"
 
 #include <cstddef>
 #include <initializer_list>
@@ -53,13 +53,13 @@ struct GrContextOptions;
 
 #ifdef SK_GL
 #include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
-#include "include/gpu/gl/GrGLTypes.h"
+#include "include/gpu/ganesh/gl/GrGLTypes.h"
 #include "src/gpu/ganesh/gl/GrGLDefines.h"
 #endif
 
 #ifdef SK_VULKAN
 #include "include/gpu/ganesh/vk/GrVkBackendSurface.h"
-#include "include/gpu/vk/GrVkTypes.h"
+#include "include/gpu/ganesh/vk/GrVkTypes.h"
 #include "include/private/chromium/GrVkSecondaryCBDrawContext.h"
 #include "src/gpu/ganesh/vk/GrVkCaps.h"
 #include "tools/gpu/vk/VkTestHelper.h"
@@ -118,9 +118,9 @@ static bool is_compatible(const GrSurfaceCharacterization& gsc, const GrBackendT
 
 class SurfaceParameters {
 public:
-    static const int kNumParams      = 13;
+    static const int kNumParams      = 12;
     static const int kFBO0Count      = 9;
-    static const int kVkSCBCount     = 12;
+    static const int kVkSCBCount     = 11;
 
     SurfaceParameters(GrRecordingContext* rContext)
             : fBackend(rContext->backend())
@@ -138,16 +138,17 @@ public:
             , fIsProtected(skgpu::Protected::kNo)
             , fVkRTSupportsInputAttachment(false)
             , fForVulkanSecondaryCommandBuffer(false) {
-#ifdef SK_VULKAN
-        if (rContext->backend() == GrBackendApi::kVulkan) {
-            auto vkCaps = static_cast<const GrVkCaps*>(rContext->priv().caps());
-            fCanBeProtected = vkCaps->supportsProtectedContent();
+        const GrCaps* caps = rContext->priv().caps();
+
+        if (rContext->backend() == GrBackendApi::kOpenGL ||
+            rContext->backend() == GrBackendApi::kVulkan) {
+            fCanBeProtected = caps->supportsProtectedContent();
             if (fCanBeProtected) {
                 fIsProtected = skgpu::Protected::kYes;
             }
         }
-#endif
-        if (!rContext->priv().caps()->mipmapSupport()) {
+
+        if (!caps->mipmapSupport()) {
             fShouldCreateMipMaps = skgpu::Mipmapped::kNo;
         }
     }
@@ -227,11 +228,6 @@ public:
             set(fIsTextureable, false);
             break;
         case 11:
-            if (fCanBeProtected) {
-                set(fIsProtected, skgpu::Protected(!static_cast<bool>(fIsProtected)));
-            }
-            break;
-        case 12:
             if (GrBackendApi::kVulkan == fBackend) {
                 set(fForVulkanSecondaryCommandBuffer, true);
                 set(fUsesGLFBO0, false);
@@ -299,7 +295,7 @@ public:
             GrGLFramebufferInfo fboInfo;
             fboInfo.fFBOID = 0;
             fboInfo.fFormat = GR_GL_RGBA8;
-            fboInfo.fProtected = skgpu::Protected::kNo;
+            fboInfo.fProtected = fIsProtected;
             static constexpr int kStencilBits = 8;
             GrBackendRenderTarget backendRT =
                     GrBackendRenderTargets::MakeGL(fWidth, fHeight, 1, kStencilBits, fboInfo);
@@ -1053,9 +1049,13 @@ DEF_GANESH_TEST_FOR_RENDERING_CONTEXTS(DDLCreateCharacterizationFailures,
                                        reporter,
                                        ctxInfo,
                                        CtsEnforcement::kNever) {
+    using namespace skgpu;
+
     auto dContext = ctxInfo.directContext();
     size_t maxResourceBytes = dContext->getResourceCacheLimit();
     auto proxy = dContext->threadSafeProxy().get();
+
+    Protected isProtected = Protected(dContext->priv().caps()->supportsProtectedContent());
 
     auto check_create_fails = [proxy, reporter, maxResourceBytes](
                                       const GrBackendFormat& backendFormat,
@@ -1064,7 +1064,7 @@ DEF_GANESH_TEST_FOR_RENDERING_CONTEXTS(DDLCreateCharacterizationFailures,
                                       SkColorType ct,
                                       bool willUseGLFBO0,
                                       bool isTextureable,
-                                      skgpu::Protected prot,
+                                      Protected prot,
                                       bool vkRTSupportsInputAttachment,
                                       bool forVulkanSecondaryCommandBuffer) {
         const SkSurfaceProps surfaceProps(0x0, kRGB_H_SkPixelGeometry);
@@ -1079,7 +1079,7 @@ DEF_GANESH_TEST_FOR_RENDERING_CONTEXTS(DDLCreateCharacterizationFailures,
                                               1,
                                               kBottomLeft_GrSurfaceOrigin,
                                               surfaceProps,
-                                              skgpu::Mipmapped::kNo,
+                                              Mipmapped::kNo,
                                               willUseGLFBO0,
                                               isTextureable,
                                               prot,
@@ -1119,47 +1119,42 @@ DEF_GANESH_TEST_FOR_RENDERING_CONTEXTS(DDLCreateCharacterizationFailures,
     // In each of the check_create_fails calls there is one bad parameter that should cause the
     // creation of the characterization to fail.
     check_create_fails(goodBackendFormat, goodWidth, badHeights[0], kGoodCT, kGoodUseFBO0,
-                       kIsTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment, kGoodForVkSCB);
+                       kIsTextureable, isProtected, kGoodVkInputAttachment, kGoodForVkSCB);
     check_create_fails(goodBackendFormat, goodWidth, badHeights[1], kGoodCT, kGoodUseFBO0,
-                       kIsTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment, kGoodForVkSCB);
+                       kIsTextureable, isProtected, kGoodVkInputAttachment, kGoodForVkSCB);
     check_create_fails(goodBackendFormat, badWidths[0], goodHeight, kGoodCT, kGoodUseFBO0,
-                       kIsTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment, kGoodForVkSCB);
+                       kIsTextureable, isProtected, kGoodVkInputAttachment, kGoodForVkSCB);
     check_create_fails(goodBackendFormat, badWidths[1], goodHeight, kGoodCT, kGoodUseFBO0,
-                       kIsTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment, kGoodForVkSCB);
+                       kIsTextureable, isProtected, kGoodVkInputAttachment, kGoodForVkSCB);
     check_create_fails(badBackendFormat, goodWidth, goodHeight, kGoodCT, kGoodUseFBO0,
-                       kIsTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment, kGoodForVkSCB);
+                       kIsTextureable, isProtected, kGoodVkInputAttachment, kGoodForVkSCB);
     check_create_fails(goodBackendFormat, goodWidth, goodHeight, kBadCT, kGoodUseFBO0,
-                       kIsTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment, kGoodForVkSCB);
+                       kIsTextureable, isProtected, kGoodVkInputAttachment, kGoodForVkSCB);
     // This fails because we always try to make a characterization that is textureable and we can't
     // have UseFBO0 be true and textureable.
     check_create_fails(goodBackendFormat, goodWidth, goodHeight, kGoodCT, kBadUseFBO0,
-                       kIsTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment, kGoodForVkSCB);
+                       kIsTextureable, isProtected, kGoodVkInputAttachment, kGoodForVkSCB);
     if (dContext->backend() == GrBackendApi::kVulkan) {
-        // The bad parameter in this case is the skgpu::Protected::kYes since none of our test contexts
-        // are made protected we can't have a protected surface.
-        check_create_fails(goodBackendFormat, goodWidth, goodHeight, kGoodCT, kGoodUseFBO0,
-                           kIsTextureable, skgpu::Protected::kYes, kGoodVkInputAttachment,
-                           kGoodForVkSCB);
         // The following fails because forVulkanSecondaryCommandBuffer is true and
         // isTextureable is true. This is not a legal combination.
         check_create_fails(goodBackendFormat, goodWidth, goodHeight, kGoodCT, kGoodUseFBO0,
-                           kIsTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment, kBadForVkSCB);
+                           kIsTextureable, isProtected, kGoodVkInputAttachment, kBadForVkSCB);
         // The following fails because forVulkanSecondaryCommandBuffer is true and
         // vkRTSupportsInputAttachment is true. This is not a legal combination.
         check_create_fails(goodBackendFormat, goodWidth, goodHeight, kGoodCT, kGoodUseFBO0,
-                           kIsNotTextureable, skgpu::Protected::kNo, kBadVkInputAttachment,
+                           kIsNotTextureable, isProtected, kBadVkInputAttachment,
                            kBadForVkSCB);
         // The following fails because forVulkanSecondaryCommandBuffer is true and
         // willUseGLFBO0 is true. This is not a legal combination.
         check_create_fails(goodBackendFormat, goodWidth, goodHeight, kGoodCT, kBadUseFBO0,
-                           kIsNotTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment,
+                           kIsNotTextureable, isProtected, kGoodVkInputAttachment,
                            kBadForVkSCB);
     } else {
         // The following set vulkan only flags on non vulkan backends.
         check_create_fails(goodBackendFormat, goodWidth, goodHeight, kGoodCT, kGoodUseFBO0,
-                           kIsTextureable, skgpu::Protected::kNo, kBadVkInputAttachment, kGoodForVkSCB);
+                           kIsTextureable, isProtected, kBadVkInputAttachment, kGoodForVkSCB);
         check_create_fails(goodBackendFormat, goodWidth, goodHeight, kGoodCT, kGoodUseFBO0,
-                           kIsNotTextureable, skgpu::Protected::kNo, kGoodVkInputAttachment,
+                           kIsNotTextureable, isProtected, kGoodVkInputAttachment,
                            kBadForVkSCB);
     }
 }
@@ -1188,15 +1183,22 @@ DEF_GANESH_TEST_FOR_RENDERING_CONTEXTS(DDLSkSurfaceFlush,
                                        reporter,
                                        ctxInfo,
                                        CtsEnforcement::kNever) {
+    using namespace skgpu;
+
     auto context = ctxInfo.directContext();
 
+    Protected isProtected = Protected(context->priv().caps()->supportsProtectedContent());
+
     SkImageInfo ii = SkImageInfo::Make(32, 32, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
-    sk_sp<SkSurface> s = SkSurfaces::RenderTarget(context, skgpu::Budgeted::kNo, ii);
+    sk_sp<SkSurface> s = SkSurfaces::RenderTarget(context, Budgeted::kNo, ii);
 
     GrSurfaceCharacterization characterization;
     SkAssertResult(s->characterize(&characterization));
 
-    auto mbet = sk_gpu_test::ManagedBackendTexture::MakeFromInfo(context, ii);
+    auto mbet = sk_gpu_test::ManagedBackendTexture::MakeFromInfo(context, ii,
+                                                                 Mipmapped::kNo,
+                                                                 Renderable::kNo,
+                                                                 isProtected);
     if (!mbet) {
         ERRORF(reporter, "Could not make texture.");
         return;

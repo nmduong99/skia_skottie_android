@@ -1,17 +1,22 @@
-load("@io_bazel_rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 load("//bazel:flags.bzl", "string_flag_with_values")
-load("//bazel:skia_rules.bzl", "exports_files_legacy")
+
+package(
+    default_applicable_licenses = ["//:license"],
+)
 
 licenses(["notice"])
-
-exports_files_legacy()
 
 go_library(
     name = "adb_test_runner_lib",
     srcs = ["adb_test_runner.go"],
     importpath = "go.skia.org/skia/tools/testrunners/common/android/adb_test_runner",
     visibility = ["//visibility:private"],
-    deps = ["//bazel/device_specific_configs"],
+    deps = [
+        "//bazel/device_specific_configs",
+        "@org_golang_x_exp//slices",
+        "@org_skia_go_infra//go/exec",
+    ],
 )
 
 go_binary(
@@ -28,7 +33,7 @@ string_flag_with_values(
     name = "adb_platform",
     values = [
         # These are shorthand for rules_go platforms, e.g.
-        # @io_bazel_rules_go//go/toolchain:linux_amd64.
+        # @rules_go//go/toolchain:linux_amd64.
         #
         # To make the CPU part more readable, we replace "amd64" with "x86", which makes it more
         # visually distinct from "arm64". We map the CPU dimension back to GOARCH style in
@@ -49,5 +54,9 @@ go_test(
     name = "adb_test_runner_test",
     srcs = ["adb_test_runner_test.go"],
     embed = [":adb_test_runner_lib"],
-    deps = ["@com_github_stretchr_testify//assert"],
+    deps = [
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_skia_go_infra//go/exec",
+    ],
 )

@@ -1,4 +1,5 @@
 diagnostic(off, derivative_uniformity);
+diagnostic(off, chromium.unreachable_code);
 struct FSOut {
   @location(0) sk_FragColor: vec4<f32>,
 };
@@ -13,7 +14,6 @@ fn _skslMain(_stageOut: ptr<function, FSOut>) {
           if x < 1.0 {
             break;
           }
-          // fallthrough
         }
         x = 1.0;
       }

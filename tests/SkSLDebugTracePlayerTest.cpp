@@ -29,16 +29,13 @@
 #include <utility>
 #include <vector>
 
-#if defined(SKSL_ENABLE_TRACING)
-
 using LineNumberMap = SkSL::SkSLDebugTracePlayer::LineNumberMap;
 
 static sk_sp<SkSL::DebugTracePriv> make_trace(skiatest::Reporter* r,
                                               std::string src) {
     auto debugTrace = sk_make_sp<SkSL::DebugTracePriv>();
 
-    SkSL::ShaderCaps caps;
-    SkSL::Compiler compiler(&caps);
+    SkSL::Compiler compiler;
     SkSL::ProgramSettings settings;
     settings.fOptimize = false;
 
@@ -951,5 +948,3 @@ half4 main(float2 xy) {     // Line 8
     player.stepOut();
     REPORTER_ASSERT(r, player.getCurrentLine() == 6);
 }
-
-#endif  // defined(SKSL_ENABLE_TRACING)

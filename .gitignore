@@ -49,6 +49,7 @@ bin/clang-format.exe
 bin/sk
 bin/sk.exe
 bin/sk.version
+third_party/gn
 third_party/ninja
 bin/ninja
 bin/ninja.exe
@@ -59,6 +60,9 @@ node_modules
 tools/lottiecap/filmstrip.png
 
 bazel-*
+
+Cargo.lock
+target/
 
 # A user is free to specify custom builds or options here without them being checked in.
 bazel/user/buildrc

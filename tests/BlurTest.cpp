@@ -10,7 +10,6 @@
 #include "include/core/SkBlurTypes.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColor.h"
-#include "include/core/SkColorPriv.h"
 #include "include/core/SkColorType.h"
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkMaskFilter.h"
@@ -28,12 +27,13 @@
 #include "include/core/SkTypes.h"
 #include "include/effects/SkPerlinNoiseShader.h"
 #include "include/gpu/GpuTypes.h"
-#include "include/gpu/GrDirectContext.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
 #include "include/gpu/ganesh/SkSurfaceGanesh.h"
-#include "include/private/base/SkFloatBits.h"
 #include "include/private/base/SkTPin.h"
+#include "src/base/SkFloatBits.h"
 #include "src/base/SkMathPriv.h"
 #include "src/core/SkBlurMask.h"
+#include "src/core/SkColorPriv.h"
 #include "src/core/SkMask.h"
 #include "src/core/SkMaskFilterBase.h"
 #include "src/effects/SkEmbossMaskFilter.h"
@@ -48,6 +48,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+
+#if defined(SK_GRAPHITE)
+#include "include/gpu/graphite/Context.h"
+#include "include/gpu/graphite/Surface.h"
+#endif
 
 struct GrContextOptions;
 
@@ -140,8 +145,7 @@ DEF_TEST(BlurDrawing, reporter) {
             for (size_t test = 0; test < std::size(tests); ++test) {
                 SkPath path;
                 tests[test].addPath(&path);
-                SkPath strokedPath;
-                skpathutils::FillPathWithPaint(path, paint, &strokedPath);
+                SkPath strokedPath = skpathutils::FillPathWithPaint(path, paint);
                 SkRect refBound = strokedPath.getBounds();
                 SkIRect iref;
                 refBound.roundOut(&iref);
@@ -326,8 +330,7 @@ DEF_TEST(BlurSigmaRange, reporter) {
         { 0.3f, 100.3f },
         { 2.3f, 50.3f }     // a little divet to throw off the rect special case
     };
-    SkPath polyPath;
-    polyPath.addPoly(polyPts, std::size(polyPts), true);
+    auto polyPath = SkPath::Polygon(polyPts, true);
 
     int rectSpecialCaseResult[kSize];
     int generalCaseResult[kSize];
@@ -392,7 +395,8 @@ DEF_TEST(BlurAsABlur, reporter) {
                     }
 
                     const SkRect src = {0, 0, 100, 100};
-                    const auto dst = mf->approximateFilteredBounds(src);
+                    SkRect dst;
+                    as_MFB(mf)->computeFastBounds(src, &dst);
 
                     // This is a very conservative test. With more knowledge, we could
                     // consider more stringent tests.
@@ -586,3 +590,73 @@ DEF_TEST(zero_blur, reporter) {
     SkIPoint offset;
     bitmap.extractAlpha(&alpha, &paint, nullptr, &offset);
 }
+
+///////////////////////////////////////////////////////////////////////////////////////////
+
+// b/444805331 : Fuzzer created a view matrix that did not preserveRightAngles but could still
+// result in a rect, resulting in a rect in a rrect only path.
+DEF_GANESH_TEST_FOR_RENDERING_CONTEXTS(BlurDegenerateAffineFuzzer,
+                                       reporter,
+                                       ctxInfo,
+                                       CtsEnforcement::kNever) {
+    auto context = ctxInfo.directContext();
+    SkImageInfo ii = SkImageInfo::Make(128, 128, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
+    sk_sp<SkSurface> surface(SkSurfaces::RenderTarget(context, skgpu::Budgeted::kNo, ii));
+    if (!surface) {
+        ERRORF(reporter, "Could not create surface.");
+        return;
+    }
+    SkCanvas* canvas = surface->getCanvas();
+    canvas->clear(SK_ColorBLACK);
+
+    SkPaint paint;
+    paint.setColor(SK_ColorRED);
+    // Set respectCTM to false to get past the skgpu::BlurIsEffectivelyIdentity check
+    paint.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, 128.0f, /*respectCTM=*/false));
+
+    // Create a degenerate affine matrix [0 tiny 0][tiny 0 0][0 0 1]. This fails
+    // preservesRightAngles() because it's degenerate, but its 90-degree rotational structure still
+    // passes rectStaysRect().
+    const float tiny = .000001f;
+    SkMatrix matrix = SkMatrix::MakeAll(0.f,  tiny, 0.f,
+                                        tiny, 0.f,  0.f,
+                                        0.f,  0.f,  1.f);
+
+    // Verify our matrix has the magic properties
+    REPORTER_ASSERT(reporter, !matrix.preservesRightAngles());
+    REPORTER_ASSERT(reporter, matrix.rectStaysRect());
+
+    canvas->concat(matrix);
+    canvas->drawRect(SkRect::MakeWH(100.f, 100.f), paint);
+    context->flushAndSubmit();  // The test passes if no assertions are hit
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////
+
+#if defined(SK_GRAPHITE)
+
+// Reproducing integer overflow in https://g-issues.skia.org/issues/413427423
+DEF_GRAPHITE_TEST_FOR_RENDERING_CONTEXTS(BlurPointCircle,
+                                         reporter,
+                                         context,
+                                         CtsEnforcement::kNever) {
+    using namespace skgpu::graphite;
+    SkImageInfo ii = SkImageInfo::Make(SkISize::Make(1, 1),
+                                       SkColorType::kRGBA_8888_SkColorType,
+                                       SkAlphaType::kPremul_SkAlphaType);
+    std::unique_ptr<Recorder> recorder = context->makeRecorder();
+    sk_sp<SkSurface> surface = SkSurfaces::RenderTarget(recorder.get(), ii);
+    SkCanvas* canvas = surface->getCanvas();
+
+    SkPaint paint;
+    paint.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, 5.f, /*respectCTM=*/false));
+
+    canvas->concat(SkMatrix::MakeAll(0.000256608007f, 0.f, 0.f,
+                                     0.f, 0.000256608007f, 0.f,
+                                     0.f, 0.f, 1.f));
+    canvas->drawArc(SkRect::MakeLTRB(-1, -1, 1, 1), 0.f, 360.f, false, paint);
+
+    (void) recorder->snap();
+}
+
+#endif // SK_GRAPHITE

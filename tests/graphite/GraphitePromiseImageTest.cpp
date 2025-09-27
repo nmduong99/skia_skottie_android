@@ -187,9 +187,11 @@ void setup_test_context(Context* context,
     const Caps* caps = context->priv().caps();
     testCtx->fRecorder = context->makeRecorder();
 
+    skgpu::Protected isProtected = skgpu::Protected(caps->protectedSupport());
+
     TextureInfo textureInfo = caps->getDefaultSampledTextureInfo(kRGBA_8888_SkColorType,
                                                                  skgpu::Mipmapped::kNo,
-                                                                 skgpu::Protected::kNo,
+                                                                 isProtected,
                                                                  skgpu::Renderable::kYes);
 
     if (invalidBackendTex) {
@@ -242,7 +244,7 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_RENDERING_CONTEXTS(NonVolatileGraphitePromiseI
                                                      context,
                                                      testGpuContext,
                                                      true,
-                                                     CtsEnforcement::kNextRelease) {
+                                                     CtsEnforcement::kApiLevel_202404) {
     constexpr SkISize kDimensions { 16, 16 };
 
     TestCtx testContext;
@@ -329,7 +331,7 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_RENDERING_CONTEXTS(
         context,
         testGpuContext,
         true,
-        CtsEnforcement::kNextRelease) {
+        CtsEnforcement::kApiLevel_202404) {
     constexpr SkISize kDimensions { 16, 16 };
 
     TestCtx testContext;
@@ -403,7 +405,7 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_RENDERING_CONTEXTS(
         context,
         testGpuContext,
         true,
-        CtsEnforcement::kNextRelease) {
+        CtsEnforcement::kApiLevel_202404) {
     // Note: these dimensions are invalid and will cause MakeGraphitePromiseTexture to fail
     constexpr SkISize kDimensions { 0, 0 };
 
@@ -424,7 +426,7 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_RENDERING_CONTEXTS(VolatileGraphitePromiseImag
                                                      context,
                                                      testGpuContext,
                                                      true,
-                                                     CtsEnforcement::kNextRelease) {
+                                                     CtsEnforcement::kApiLevel_202404) {
     constexpr SkISize kDimensions { 16, 16 };
 
     TestCtx testContext;
@@ -519,7 +521,7 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_RENDERING_CONTEXTS(VolatileGraphitePromiseImag
                                                      context,
                                                      testGpuContext,
                                                      true,
-                                                     CtsEnforcement::kNextRelease) {
+                                                     CtsEnforcement::kApiLevel_202404) {
     constexpr SkISize kDimensions { 16, 16 };
 
     TestCtx testContext;
@@ -593,7 +595,7 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_RENDERING_CONTEXTS(GraphitePromiseImageRecorde
                                                      context,
                                                      testGpuContext,
                                                      true,
-                                                     CtsEnforcement::kNextRelease) {
+                                                     CtsEnforcement::kApiLevel_202404) {
     constexpr SkISize kDimensions{ 16, 16 };
 
     for (Volatile isVolatile : { Volatile::kNo, Volatile::kYes }) {
@@ -631,7 +633,7 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_RENDERING_CONTEXTS(GraphitePromiseImageMultipl
                                                      context,
                                                      testGpuContext,
                                                      true,
-                                                     CtsEnforcement::kNextRelease) {
+                                                     CtsEnforcement::kApiLevel_202404) {
     constexpr SkISize kDimensions{ 16, 16 };
 
     static constexpr int kNumRecordings = 3;

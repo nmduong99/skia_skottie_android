@@ -7,7 +7,6 @@
 
 #include "fuzz/Fuzz.h"
 #include "fuzz/FuzzCommon.h"
-#include "include/codec/SkPngDecoder.h"
 #include "include/core/SkBitmap.h"
 #include "include/core/SkBlurTypes.h"
 #include "include/core/SkCanvas.h"
@@ -25,6 +24,7 @@
 #include "include/core/SkTypeface.h"
 #include "include/core/SkVertices.h"
 #include "include/docs/SkPDFDocument.h"
+#include "include/docs/SkPDFJpegHelpers.h"
 #include "include/effects/Sk1DPathEffect.h"
 #include "include/effects/Sk2DPathEffect.h"
 #include "include/effects/SkCornerPathEffect.h"
@@ -35,7 +35,6 @@
 #include "include/effects/SkImageFilters.h"
 #include "include/effects/SkLumaColorFilter.h"
 #include "include/effects/SkPerlinNoiseShader.h"
-#include "include/encode/SkPngEncoder.h"
 #include "include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "include/private/base/SkTo.h"
 #include "include/svg/SkSVGCanvas.h"
@@ -53,13 +52,13 @@
 #include "tools/fonts/FontToolUtils.h"
 
 #if defined(SK_GANESH)
-#include "include/gpu/GrDirectContext.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
 #include "src/gpu/ganesh/GrDirectContextPriv.h"
-#include "tools/gpu/GrContextFactory.h"
+#include "tools/ganesh/GrContextFactory.h"
 #endif
 
 #ifdef SK_GL
-#include "include/gpu/gl/GrGLFunctions.h"
+#include "include/gpu/ganesh/gl/GrGLFunctions.h"
 #include "src/gpu/ganesh/gl/GrGLGpu.h"
 #include "src/gpu/ganesh/gl/GrGLUtil.h"
 #endif
@@ -407,7 +406,7 @@ static sk_sp<SkPathEffect> make_fuzz_patheffect(Fuzz* fuzz, int depth) {
             int count;
             fuzz->nextRange(&count, 0, (int)std::size(intervals));
             fuzz->nextN(intervals, count);
-            return SkDashPathEffect::Make(intervals, count, phase);
+            return SkDashPathEffect::Make({intervals, count}, phase);
         }
         case 8: {
             SkScalar segLength, dev;
@@ -969,19 +968,19 @@ static sk_sp<SkTextBlob> make_fuzz_textblob(Fuzz* fuzz) {
                 fuzz->next(&x, &y);
                 // TODO: Test other variations of this.
                 buffer = &textBlobBuilder.allocRun(font, glyphCount, x, y);
-                (void)font.textToGlyphs(textPtr, textLen, encoding, buffer->glyphs, glyphCount);
+                (void)font.textToGlyphs(textPtr, textLen, encoding, {buffer->glyphs, glyphCount});
                 break;
             case 1:
                 fuzz->next(&y);
                 // TODO: Test other variations of this.
                 buffer = &textBlobBuilder.allocRunPosH(font, glyphCount, y);
-                (void)font.textToGlyphs(textPtr, textLen, encoding, buffer->glyphs, glyphCount);
+                (void)font.textToGlyphs(textPtr, textLen, encoding, {buffer->glyphs, glyphCount});
                 fuzz->nextN(buffer->pos, glyphCount);
                 break;
             case 2:
                 // TODO: Test other variations of this.
                 buffer = &textBlobBuilder.allocRunPos(font, glyphCount);
-                (void)font.textToGlyphs(textPtr, textLen, encoding, buffer->glyphs, glyphCount);
+                (void)font.textToGlyphs(textPtr, textLen, encoding, {buffer->glyphs, glyphCount});
                 fuzz->nextN(buffer->pos, glyphCount * 2);
                 break;
             default:
@@ -1181,7 +1180,7 @@ static void fuzz_canvas(Fuzz* fuzz, SkCanvas* canvas, int depth = 9) {
                 fuzz->nextRange(&count, 0, kMaxCount);
                 SkPoint pts[kMaxCount];
                 fuzz->nextN(pts, count);
-                canvas->drawPoints(pointMode, count, pts, paint);
+                canvas->drawPoints(pointMode, {pts, count}, paint);
                 break;
             }
             case 25: {
@@ -1519,6 +1518,10 @@ DEF_FUZZ(RasterN32Canvas, fuzz) {
     fuzz_canvas(fuzz, surface->getCanvas());
 }
 
+#if defined(SK_CODEC_DECODES_PNG_WITH_LIBPNG) && defined(SK_CODEC_ENCODES_PNG_WITH_LIBPNG)
+#include "include/codec/SkPngDecoder.h"
+#include "include/encode/SkPngEncoder.h"
+
 DEF_FUZZ(RasterN32CanvasViaSerialization, fuzz) {
     SkPictureRecorder recorder;
     fuzz_canvas(fuzz, recorder.beginRecording(SkIntToScalar(kCanvasSize.width()),
@@ -1541,12 +1544,19 @@ DEF_FUZZ(RasterN32CanvasViaSerialization, fuzz) {
     surface->getCanvas()->drawPicture(deserialized);
 }
 
+#endif
+
 DEF_FUZZ(ImageFilter, fuzz) {
+    SkBitmap bitmap;
+    if (!bitmap.tryAllocN32Pixels(256, 256)) {
+        SkDEBUGF("Could not allocate 256x256 bitmap in ImageFilter");
+        return;
+    }
+
     auto fil = make_fuzz_imageFilter(fuzz, 20);
 
     SkPaint paint;
     paint.setImageFilter(fil);
-    SkBitmap bitmap;
     SkCanvas canvas(bitmap);
     canvas.saveLayer(SkRect::MakeWH(500, 500), &paint);
 }
@@ -1664,7 +1674,7 @@ DEF_FUZZ(NativeGLCanvas, fuzz) {
 
 DEF_FUZZ(PDFCanvas, fuzz) {
     SkNullWStream stream;
-    auto doc = SkPDF::MakeDocument(&stream);
+    auto doc = SkPDF::MakeDocument(&stream, SkPDF::JPEG::MetadataWithCallbacks());
     fuzz_canvas(fuzz, doc->beginPage(SkIntToScalar(kCanvasSize.width()),
                                      SkIntToScalar(kCanvasSize.height())));
 }

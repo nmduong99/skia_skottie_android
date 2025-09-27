@@ -1,4 +1,5 @@
 diagnostic(off, derivative_uniformity);
+diagnostic(off, chromium.unreachable_code);
 struct FSOut {
   @location(0) sk_FragColor: vec4<f32>,
 };
@@ -26,7 +27,6 @@ fn switch_with_continue_in_while_loop_bi(x: i32) -> bool {
               break;
             }
           }
-          // fallthrough
         }
         val = val + i32(1);
       }
@@ -78,7 +78,6 @@ fn switch_with_break_in_do_while_loop_bi(x: i32) -> bool {
               break if i >= 10;
             }
           }
-          // fallthrough
         }
         val = val + i32(1);
       }
@@ -104,7 +103,6 @@ fn switch_with_continue_in_do_while_loop_bi(x: i32) -> bool {
               break if i >= 10;
             }
           }
-          // fallthrough
         }
         val = val + i32(1);
       }
@@ -139,7 +137,7 @@ fn do_while_loop_with_break_in_switch_bi(x: i32) -> bool {
 }
 fn _skslMain(coords: vec2<f32>) -> vec4<f32> {
   {
-    var x: i32 = i32(_globalUniforms.colorGreen.y);
+    let x: i32 = i32(_globalUniforms.colorGreen.y);
     var _0_val: i32 = 0;
     var _1_i: i32 = 0;
     switch x {
@@ -157,7 +155,6 @@ fn _skslMain(coords: vec2<f32>) -> vec4<f32> {
               break;
             }
           }
-          // fallthrough
         }
         _0_val = _0_val + i32(1);
       }

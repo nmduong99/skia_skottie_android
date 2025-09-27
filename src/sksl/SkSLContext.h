@@ -8,7 +8,7 @@
 #ifndef SKSL_CONTEXT
 #define SKSL_CONTEXT
 
-#include <memory>
+#include "include/private/base/SkAssert.h"
 
 namespace SkSL {
 
@@ -35,12 +35,17 @@ public:
     // The Context holds a pointer to our error reporter.
     ErrorReporter* fErrors;
 
+    void setErrorReporter(ErrorReporter* e) {
+        SkASSERT(e);
+        fErrors = e;
+    }
+
     // The Context holds a pointer to our module with built-in declarations.
     const Module* fModule = nullptr;
 
     // This is the current symbol table of the code we are processing, and therefore changes during
     // compilation.
-    std::shared_ptr<SymbolTable> fSymbolTable;
+    SymbolTable* fSymbolTable = nullptr;
 };
 
 }  // namespace SkSL

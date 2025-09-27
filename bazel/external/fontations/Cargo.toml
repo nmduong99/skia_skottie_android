@@ -2,15 +2,16 @@
 # declared dependencies, actual build rules are in BUILD.bazel.
 
 [package]
-name = "fontations_bridge"
+name = "fontations"
 edition = "2021"
 version = "0.1.0"
 
 [dependencies]
-read-fonts = "0.15"
-font-types = "0.4"
-skrifa = "0.15"
-cxx = "1.0.110"
+read-fonts = "0.34"
+font-types = "0.9"
+skrifa = "0.36"
+bytemuck = "1.16"
+cxx = "1.0"
 
 [lib]
 name = "fontations_ffi"

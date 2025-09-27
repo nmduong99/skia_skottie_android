@@ -8,8 +8,14 @@
 #include "modules/sksg/include/SkSGMerge.h"
 
 #include "include/core/SkCanvas.h"
+#include "include/core/SkClipOp.h"
+#include "include/core/SkPoint.h"
 #include "include/pathops/SkPathOps.h"
+#include "include/private/base/SkAssert.h"
+#include "modules/sksg/include/SkSGNode.h"
 #include "src/core/SkPathPriv.h"
+
+class SkMatrix;
 
 namespace sksg {
 
@@ -71,7 +77,9 @@ SkRect Merge::onRevalidate(InvalidationController* ic, const SkMatrix& ctm) {
 
     auto append = [&](const SkPath& path) {
         if (in_builder) {
-            builder.resolve(&fMerged);
+            if (auto result = builder.resolve()) {
+                fMerged = *result;
+            }
             in_builder = false;
         }
 
@@ -101,7 +109,9 @@ SkRect Merge::onRevalidate(InvalidationController* ic, const SkMatrix& ctm) {
     }
 
     if (in_builder) {
-        builder.resolve(&fMerged);
+        if (auto result = builder.resolve()) {
+            fMerged = *result;
+        }
     }
 
     SkPathPriv::ShrinkToFit(&fMerged);

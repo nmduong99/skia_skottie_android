@@ -7,6 +7,18 @@ load(
     "RECORD_TESTS",
 )
 
+package(
+    default_applicable_licenses = ["//:license"],
+)
+
+licenses(["notice"])
+
+skia_cc_library(
+    name = "test_type",
+    hdrs = ["TestType.h"],
+    visibility = ["//tools/gpu:__pkg__"],
+)
+
 skia_cc_library(
     name = "test_harness",
     testonly = True,
@@ -22,11 +34,13 @@ skia_cc_library(
         "CtsEnforcement.h",
         "Test.h",
         "TestHarness.h",
+        "TestType.h",
     ],
     visibility = ["//tools/testrunners/unit:__pkg__"],
     deps = [
         "//:core",
         "//src/base",
+        "//tools/timer",
     ],
 )
 
@@ -43,22 +57,35 @@ skia_cc_library(
         "//tools/fonts:test_font_manager_srcs",
     ],
     hdrs = [
+        "CtsEnforcement.h",
+        "Test.h",
+        "TestType.h",
         "//tools:Resources.h",
         "//tools:ToolUtils.h",
         "//tools/flags:CommandLineFlags.h",
         "//tools/fonts:test_empty_typeface",
     ],
+    features = ["layering_check"],
     textual_hdrs = [
         "//tools/fonts:test_fonts",
     ],
     deps = [
         "//:core",
+        "//:pathops",
         "//src/base",
+        "//src/core:core_priv",
     ] + select({
-        "@platforms//os:android": ["//:fontmgr_android_freetype"],
-        "@platforms//os:linux": ["//:fontmgr_fontconfig_freetype"],
+        "@platforms//os:android": [
+            "//:fontmgr_android",
+            "//src/ports:freetype_support",
+        ],
+        "@platforms//os:linux": [
+            "//src/ports:fontations_support",
+            "//src/ports:freetype_support",
+            "@skia//:fontmgr_fontconfig",
+        ],
         # TODO(kjlubick) mac, windows
-        "//conditions:default": ["//:fontmgr_empty"],
+        "//conditions:default": ["//:fontmgr_empty_freetype"],
     }),
 )
 
@@ -96,4 +123,8 @@ test_suite(
 android_unit_test(
     name = "android_math_test",
     srcs = ["MathTest.cpp"],
+    deps = [
+        ":tests_base",
+        "//:core",
+    ],
 )

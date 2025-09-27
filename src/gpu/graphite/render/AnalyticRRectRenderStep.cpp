@@ -7,11 +7,35 @@
 
 #include "src/gpu/graphite/render/AnalyticRRectRenderStep.h"
 
+#include "include/core/SkM44.h"
+#include "include/core/SkPaint.h"
+#include "include/core/SkRRect.h"
+#include "include/core/SkScalar.h"
+#include "include/private/base/SkAssert.h"
+#include "include/private/base/SkDebug.h"
+#include "include/private/base/SkFloatingPoint.h"
+#include "include/private/base/SkPoint_impl.h"
+#include "src/base/SkEnumBitMask.h"
 #include "src/base/SkVx.h"
 #include "src/core/SkRRectPriv.h"
+#include "src/core/SkSLTypeShared.h"
+#include "src/gpu/BufferWriter.h"
+#include "src/gpu/graphite/Attribute.h"
+#include "src/gpu/graphite/BufferManager.h"
+#include "src/gpu/graphite/DrawOrder.h"
 #include "src/gpu/graphite/DrawParams.h"
+#include "src/gpu/graphite/DrawTypes.h"
 #include "src/gpu/graphite/DrawWriter.h"
+#include "src/gpu/graphite/PipelineData.h"
+#include "src/gpu/graphite/geom/EdgeAAQuad.h"
+#include "src/gpu/graphite/geom/Geometry.h"
+#include "src/gpu/graphite/geom/Rect.h"
+#include "src/gpu/graphite/geom/Shape.h"
+#include "src/gpu/graphite/geom/Transform.h"
 #include "src/gpu/graphite/render/CommonDepthStencilSettings.h"
+
+#include <array>
+#include <cstdint>
 
 // This RenderStep is flexible and can draw filled rectangles, filled quadrilaterals with per-edge
 // AA, filled rounded rectangles with arbitrary corner radii, stroked rectangles with any join,
@@ -149,93 +173,6 @@ static skvx::float4 load_y_radii(const SkRRect& rrect) {
                         rrect.radii(SkRRect::kLowerLeft_Corner).fY};
 }
 
-static float local_aa_radius(const Transform& t, const SkV2& p) {
-    // TODO: This should be the logic for Transform::scaleFactor()
-    //              [m00 m01 * m03]                                 [f(u,v)]
-    // Assuming M = [m10 m11 * m13], define the projected p'(u,v) = [g(u,v)] where
-    //              [ *   *  *  * ]
-    //              [m30 m31 * m33]
-    //                                                        [x]     [u]
-    // f(u,v) = x(u,v) / w(u,v), g(u,v) = y(u,v) / w(u,v) and [y] = M*[v]
-    //                                                        [*] =   [0]
-    //                                                        [w]     [1]
-    //
-    // x(u,v) = m00*u + m01*v + m03
-    // y(u,v) = m10*u + m11*v + m13
-    // w(u,v) = m30*u + m31*v + m33
-    //
-    // dx/du = m00, dx/dv = m01,
-    // dy/du = m10, dy/dv = m11
-    // dw/du = m30, dw/dv = m31
-    //
-    // df/du = (dx/du*w - x*dw/du)/w^2 = (m00*w - m30*x)/w^2 = (m00 - m30*f)/w
-    // df/dv = (dx/dv*w - x*dw/dv)/w^2 = (m01*w - m31*x)/w^2 = (m01 - m31*f)/w
-    // dg/du = (dy/du*w - y*dw/du)/w^2 = (m10*w - m30*y)/w^2 = (m10 - m30*g)/w
-    // dg/dv = (dy/dv*w - y*dw/du)/w^2 = (m11*w - m31*y)/w^2 = (m11 - m31*g)/w
-    //
-    // Singular values of [df/du df/dv] define perspective correct minimum and maximum scale factors
-    //                    [dg/du dg/dv]
-    // for M evaluated at  (u,v)
-    const SkM44& matrix = t.matrix();
-    SkV4 devP = matrix.map(p.x, p.y, 0.f, 1.f);
-
-    const float dxdu = matrix.rc(0,0);
-    const float dxdv = matrix.rc(0,1);
-    const float dydu = matrix.rc(1,0);
-    const float dydv = matrix.rc(1,1);
-    const float dwdu = matrix.rc(3,0);
-    const float dwdv = matrix.rc(3,1);
-
-    float invW2 = sk_ieee_float_divide(1.f, (devP.w * devP.w));
-    // non-persp has invW2 = 1, devP.w = 1, dwdu = 0, dwdv = 0
-    float dfdu = (devP.w*dxdu - devP.x*dwdu) * invW2; // non-persp -> dxdu -> m00
-    float dfdv = (devP.w*dxdv - devP.x*dwdv) * invW2; // non-persp -> dxdv -> m01
-    float dgdu = (devP.w*dydu - devP.y*dwdu) * invW2; // non-persp -> dydu -> m10
-    float dgdv = (devP.w*dydv - devP.y*dwdv) * invW2; // non-persp -> dydv -> m11
-
-    // no-persp, these are the singular values of [m00,m01][m10,m11], which is just the upper 2x2
-    // and equivalent to SkMatrix::getMinmaxScales().
-    float s1 = dfdu*dfdu + dfdv*dfdv + dgdu*dgdu + dgdv*dgdv;
-
-    float e = dfdu*dfdu + dfdv*dfdv - dgdu*dgdu - dgdv*dgdv;
-    float f = dfdu*dgdu + dfdv*dgdv;
-    float s2 = SkScalarSqrt(e*e + 4*f*f);
-
-    float singular1 = SkScalarSqrt(0.5f * (s1 + s2));
-    float singular2 = SkScalarSqrt(0.5f * (s1 - s2));
-
-    // singular1 and 2 represent the minimum and maximum scale factors at that transformed point.
-    // Moving 1 from 'p' before transforming will move at least minimum and at most maximum from
-    // the transformed point. Thus moving between [1/max, 1/min] pre-transformation means post
-    // transformation moves between [1,max/min] so using 1/min as the local AA radius ensures that
-    // the post-transformed point is at least 1px away from the original.
-    float aaRadius = sk_ieee_float_divide(1.f, std::min(singular1, singular2));
-    if (sk_float_isfinite(aaRadius)) {
-        return aaRadius;
-    } else {
-        // Treat NaNs and infinities as +inf, which will always trigger the inset self-intersection
-        // logic that snaps inner vertices to the center instead of insetting by the local AA radius
-        return SK_FloatInfinity;
-    }
-}
-
-static float local_aa_radius(const Transform& t, const Rect& bounds) {
-    // Use the maximum radius of the 4 corners so that every local vertex uses the same offset
-    // even if it's more conservative on some corners (when the min/max scale isn't constant due
-    // to perspective).
-    if (t.type() < Transform::Type::kProjection) {
-        // Scale factors are constant, so the point doesn't really matter
-        return local_aa_radius(t, SkV2{0.f, 0.f});
-    } else {
-        // TODO can we share calculation here?
-        float tl = local_aa_radius(t, SkV2{bounds.left(), bounds.top()});
-        float tr = local_aa_radius(t, SkV2{bounds.right(), bounds.top()});
-        float br = local_aa_radius(t, SkV2{bounds.right(), bounds.bot()});
-        float bl = local_aa_radius(t, SkV2{bounds.left(), bounds.bot()});
-        return std::max(std::max(tl, tr), std::max(bl, br));
-    }
-}
-
 static bool opposite_insets_intersect(const SkRRect& rrect, float strokeRadius, float aaRadius) {
     // One AA inset per side
     const float maxInset = strokeRadius + 2.f * aaRadius;
@@ -320,14 +257,6 @@ static skvx::float2 quad_center(const EdgeAAQuad& quad) {
                         dot(quad.ys(), skvx::float4(0.25f)));
 }
 
-// Represents the per-vertex attributes used in each instance.
-struct Vertex {
-    SkV2 fPosition;
-    SkV2 fNormal;
-    float fNormalScale;
-    float fCenterWeight;
-};
-
 // Allowed values for the center weight instance value (selected at record time based on style
 // and transform), and are defined such that when (insance-weight > vertex-weight) is true, the
 // vertex should be snapped to the center instead of its regular calculation.
@@ -342,6 +271,56 @@ static constexpr float kComplexAAInsets = -1.f;
 static constexpr int kCornerVertexCount = 9; // sk_VertexID is divided by this in SkSL
 static constexpr int kVertexCount = 4 * kCornerVertexCount;
 static constexpr int kIndexCount = 69;
+
+// Represents the per-vertex attributes used in each instance.
+struct Vertex {
+    uint32_t fCornerID;
+    SkV2 fPosition;
+    SkV2 fNormal;
+    float fNormalScale;
+    float fCenterWeight;
+};
+
+// This template is repeated 4 times in the vertex buffer, for each of the four corners: TL -> TR ->
+// BR -> BL. The corner ID is used to lookup per-corner instance properties such as corner radii or
+// positions.
+template<uint32_t kCornerID>
+constexpr std::array<Vertex, kCornerVertexCount> get_per_corner_vertex_attrs() {
+    // Allowed values for the normal scale attribute. +1 signals a device-space outset along the
+    // normal away from the outer edge of the stroke. 0 signals no outset, but placed on the outer
+    // edge of the stroke. -1 signals a local inset along the normal from the inner edge.
+    constexpr float kOutset = 1.0;
+    constexpr float kInset  = -1.0;
+
+    constexpr float kCenter = 1.f; // "true" as a float
+
+    // Zero, but named this way to help call out non-zero parameters.
+    constexpr float _______ = 0.f;
+
+    constexpr float kHR2 = 0.5f * SK_FloatSqrt2; // "half root 2"
+    return {{
+        // Device-space AA outsets from outer curve
+        { kCornerID, {1.0f, 0.0f}, {1.0f, 0.0f}, kOutset, _______ },
+        { kCornerID, {1.0f, 0.0f}, {kHR2, kHR2}, kOutset, _______ },
+        { kCornerID, {0.0f, 1.0f}, {kHR2, kHR2}, kOutset, _______ },
+        { kCornerID, {0.0f, 1.0f}, {0.0f, 1.0f}, kOutset, _______ },
+
+        // Outer anchors (no local or device-space normal outset)
+        { kCornerID, {1.0f, 0.0f}, {kHR2, kHR2}, _______, _______ },
+        { kCornerID, {0.0f, 1.0f}, {kHR2, kHR2}, _______, _______ },
+
+        // Inner curve (with additional AA inset in the common case)
+        { kCornerID, {1.0f, 0.0f}, {1.0f, 0.0f}, kInset,  _______ },
+        { kCornerID, {0.0f, 1.0f}, {0.0f, 1.0f}, kInset,  _______ },
+
+        // Center filling vertices (equal to inner AA insets unless 'center' triggers a fill).
+        // TODO: On backends that support "cull" distances (and with SkSL support), these vertices
+        // and their corresponding triangles can be completely removed. The inset vertices can
+        // set their cull distance value to cause all filling triangles to be discarded or not
+        // depending on the instance's style.
+        { kCornerID, {1.0f, 0.0f}, {1.0f, 0.0f}, kInset,  kCenter },
+    }};
+}
 
 static void write_index_buffer(VertexWriter writer) {
     static constexpr uint16_t kTL = 0 * kCornerVertexCount;
@@ -370,73 +349,38 @@ static void write_index_buffer(VertexWriter writer) {
         kTL+6 // close
     };
 
-    writer << kIndices;
+    if (writer) {
+        writer << kIndices;
+    } // otherwise static buffer creation failed, so do nothing; Context initialization will fail.
 }
 
 static void write_vertex_buffer(VertexWriter writer) {
-    // Allowed values for the normal scale attribute. +1 signals a device-space outset along the
-    // normal away from the outer edge of the stroke. 0 signals no outset, but placed on the outer
-    // edge of the stroke. -1 signals a local inset along the normal from the inner edge.
-    static constexpr float kOutset = 1.0;
-    static constexpr float kInset  = -1.0;
-
-    static constexpr float kCenter = 1.f; // "true" as a float
-
-    // Zero, but named this way to help call out non-zero parameters.
-    static constexpr float _______ = 0.f;
-
-    static constexpr float kHR2 = 0.5f * SK_FloatSqrt2; // "half root 2"
-
-    // This template is repeated 4 times in the vertex buffer, for each of the four corners.
-    // The vertex ID is used to lookup per-corner instance properties such as corner radii or
-    // positions, but otherwise this vertex data produces a consistent clockwise mesh from
-    // TL -> TR -> BR -> BL.
-    static constexpr Vertex kCornerTemplate[kCornerVertexCount] = {
-        // Device-space AA outsets from outer curve
-        { {1.0f, 0.0f}, {1.0f, 0.0f}, kOutset, _______ },
-        { {1.0f, 0.0f}, {kHR2, kHR2}, kOutset, _______ },
-        { {0.0f, 1.0f}, {kHR2, kHR2}, kOutset, _______ },
-        { {0.0f, 1.0f}, {0.0f, 1.0f}, kOutset, _______ },
-
-        // Outer anchors (no local or device-space normal outset)
-        { {1.0f, 0.0f}, {kHR2, kHR2}, _______, _______ },
-        { {0.0f, 1.0f}, {kHR2, kHR2}, _______, _______ },
-
-        // Inner curve (with additional AA inset in the common case)
-        { {1.0f, 0.0f}, {1.0f, 0.0f}, kInset, _______ },
-        { {0.0f, 1.0f}, {0.0f, 1.0f}, kInset, _______ },
-
-        // Center filling vertices (equal to inner AA insets unless 'center' triggers a fill).
-        // TODO: On backends that support "cull" distances (and with SkSL support), these vertices
-        // and their corresponding triangles can be completely removed. The inset vertices can
-        // set their cull distance value to cause all filling triangles to be discarded or not
-        // depending on the instance's style.
-        { {1.0f, 0.0f}, {1.0f, 0.0f}, kInset,  kCenter },
-    };
-
-    writer << kCornerTemplate  // TL
-           << kCornerTemplate  // TR
-           << kCornerTemplate  // BR
-           << kCornerTemplate; // BL
+    if (writer) {
+        writer << get_per_corner_vertex_attrs<0>()  // TL
+               << get_per_corner_vertex_attrs<1>()  // TR
+               << get_per_corner_vertex_attrs<2>()  // BR
+               << get_per_corner_vertex_attrs<3>(); // BL
+    } // otherwise static buffer creation failed, so do nothing; Context initialization will fail.
 }
 
 AnalyticRRectRenderStep::AnalyticRRectRenderStep(StaticBufferManager* bufferManager)
-        : RenderStep("AnalyticRRectRenderStep",
-                     "",
-                     Flags::kPerformsShading | Flags::kEmitsCoverage,
+        : RenderStep(RenderStepID::kAnalyticRRect,
+                     Flags::kPerformsShading | Flags::kEmitsCoverage | Flags::kOutsetBoundsForAA |
+                     Flags::kUseNonAAInnerFill | Flags::kAppendInstances,
                      /*uniforms=*/{},
                      PrimitiveType::kTriangleStrip,
-                     kDirectDepthGreaterPass,
-                     /*vertexAttrs=*/{
-                            {"position", VertexAttribType::kFloat2, SkSLType::kFloat2},
-                            {"normal", VertexAttribType::kFloat2, SkSLType::kFloat2},
-                            // TODO: These values are all +1/0/-1, or +1/0, so could be packed
-                            // much more densely than as three floats.
-                            {"normalScale", VertexAttribType::kFloat, SkSLType::kFloat},
-                            {"centerWeight", VertexAttribType::kFloat, SkSLType::kFloat}
+                     kDirectDepthLessPass,
+                     /*staticAttrs=*/{
+                             {"cornerID", VertexAttribType::kUInt, SkSLType::kUInt},
+                             {"position", VertexAttribType::kFloat2, SkSLType::kFloat2},
+                             {"normal", VertexAttribType::kFloat2, SkSLType::kFloat2},
+                             // TODO: These values are all +1/0/-1, or +1/0, so could be packed
+                             // much more densely than as three floats.
+                             {"normalScale", VertexAttribType::kFloat, SkSLType::kFloat},
+                             {"centerWeight", VertexAttribType::kFloat, SkSLType::kFloat}
                      },
-                     /*instanceAttrs=*/
-                            {{"xRadiiOrFlags", VertexAttribType::kFloat4, SkSLType::kFloat4},
+                     /*appendAttrs=*/{
+                             {"xRadiiOrFlags", VertexAttribType::kFloat4, SkSLType::kFloat4},
                              {"radiiOrQuadXs", VertexAttribType::kFloat4, SkSLType::kFloat4},
                              {"ltrbOrQuadYs", VertexAttribType::kFloat4, SkSLType::kFloat4},
                              // XY stores center of rrect in local coords. Z and W store values to
@@ -451,11 +395,12 @@ AnalyticRRectRenderStep::AnalyticRRectRenderStep(StaticBufferManager* bufferMana
                              // TODO: pack depth and ssbo index into one 32-bit attribute, if we can
                              // go without needing both render step and paint ssbo index attributes.
                              {"depth", VertexAttribType::kFloat, SkSLType::kFloat},
-                             {"ssboIndices", VertexAttribType::kUShort2, SkSLType::kUShort2},
+                             {"ssboIndices", VertexAttribType::kUInt2, SkSLType::kUInt2},
 
                              {"mat0", VertexAttribType::kFloat3, SkSLType::kFloat3},
                              {"mat1", VertexAttribType::kFloat3, SkSLType::kFloat3},
-                             {"mat2", VertexAttribType::kFloat3, SkSLType::kFloat3}},
+                             {"mat2", VertexAttribType::kFloat3, SkSLType::kFloat3}
+                    },
                      /*varyings=*/{
                              // TODO: If the inverse transform is part of the draw's SSBO, we can
                              // reconstruct the Jacobian in the fragment shader using the existing
@@ -503,7 +448,7 @@ AnalyticRRectRenderStep::AnalyticRRectRenderStep(StaticBufferManager* bufferMana
     // Initialize the static buffers we'll use when recording draw calls.
     // NOTE: Each instance of this RenderStep gets its own copy of the data. Since there should only
     // ever be one AnalyticRRectRenderStep at a time, this shouldn't be an issue.
-    write_vertex_buffer(bufferManager->getVertexWriter(sizeof(Vertex) * kVertexCount,
+    write_vertex_buffer(bufferManager->getVertexWriter(kVertexCount, sizeof(Vertex),
                                                        &fVertexBuffer));
     write_index_buffer(bufferManager->getIndexWriter(sizeof(uint16_t) * kIndexCount,
                                                      &fIndexBuffer));
@@ -515,9 +460,9 @@ std::string AnalyticRRectRenderStep::vertexSkSL() const {
     // Returns the body of a vertex function, which must define a float4 devPosition variable and
     // must write to an already-defined float2 stepLocalCoords variable.
     return "float4 devPosition = analytic_rrect_vertex_fn("
-                   // Vertex Attributes
-                   "position, normal, normalScale, centerWeight, "
-                   // Instance Attributes
+                   // Static Data Attributes
+                   "cornerID, position, normal, normalScale, centerWeight, "
+                   // Append Data Attributes
                    "xRadiiOrFlags, radiiOrQuadXs, ltrbOrQuadYs, center, depth, "
                    "float3x3(mat0, mat1, mat2), "
                    // Varyings
@@ -538,14 +483,9 @@ const char* AnalyticRRectRenderStep::fragmentCoverageSkSL() const {
                                                        "perPixelControl);";
 }
 
-float AnalyticRRectRenderStep::boundsOutset(const Transform& localToDevice,
-                                            const Rect& bounds) const {
-    return local_aa_radius(localToDevice, bounds);
-}
-
 void AnalyticRRectRenderStep::writeVertices(DrawWriter* writer,
                                             const DrawParams& params,
-                                            skvx::ushort2 ssboIndices) const {
+                                            skvx::uint2 ssboIndices) const {
     SkASSERT(params.geometry().isShape() || params.geometry().isEdgeAAQuad());
 
     DrawWriter::Instances instance{*writer, fVertexBuffer, fIndexBuffer, kIndexCount};
@@ -556,7 +496,7 @@ void AnalyticRRectRenderStep::writeVertices(DrawWriter* writer,
 
     // aaRadius will be set to a negative value to signal a complex self-intersection that has to
     // be calculated in the vertex shader.
-    float aaRadius = local_aa_radius(params.transform(), bounds);
+    float aaRadius = params.transform().localAARadius(bounds);
     float strokeInset = 0.f;
     float centerWeight = kSolidInterior;
 
@@ -699,8 +639,9 @@ void AnalyticRRectRenderStep::writeVertices(DrawWriter* writer,
 }
 
 void AnalyticRRectRenderStep::writeUniformsAndTextures(const DrawParams&,
-                                                       PipelineDataGatherer*) const {
+                                                       PipelineDataGatherer* gatherer) const {
     // All data is uploaded as instance attributes, so no uniforms are needed.
+    SkDEBUGCODE(gatherer->checkRewind());
 }
 
 }  // namespace skgpu::graphite

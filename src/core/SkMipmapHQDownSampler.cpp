@@ -9,9 +9,9 @@
 
 #ifndef SK_USE_DRAWING_MIPMAP_DOWNSAMPLER
 
-#include "include/private/SkColorData.h"
 #include "src/base/SkHalf.h"
 #include "src/base/SkVx.h"
+#include "src/core/SkColorData.h"
 #include "src/core/SkMipmap.h"
 
 namespace {
@@ -61,12 +61,12 @@ struct ColorTypeFilter_8 {
 struct ColorTypeFilter_Alpha_F16 {
     typedef uint16_t Type;
     static skvx::float4 Expand(uint16_t x) {
-        return SkHalfToFloat_finite_ftz((uint64_t) x); // expand out to four lanes
-
+        uint64_t x4 = (uint64_t)x; // add 0s out to four lanes (0,0,0,x)
+        return from_half(skvx::half4::Load(&x4));
     }
     static uint16_t Compact(const skvx::float4& x) {
         uint64_t r;
-        SkFloatToHalf_finite_ftz(x).store(&r);
+        to_half(x).store(&r);
         return r & 0xFFFF;  // but ignore the extra 3 here
     }
 };
@@ -74,11 +74,11 @@ struct ColorTypeFilter_Alpha_F16 {
 struct ColorTypeFilter_RGBA_F16 {
     typedef uint64_t Type; // SkHalf x4
     static skvx::float4 Expand(uint64_t x) {
-        return SkHalfToFloat_finite_ftz(x);
+        return from_half(skvx::half4::Load(&x));
     }
     static uint64_t Compact(const skvx::float4& x) {
         uint64_t r;
-        SkFloatToHalf_finite_ftz(x).store(&r);
+        to_half(x).store(&r);
         return r;
     }
 };
@@ -106,11 +106,12 @@ struct ColorTypeFilter_1616 {
 struct ColorTypeFilter_F16F16 {
     typedef uint32_t Type;
     static skvx::float4 Expand(uint32_t x) {
-        return SkHalfToFloat_finite_ftz((uint64_t) x); // expand out to four lanes
+        uint64_t x4 = (uint64_t)x; // // add 0s out to four lanes (0,0,x,x)
+        return from_half(skvx::half4::Load(&x4));
     }
     static uint32_t Compact(const skvx::float4& x) {
         uint64_t r;
-        SkFloatToHalf_finite_ftz(x).store(&r);
+        to_half(x).store(&r);
         return (uint32_t) (r & 0xFFFFFFFF);  // but ignore the extra 2 here
     }
 };
@@ -579,6 +580,8 @@ std::unique_ptr<SkMipmapDownSampler> SkMipmap::MakeDownSampler(const SkPixmap& r
         case kRGB_101010x_SkColorType:  // TODO: use 1010102?
         case kBGR_101010x_SkColorType:  // TODO: use 1010102?
         case kBGR_101010x_XR_SkColorType:  // TODO: use 1010102?
+        case kRGB_F16F16F16x_SkColorType:  // TODO: use F16?
+        case kBGRA_10101010_XR_SkColorType:
         case kRGBA_10x6_SkColorType:
         case kRGBA_F32_SkColorType:
             return nullptr;

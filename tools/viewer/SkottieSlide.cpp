@@ -11,15 +11,18 @@
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkFont.h"
+#include "include/core/SkFontMgr.h"
 #include "include/private/base/SkNoncopyable.h"
 #include "include/private/base/SkTPin.h"
 #include "modules/audioplayer/SkAudioPlayer.h"
 #include "modules/skottie/include/Skottie.h"
 #include "modules/skottie/include/SkottieProperty.h"
 #include "modules/skottie/include/SlotManager.h"
+#include "modules/skottie/include/TextShaper.h"
 #include "modules/skottie/utils/SkottieUtils.h"
 #include "modules/skottie/utils/TextEditor.h"
 #include "modules/skresources/include/SkResources.h"
+#include "modules/skshaper/utils/FactoryHelpers.h"
 #include "src/base/SkTime.h"
 #include "src/core/SkOSFile.h"
 #include "src/utils/SkOSPath.h"
@@ -127,6 +130,7 @@ public:
                                                   const char resource_name[],
                                                   const char /*resource_id*/[]) const override {
         auto data = this->load(resource_path, resource_name);
+        // Viewer should have already registered the codecs necessary for MultiFrameImageAsset
         return skresources::MultiFrameImageAsset::Make(data);
     }
 
@@ -166,6 +170,16 @@ private:
     const sk_sp<PropertyObserver>                             fDelegate;
     std::vector<std::unique_ptr<skottie::TextPropertyHandle>> fTextProps;
 };
+
+sk_sp<SkShapers::Factory> make_shapers_factory() {
+#if defined(SK_SHAPER_UNICODE_AVAILABLE)
+    return sk_make_sp<SkShapers::HarfbuzzFactory>(
+        skottie::MakeStrictLinebreakUnicode(
+            SkShapers::BestAvailableUnicode()));
+#else
+    return nullptr;
+#endif
+}
 
 } // namespace
 
@@ -220,9 +234,9 @@ public:
                      * SkMatrix::Scale    (tprop.fScale.fX*0.01f, tprop.fScale.fY*0.01f)
                      * SkMatrix::Translate(tprop.fAnchorPoint.fX, tprop.fAnchorPoint.fY);
 
-        const auto viewer_matrix = SkMatrix::RectToRect(SkRect::MakeSize(anim_size),
-                                                        SkRect::MakeSize(win_size),
-                                                        SkMatrix::kCenter_ScaleToFit);
+        const auto viewer_matrix = SkMatrix::RectToRectOrIdentity(SkRect::MakeSize(anim_size),
+                                                                  SkRect::MakeSize(win_size),
+                                                                  SkMatrix::kCenter_ScaleToFit);
 
         SkAutoCanvasRestore acr(canvas, true);
         canvas->concat(viewer_matrix);
@@ -516,6 +530,7 @@ void SkottieSlide::init() {
     }
     skottie::Animation::Builder builder(flags);
 
+    // Viewer should have already registered the codecs necessary for DataURIResourceProviderProxy
     auto predecode = skresources::ImageDecodeStrategy::kPreDecode;
     auto resource_provider =
             sk_make_sp<AudioProviderProxy>(skresources::DataURIResourceProviderProxy::Make(
@@ -533,21 +548,24 @@ void SkottieSlide::init() {
     auto text_tracker = sk_make_sp<TextTracker>(fTransformTracker);
 
     builder.setLogger(logger)
+           .setFontManager(ToolUtils::TestFontMgr())
            .setPrecompInterceptor(std::move(precomp_interceptor))
            .setResourceProvider(resource_provider)
-           .setPropertyObserver(text_tracker);
+           .setPropertyObserver(text_tracker)
+           .setTextShapingFactory(make_shapers_factory());
 
     fAnimation = builder.makeFromFile(fPath.c_str());
     fAnimationStats = builder.getStats();
     fTimeBase       = 0; // force a time reset
 
-    if (!fSlotManagerInterface) {
-        fSlotManagerInterface = std::make_unique<SlotManagerInterface>(builder.getSlotManager(), resource_provider);
-    }
-
-    fSlotManagerInterface->initializeSlotManagerUI();
-
     if (fAnimation) {
+        if (!fSlotManagerInterface) {
+            fSlotManagerInterface =
+                std::make_unique<SlotManagerInterface>(builder.getSlotManager(), resource_provider);
+        }
+
+        fSlotManagerInterface->initializeSlotManagerUI();
+
         fAnimation->seek(0);
         fFrameTimes.resize(SkScalarCeilToInt(fAnimation->duration() * fAnimation->fps()));
         SkDebugf("Loaded Bodymovin animation v: %s, size: [%f %f]\n",
@@ -606,8 +624,8 @@ void SkottieSlide::draw(SkCanvas* canvas) {
             draw_stats_box(canvas, fAnimationStats);
         }
         if (fShowAnimationInval) {
-            const auto t = SkMatrix::RectToRect(SkRect::MakeSize(fAnimation->size()), dstR,
-                                                SkMatrix::kCenter_ScaleToFit);
+            const auto t = SkMatrix::RectToRectOrIdentity(SkRect::MakeSize(fAnimation->size()), dstR,
+                                                          SkMatrix::kCenter_ScaleToFit);
             SkPaint fill, stroke;
             fill.setAntiAlias(true);
             fill.setColor(0x40ff0000);

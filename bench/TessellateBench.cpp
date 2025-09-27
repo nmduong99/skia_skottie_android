@@ -6,10 +6,11 @@
  */
 
 #include "bench/Benchmark.h"
-#include "include/gpu/GrDirectContext.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
 #include "src/core/SkPathPriv.h"
 #include "src/core/SkRectPriv.h"
 #include "src/gpu/ganesh/GrDirectContextPriv.h"
+#include "src/gpu/ganesh/GrPipeline.h"
 #include "src/gpu/ganesh/mock/GrMockOpTarget.h"
 #include "src/gpu/ganesh/tessellate/PathTessellator.h"
 #include "src/gpu/ganesh/tessellate/StrokeTessellator.h"
@@ -17,6 +18,7 @@
 #include "src/gpu/tessellate/MiddleOutPolygonTriangulator.h"
 #include "src/gpu/tessellate/WangsFormula.h"
 #include "tools/ToolUtils.h"
+
 #include <vector>
 
 namespace skgpu::ganesh {
@@ -92,7 +94,7 @@ public:
     }
 
     const char* onGetName() override { return fName.c_str(); }
-    bool isSuitableFor(Backend backend) final { return backend == kNonRendering_Backend; }
+    bool isSuitableFor(Backend backend) final { return backend == Backend::kNonRendering; }
 
 protected:
     void onDelayedSetup() override {
@@ -242,15 +244,16 @@ using PathStrokeList = StrokeTessellator::PathStrokeList;
 using MakePathStrokesFn = std::vector<PathStrokeList>(*)();
 
 static std::vector<PathStrokeList> make_simple_cubic_path() {
-    auto path = SkPath().moveTo(0, 0);
+    SkPathBuilder builder;
+    builder.moveTo(0, 0);
     for (int i = 0; i < kNumCubicsInChalkboard/2; ++i) {
-        path.cubicTo(100, 0, 50, 100, 100, 100);
-        path.cubicTo(0, -100, 200, 100, 0, 0);
+        builder.cubicTo(100, 0, 50, 100, 100, 100);
+        builder.cubicTo(0, -100, 200, 100, 0, 0);
     }
     SkStrokeRec stroke(SkStrokeRec::kFill_InitStyle);
     stroke.setStrokeStyle(8);
     stroke.setStrokeParams(SkPaint::kButt_Cap, SkPaint::kMiter_Join, 4);
-    return {{path, stroke, SK_PMColor4fWHITE}};
+    return {{builder.detach(), stroke, SK_PMColor4fWHITE}};
 }
 
 // Generates a list of paths that resemble the MotionMark benchmark.
@@ -322,7 +325,7 @@ public:
 
 private:
     const char* onGetName() override { return fName.c_str(); }
-    bool isSuitableFor(Backend backend) final { return backend == kNonRendering_Backend; }
+    bool isSuitableFor(Backend backend) final { return backend == Backend::kNonRendering; }
 
     void onDelayedSetup() override {
         fTarget = std::make_unique<GrMockOpTarget>(make_mock_context());

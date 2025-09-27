@@ -105,15 +105,6 @@ template<> struct SerializationUtils<SkMatrix> {
     }
 };
 
-template<> struct SerializationUtils<SkPath> {
-    static void Write(SkWriteBuffer& writer, const SkPath* path) {
-        writer.writePath(*path);
-    }
-    static void Read(SkReadBuffer& reader, SkPath* path) {
-        reader.readPath(path);
-    }
-};
-
 template<> struct SerializationUtils<SkRegion> {
     static void Write(SkWriteBuffer& writer, const SkRegion* region) {
         writer.writeRegion(*region);
@@ -143,37 +134,37 @@ template<> struct SerializationUtils<unsigned char> {
 
 template<> struct SerializationUtils<SkColor> {
     static void Write(SkWriteBuffer& writer, SkColor* data, uint32_t arraySize) {
-        writer.writeColorArray(data, arraySize);
+        writer.writeColorArray({data, arraySize});
     }
     static bool Read(SkReadBuffer& reader, SkColor* data, uint32_t arraySize) {
-        return reader.readColorArray(data, arraySize);
+        return reader.readColorArray({data, arraySize});
     }
 };
 
 template<> struct SerializationUtils<SkColor4f> {
     static void Write(SkWriteBuffer& writer, SkColor4f* data, uint32_t arraySize) {
-        writer.writeColor4fArray(data, arraySize);
+        writer.writeColor4fArray({data, arraySize});
     }
     static bool Read(SkReadBuffer& reader, SkColor4f* data, uint32_t arraySize) {
-        return reader.readColor4fArray(data, arraySize);
+        return reader.readColor4fArray({data, arraySize});
     }
 };
 
 template<> struct SerializationUtils<int32_t> {
     static void Write(SkWriteBuffer& writer, int32_t* data, uint32_t arraySize) {
-        writer.writeIntArray(data, arraySize);
+        writer.writeIntArray({data, arraySize});
     }
     static bool Read(SkReadBuffer& reader, int32_t* data, uint32_t arraySize) {
-        return reader.readIntArray(data, arraySize);
+        return reader.readIntArray({data, arraySize});
     }
 };
 
 template<> struct SerializationUtils<SkPoint> {
     static void Write(SkWriteBuffer& writer, SkPoint* data, uint32_t arraySize) {
-        writer.writePointArray(data, arraySize);
+        writer.writePointArray({data, arraySize});
     }
     static bool Read(SkReadBuffer& reader, SkPoint* data, uint32_t arraySize) {
-        return reader.readPointArray(data, arraySize);
+        return reader.readPointArray({data, arraySize});
     }
 };
 
@@ -188,10 +179,10 @@ template<> struct SerializationUtils<SkPoint3> {
 
 template<> struct SerializationUtils<SkScalar> {
     static void Write(SkWriteBuffer& writer, SkScalar* data, uint32_t arraySize) {
-        writer.writeScalarArray(data, arraySize);
+        writer.writeScalarArray({data, arraySize});
     }
     static bool Read(SkReadBuffer& reader, SkScalar* data, uint32_t arraySize) {
-        return reader.readScalarArray(data, arraySize);
+        return reader.readScalarArray({data, arraySize});
     }
 };
 
@@ -382,7 +373,7 @@ static sk_sp<SkData> serialize_typeface_proc(SkTypeface* typeface, void* ctx) {
     // Write out typeface ID followed by entire typeface.
     SkDynamicMemoryWStream stream;
     sk_sp<SkData> data(typeface->serialize(SkTypeface::SerializeBehavior::kDoIncludeData));
-    uint32_t typeface_id = typeface->uniqueID();
+    SkTypefaceID typeface_id = typeface->uniqueID();
     stream.write(&typeface_id, sizeof(typeface_id));
     stream.write(data->data(), data->size());
     return stream.detachAsData();
@@ -455,9 +446,32 @@ static sk_sp<SkTypeface> makeDistortableWithNonDefaultAxes(skiatest::Reporter* r
         return nullptr;  // Not all SkFontMgr can makeFromStream().
     }
 
-    int count = typeface->getVariationDesignPosition(nullptr, 0);
+    int count = typeface->getVariationDesignPosition({});
     if (count == -1) {
         return nullptr;  // The number of axes is unknown.
+    }
+
+    return typeface;
+}
+
+static sk_sp<SkTypeface> makeColrWithNonDefaultPalette(skiatest::Reporter* reporter) {
+    std::unique_ptr<SkStreamAsset> colr(GetResourceAsStream("fonts/colr.ttf"));
+    if (!colr) {
+        REPORT_FAILURE(reporter, "colr", SkString());
+        return nullptr;
+    }
+
+    const SkFontArguments::Palette::Override paletteOverride[] = {
+        { 1, SK_ColorGRAY },
+    };
+    SkFontArguments params;
+    params.setPalette({0, paletteOverride, std::size(paletteOverride)});
+
+    sk_sp<SkFontMgr> fm = ToolUtils::TestFontMgr();
+
+    sk_sp<SkTypeface> typeface = fm->makeFromStream(std::move(colr), params);
+    if (!typeface) {
+        return nullptr;  // Not all SkFontMgr can makeFromStream().
     }
 
     return typeface;
@@ -470,7 +484,7 @@ static void TestPictureTypefaceSerialization(const SkSerialProcs* serial_procs,
         // Load typeface from file to test CreateFromFile with index.
         auto typeface = ToolUtils::CreateTypefaceFromResource("fonts/test.ttc", 1);
         if (!typeface) {
-            INFOF(reporter, "Could not run fontstream test because test.ttc not found.");
+            INFOF(reporter, "Could not run test because test.ttc not found.");
         } else {
             serialize_and_compare_typeface(std::move(typeface), "A!", serial_procs, deserial_procs,
                                            reporter);
@@ -481,9 +495,20 @@ static void TestPictureTypefaceSerialization(const SkSerialProcs* serial_procs,
         // Load typeface as stream to create with axis settings.
         auto typeface = makeDistortableWithNonDefaultAxes(reporter);
         if (!typeface) {
-            INFOF(reporter, "Could not run fontstream test because Distortable.ttf not created.");
+            INFOF(reporter, "Could not run test because Distortable.ttf not created.");
         } else {
             serialize_and_compare_typeface(std::move(typeface), "ab", serial_procs,
+                                            deserial_procs, reporter);
+        }
+    }
+
+    {
+        // Load typeface as stream to create with palette settings.
+        auto typeface = makeColrWithNonDefaultPalette(reporter);
+        if (!typeface) {
+            INFOF(reporter, "Could not run test because colr.ttf not created.");
+        } else {
+            serialize_and_compare_typeface(std::move(typeface), "😀♢", serial_procs,
                                             deserial_procs, reporter);
         }
     }
@@ -652,12 +677,6 @@ DEF_TEST(Serialization, reporter) {
         TestObjectSerializationNoAlign<SkPoint3, false>(&point, reporter);
     }
 
-    // Test path serialization
-    {
-        SkPath path;
-        TestObjectSerialization(&path, reporter);
-    }
-
     // Test region serialization
     {
         SkRegion region;
@@ -816,7 +835,18 @@ DEF_TEST(Serialization, reporter) {
         sk_sp<SkImage> img0 = render(*pict);
         sk_sp<SkImage> img1 = render(*readPict);
         if (img0 && img1) {
-            REPORTER_ASSERT(reporter, ToolUtils::equal_pixels(img0.get(), img1.get()));
+            bool ok = ToolUtils::equal_pixels(img0.get(), img1.get());
+            REPORTER_ASSERT(reporter, ok, "before and after image did not match");
+            if (!ok) {
+                auto left = SkFILEWStream("before_serialize.png");
+                sk_sp<SkData> d = SkPngEncoder::Encode(nullptr, img0.get(), {});
+                left.write(d->data(), d->size());
+                left.fsync();
+                auto right = SkFILEWStream("after_serialize.png");
+                d = SkPngEncoder::Encode(nullptr, img1.get(), {});
+                right.write(d->data(), d->size());
+                right.fsync();
+            }
         }
     }
 
@@ -964,7 +994,7 @@ DEF_TEST(WriteBuffer_external_memory_textblob, reporter) {
 
 DEF_TEST(WriteBuffer_external_memory_flattenable, reporter) {
     SkScalar intervals[] = {1.f, 1.f};
-    auto path_effect = SkDashPathEffect::Make(intervals, 2, 0);
+    auto path_effect = SkDashPathEffect::Make(intervals, 0);
     size_t path_size = SkAlign4(path_effect->serialize()->size());
     REPORTER_ASSERT(reporter, path_size > 4u);
     AutoTMalloc<uint8_t> storage;

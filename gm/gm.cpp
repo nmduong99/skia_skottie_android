@@ -23,10 +23,9 @@
 #include "tools/fonts/FontToolUtils.h"
 
 #if defined(SK_GANESH)
-#include "include/gpu/GrRecordingContext.h"
+#include "include/gpu/ganesh/GrRecordingContext.h"
 #endif
 
-#include <atomic>
 #include <cstdarg>
 #include <cstdint>
 

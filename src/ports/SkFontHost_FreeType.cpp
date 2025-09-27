@@ -13,10 +13,12 @@
 #include "include/core/SkFontMetrics.h"
 #include "include/core/SkGraphics.h"
 #include "include/core/SkPath.h"
+#include "include/core/SkPathBuilder.h"
 #include "include/core/SkPictureRecorder.h"
+#include "include/core/SkScalar.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkString.h"
-#include "include/private/SkColorData.h"
+#include "include/ports/SkFontScanner_FreeType.h"
 #include "include/private/base/SkMalloc.h"
 #include "include/private/base/SkMutex.h"
 #include "include/private/base/SkTPin.h"
@@ -24,6 +26,7 @@
 #include "include/private/base/SkTo.h"
 #include "src/base/SkTSearch.h"
 #include "src/core/SkAdvancedTypefaceMetrics.h"
+#include "src/core/SkColorData.h"
 #include "src/core/SkDescriptor.h"
 #include "src/core/SkFDot6.h"
 #include "src/core/SkFontDescriptor.h"
@@ -32,6 +35,8 @@
 #include "src/core/SkMaskGamma.h"
 #include "src/core/SkScalerContext.h"
 #include "src/ports/SkFontHost_FreeType_common.h"
+#include "src/ports/SkFontScanner_FreeType_priv.h"
+#include "src/ports/SkTypeface_FreeType.h"
 #include "src/sfnt/SkOTUtils.h"
 #include "src/sfnt/SkSFNTHeader.h"
 #include "src/sfnt/SkTTCFHeader.h"
@@ -117,6 +122,30 @@ static bool isLCD(const SkScalerContextRec& rec) {
 
 static SkScalar SkFT_FixedToScalar(FT_Fixed x) {
   return SkFixedToScalar(x);
+}
+
+static bool GetAxes(FT_Face face, SkFontScanner::AxisDefinitions* axes) {
+    SkASSERT(face && axes);
+    if (face->face_flags & FT_FACE_FLAG_MULTIPLE_MASTERS) {
+        FT_MM_Var* variations = nullptr;
+        FT_Error err = FT_Get_MM_Var(face, &variations);
+        if (err) {
+            LOG_INFO("INFO: font %s claims to have variations, but none found.\n",
+                     face->family_name);
+            return false;
+        }
+        UniqueVoidPtr autoFreeVariations(variations);
+
+        axes->reset(variations->num_axis);
+        for (FT_UInt i = 0; i < variations->num_axis; ++i) {
+            const FT_Var_Axis& ftAxis = variations->axis[i];
+            (*axes)[i].tag = ftAxis.tag;
+            (*axes)[i].min = SkFT_FixedToScalar(ftAxis.minimum);
+            (*axes)[i].def = SkFT_FixedToScalar(ftAxis.def);
+            (*axes)[i].max = SkFT_FixedToScalar(ftAxis.maximum);
+        }
+    }
+    return true;
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -287,11 +316,6 @@ void SkTypeface_FreeType::FaceRec::setupAxes(const SkFontData& data) {
         return;
     }
 
-    // If a named variation is requested, don't overwrite the named variation's position.
-    if (data.getIndex() > 0xFFFF) {
-        return;
-    }
-
     SkDEBUGCODE(
         FT_MM_Var* variations = nullptr;
         if (FT_Get_MM_Var(fFace.get(), &variations)) {
@@ -339,11 +363,14 @@ void SkTypeface_FreeType::FaceRec::setupPalette(const SkFontData& data) {
     if (FT_Palette_Select(fFace.get(), basePaletteIndex, &ftPalette)) {
         return;
     }
+    if (!ftPalette) {
+        return;
+    }
     fFTPaletteEntryCount = paletteData.num_palette_entries;
 
     for (int i = 0; i < data.getPaletteOverrideCount(); ++i) {
         const SkFontArguments::Palette::Override& paletteOverride = data.getPaletteOverrides()[i];
-        if (0 <= paletteOverride.index && paletteOverride.index < fFTPaletteEntryCount) {
+        if (paletteOverride.index < fFTPaletteEntryCount) {
             const SkColor& skColor = paletteOverride.color;
             FT_Color& ftColor = ftPalette[paletteOverride.index];
             ftColor.blue  = SkColorGetB(skColor);
@@ -392,7 +419,7 @@ SkTypeface_FreeType::FaceRec::Make(const SkTypeface_FreeType* typeface) {
         FT_Face rawFace;
         FT_Error err = FT_Open_Face(gFTLibrary->library(), &args, data->getIndex(), &rawFace);
         if (err) {
-            SK_TRACEFTR(err, "unable to open font '%x'", typeface->uniqueID());
+            SK_TRACEFTR(err, "unable to open font '%x'", (uint32_t)typeface->uniqueID());
             return nullptr;
         }
         rec->fFace.reset(rawFace);
@@ -434,11 +461,12 @@ private:
 
 ///////////////////////////////////////////////////////////////////////////
 
-class SkScalerContext_FreeType : public SkScalerContext_FreeType_Base {
+class SkScalerContext_FreeType : public SkScalerContext {
 public:
-    SkScalerContext_FreeType(sk_sp<SkTypeface_FreeType>,
+    SkScalerContext_FreeType(const SkTypeface_FreeType& realTypeface,
                              const SkScalerContextEffects&,
-                             const SkDescriptor* desc);
+                             const SkDescriptor* desc,
+                             SkTypeface& proxyTypeface);
     ~SkScalerContext_FreeType() override;
 
     bool success() const {
@@ -448,15 +476,27 @@ public:
 protected:
     GlyphMetrics generateMetrics(const SkGlyph&, SkArenaAlloc*) override;
     void generateImage(const SkGlyph&, void*) override;
-    bool generatePath(const SkGlyph& glyph, SkPath* path) override;
+    std::optional<GeneratedPath> generatePath(const SkGlyph& glyph) override;
     sk_sp<SkDrawable> generateDrawable(const SkGlyph&) override;
     void generateFontMetrics(SkFontMetrics*) override;
 
 private:
+    struct ScalerContextBits {
+        static const constexpr uint32_t COLRv0 = 1;
+        static const constexpr uint32_t COLRv1 = 2;
+        static const constexpr uint32_t SVG    = 3;
+    };
+
+    // See http://freetype.sourceforge.net/freetype2/docs/reference/ft2-bitmap_handling.html#FT_Bitmap_Embolden
+    // This value was chosen by eyeballing the result in Firefox and trying to match it.
+    static const FT_Pos kBitmapEmboldenStrength = 1 << 6;
+
     SkTypeface_FreeType::FaceRec* fFaceRec; // Borrowed face from the typeface's FaceRec.
     FT_Face   fFace;  // Borrowed face from fFaceRec.
     FT_Size   fFTSize;  // The size to apply to the fFace.
     FT_Int    fStrikeIndex; // The bitmap strike for the fFace (or -1 if none).
+
+    SkScalerContextFTUtils fUtils;
 
     /** The rest of the matrix after FreeType handles the size.
      *  With outline font rasterization this is handled by FreeType with FT_Set_Transform.
@@ -481,7 +521,7 @@ private:
     void updateGlyphBoundsIfLCD(GlyphMetrics* mx);
     // Caller must lock f_t_mutex() before calling this function.
     // update FreeType2 glyph slot with glyph emboldened
-    void emboldenIfNeeded(FT_Face face, FT_GlyphSlot glyph, SkGlyphID gid);
+    bool emboldenIfNeeded(FT_Face face, FT_GlyphSlot glyph, SkGlyphID gid);
     bool shouldSubpixelBitmap(const SkGlyph&, const SkMatrix&);
 };
 
@@ -540,7 +580,6 @@ std::unique_ptr<SkAdvancedTypefaceMetrics> SkTypeface_FreeType::onGetAdvancedMet
 
     std::unique_ptr<SkAdvancedTypefaceMetrics> info(new SkAdvancedTypefaceMetrics);
     info->fPostScriptName.set(FT_Get_Postscript_Name(face));
-    info->fFontName = info->fPostScriptName;
 
     if (FT_HAS_MULTIPLE_MASTERS(face)) {
         info->fFlags |= SkAdvancedTypefaceMetrics::kVariable_FontFlag;
@@ -553,7 +592,8 @@ std::unique_ptr<SkAdvancedTypefaceMetrics> SkTypeface_FreeType::onGetAdvancedMet
     }
 
     info->fType = get_font_type(face);
-    if (info->fType == SkAdvancedTypefaceMetrics::kTrueType_Font &&
+    if ((info->fType == SkAdvancedTypefaceMetrics::kTrueType_Font ||
+         info->fType == SkAdvancedTypefaceMetrics::kCFF_Font) &&
         !is_opentype_font_data_standard_format(*this))
     {
         info->fFlags |= SkAdvancedTypefaceMetrics::kAltDataFormat_FontFlag;
@@ -602,24 +642,27 @@ std::unique_ptr<SkAdvancedTypefaceMetrics> SkTypeface_FreeType::onGetAdvancedMet
     return info;
 }
 
-void SkTypeface_FreeType::getGlyphToUnicodeMap(SkUnichar* dstArray) const {
+void SkTypeface_FreeType::getGlyphToUnicodeMap(SkSpan<SkUnichar> dstArray) const {
     AutoFTAccess fta(this);
     FT_Face face = fta.face();
     if (!face) {
         return;
     }
 
-    FT_Long numGlyphs = face->num_glyphs;
-    if (!dstArray) { SkASSERT(numGlyphs == 0); }
-    sk_bzero(dstArray, sizeof(SkUnichar) * numGlyphs);
+    const size_t numGlyphs = std::min(dstArray.size(), (size_t)face->num_glyphs);
+    if (numGlyphs == 0) {
+        return;
+    }
+    sk_bzero(dstArray.data(), dstArray.size_bytes());
 
     FT_UInt glyphIndex;
     SkUnichar charCode = FT_Get_First_Char(face, &glyphIndex);
     while (glyphIndex) {
-        SkASSERT(glyphIndex < SkToUInt(numGlyphs));
-        // Use the first character that maps to this glyphID. https://crbug.com/359065
-        if (0 == dstArray[glyphIndex]) {
-            dstArray[glyphIndex] = charCode;
+        if (glyphIndex < numGlyphs) {
+            // Use the first character that maps to this glyphID. https://crbug.com/359065
+            if (0 == dstArray[glyphIndex]) {
+                dstArray[glyphIndex] = charCode;
+            }
         }
         charCode = FT_Get_Next_Char(face, charCode, &glyphIndex);
     }
@@ -675,15 +718,23 @@ static bool isAxisAligned(const SkScalerContextRec& rec) {
 }
 
 std::unique_ptr<SkScalerContext> SkTypeface_FreeType::onCreateScalerContext(
-    const SkScalerContextEffects& effects, const SkDescriptor* desc) const
-{
-    auto c = std::make_unique<SkScalerContext_FreeType>(
-            sk_ref_sp(const_cast<SkTypeface_FreeType*>(this)), effects, desc);
-    if (c->success()) {
-        return c;
+    const SkScalerContextEffects& effects, const SkDescriptor* desc) const {
+    return this->onCreateScalerContextAsProxyTypeface(effects, desc, nullptr);
+}
+
+std::unique_ptr<SkScalerContext> SkTypeface_FreeType::onCreateScalerContextAsProxyTypeface(
+        const SkScalerContextEffects& effects,
+        const SkDescriptor* desc,
+        SkTypeface* proxyTypeface) const {
+    std::unique_ptr<SkScalerContext_FreeType> scalerContext(new SkScalerContext_FreeType(
+            *this,
+            effects,
+            desc,
+            proxyTypeface ? *proxyTypeface : *const_cast<SkTypeface_FreeType*>(this)));
+    if (scalerContext->success()) {
+        return scalerContext;
     }
-    return SkScalerContext::MakeEmpty(
-            sk_ref_sp(const_cast<SkTypeface_FreeType*>(this)), effects, desc);
+    return SkScalerContext::MakeEmpty(*const_cast<SkTypeface_FreeType*>(this), effects, desc);
 }
 
 /** Copy the design variation coordinates into 'coordinates'.
@@ -697,14 +748,9 @@ std::unique_ptr<SkScalerContext> SkTypeface_FreeType::onCreateScalerContext(
  *  variation space. It is possible the number of axes can be retrieved but actual position
  *  cannot.
  */
-static int GetVariationDesignPosition(AutoFTAccess& fta,
-    SkFontArguments::VariationPosition::Coordinate coordinates[], int coordinateCount)
+static int GetVariationDesignPosition(FT_Face face,
+                              SkSpan<SkFontArguments::VariationPosition::Coordinate> coordinates)
 {
-    FT_Face face = fta.face();
-    if (!face) {
-        return -1;
-    }
-
     if (!(face->face_flags & FT_FACE_FLAG_MULTIPLE_MASTERS)) {
         return 0;
     }
@@ -715,7 +761,7 @@ static int GetVariationDesignPosition(AutoFTAccess& fta,
     }
     UniqueVoidPtr autoFreeVariations(variations);
 
-    if (!coordinates || coordinateCount < SkToInt(variations->num_axis)) {
+    if (coordinates.size() < variations->num_axis) {
         return variations->num_axis;
     }
 
@@ -731,26 +777,32 @@ static int GetVariationDesignPosition(AutoFTAccess& fta,
     return variations->num_axis;
 }
 
-std::unique_ptr<SkFontData> SkTypeface_FreeType::cloneFontData(const SkFontArguments& args) const {
+std::unique_ptr<SkFontData> SkTypeface_FreeType::cloneFontData(const SkFontArguments& args,
+                                                               SkFontStyle* style) const {
     AutoFTAccess fta(this);
     FT_Face face = fta.face();
     if (!face) {
         return nullptr;
     }
 
-    Scanner::AxisDefinitions axisDefinitions;
-    if (!Scanner::GetAxes(face, &axisDefinitions)) {
+    SkFontScanner::AxisDefinitions axisDefinitions;
+    if (!GetAxes(face, &axisDefinitions)) {
         return nullptr;
     }
     int axisCount = axisDefinitions.size();
 
     AutoSTMalloc<4, SkFontArguments::VariationPosition::Coordinate> currentPosition(axisCount);
-    int currentAxisCount = GetVariationDesignPosition(fta, currentPosition, axisCount);
+    int currentAxisCount = GetVariationDesignPosition(face, {currentPosition, axisCount});
 
     SkString name;
     AutoSTMalloc<4, SkFixed> axisValues(axisCount);
-    Scanner::computeAxisValues(axisDefinitions, args.getVariationDesignPosition(), axisValues, name,
-                               currentAxisCount == axisCount ? currentPosition.get() : nullptr);
+    SkFontScanner_FreeType::computeAxisValues(
+            axisDefinitions,
+            currentAxisCount == axisCount
+                ? SkFontArguments::VariationPosition{currentPosition.data(), currentAxisCount}
+                : SkFontArguments::VariationPosition{nullptr, 0},
+            args.getVariationDesignPosition(),
+            axisValues, name, style);
 
     int ttcIndex;
     std::unique_ptr<SkStreamAsset> stream = this->openStream(&ttcIndex);
@@ -765,6 +817,9 @@ std::unique_ptr<SkFontData> SkTypeface_FreeType::cloneFontData(const SkFontArgum
 }
 
 void SkTypeface_FreeType::onFilterRec(SkScalerContextRec* rec) const {
+#if !defined(SK_USE_FREETYPE_EMBOLDEN)
+    rec->useStrokeForFakeBold();
+#endif
     //BOGUS: http://code.google.com/p/chromium/issues/detail?id=121119
     //Cap the requested size as larger sizes give bogus values.
     //Remove when http://code.google.com/p/skia/issues/detail?id=554 is fixed.
@@ -817,18 +872,19 @@ int SkTypeface_FreeType::onGetUPEM() const {
     return GetUnitsPerEm(face);
 }
 
-bool SkTypeface_FreeType::onGetKerningPairAdjustments(const uint16_t glyphs[],
-                                      int count, int32_t adjustments[]) const {
+bool SkTypeface_FreeType::onGetKerningPairAdjustments(SkSpan<const SkGlyphID> glyphs,
+                                                      SkSpan<int32_t> adjustments) const {
+    SkASSERT(glyphs.size() == adjustments.size() + 1);
+
     AutoFTAccess fta(this);
     FT_Face face = fta.face();
     if (!face || !FT_HAS_KERNING(face)) {
         return false;
     }
 
-    for (int i = 0; i < count - 1; ++i) {
+    for (size_t i = 0; i < adjustments.size(); ++i) {
         FT_Vector delta;
-        FT_Error err = FT_Get_Kerning(face, glyphs[i], glyphs[i+1],
-                                      FT_KERNING_UNSCALED, &delta);
+        FT_Error err = FT_Get_Kerning(face, glyphs[i], glyphs[i+1], FT_KERNING_UNSCALED, &delta);
         if (err) {
             return false;
         }
@@ -869,16 +925,17 @@ static FT_Int chooseBitmapStrike(FT_Face face, FT_F26Dot6 scaleY) {
     return chosenStrikeIndex;
 }
 
-SkScalerContext_FreeType::SkScalerContext_FreeType(sk_sp<SkTypeface_FreeType> typeface,
+SkScalerContext_FreeType::SkScalerContext_FreeType(const SkTypeface_FreeType& realTypeface,
                                                    const SkScalerContextEffects& effects,
-                                                   const SkDescriptor* desc)
-    : SkScalerContext_FreeType_Base(std::move(typeface), effects, desc)
+                                                   const SkDescriptor* desc,
+                                                   SkTypeface& proxyTypeface)
+    : SkScalerContext(proxyTypeface, effects, desc)
     , fFace(nullptr)
     , fFTSize(nullptr)
     , fStrikeIndex(-1)
 {
     SkAutoMutexExclusive  ac(f_t_mutex());
-    fFaceRec = static_cast<SkTypeface_FreeType*>(this->getTypeface())->getFaceRec();
+    fFaceRec = realTypeface.getFaceRec();  // The proxyTypeface owns the realTypeface.
 
     // load the font file
     if (nullptr == fFaceRec) {
@@ -1051,6 +1108,7 @@ SkScalerContext_FreeType::SkScalerContext_FreeType(sk_sp<SkTypeface_FreeType> ty
     fFTSize = ftSize.release();
     fFace = fFaceRec->fFace.get();
     fDoLinearMetrics = linearMetrics;
+    fUtils.init(fRec.fForegroundColor, (SkScalerContext::Flags)fRec.fFlags);
 }
 
 SkScalerContext_FreeType::~SkScalerContext_FreeType() {
@@ -1157,7 +1215,7 @@ SkScalerContext::GlyphMetrics SkScalerContext_FreeType::generateMetrics(const Sk
 
     FT_Bool haveLayers = false;
 #ifdef FT_COLOR_H
-    // See https://skbug.com/12945, if the face isn't marked scalable then paths cannot be loaded.
+    // See https://skbug.com/40044044, if the face isn't marked scalable then paths cannot be loaded.
     if (FT_IS_SCALABLE(fFace)) {
         SkRect bounds = SkRect::MakeEmpty();
 #ifdef TT_SUPPORT_COLRV1
@@ -1188,7 +1246,9 @@ SkScalerContext::GlyphMetrics SkScalerContext_FreeType::generateMetrics(const Sk
                 // Traverse the glyph graph with a focus on measuring the required bounding box.
                 // The call to computeColrV1GlyphBoundingBox may modify the face.
                 // Reset the face to load the base glyph for metrics.
-                if (!computeColrV1GlyphBoundingBox(fFace, glyph.getGlyphID(), &bounds) ||
+                if (!SkScalerContextFTUtils::computeColrV1GlyphBoundingBox(fFace,
+                                                                           glyph.getGlyphID(),
+                                                                           &bounds) ||
                     this->setupSize())
                 {
                     return mx;
@@ -1282,7 +1342,7 @@ SkScalerContext::GlyphMetrics SkScalerContext_FreeType::generateMetrics(const Sk
             sk_sp<SkBBoxHierarchy> bboxh = SkRTreeFactory()();
             SkSpan<SkColor> palette(fFaceRec->fSkPalette.get(), fFaceRec->fFTPaletteEntryCount);
             SkCanvas* recordingCanvas = recorder.beginRecording(infiniteRect, bboxh);
-            if (!this->drawSVGGlyph(fFace, glyph, fLoadGlyphFlags, palette, recordingCanvas)) {
+            if (!fUtils.drawSVGGlyph(fFace, glyph, fLoadGlyphFlags, palette, recordingCanvas)) {
                 return mx;
             }
             sk_sp<SkPicture> pic = recorder.finishRecordingAsPicture();
@@ -1300,8 +1360,8 @@ SkScalerContext::GlyphMetrics SkScalerContext_FreeType::generateMetrics(const Sk
     if (this->isVertical()) {
         if (fDoLinearMetrics) {
             const SkScalar advanceScalar = SkFT_FixedToScalar(fFace->glyph->linearVertAdvance);
-            mx.advance.fX = SkScalarToFloat(fMatrix22Scalar.getSkewX() * advanceScalar);
-            mx.advance.fY = SkScalarToFloat(fMatrix22Scalar.getScaleY() * advanceScalar);
+            mx.advance.fX = fMatrix22Scalar.getSkewX() * advanceScalar;
+            mx.advance.fY = fMatrix22Scalar.getScaleY() * advanceScalar;
         } else {
             mx.advance.fX = -SkFDot6ToFloat(fFace->glyph->advance.x);
             mx.advance.fY =  SkFDot6ToFloat(fFace->glyph->advance.y);
@@ -1309,8 +1369,8 @@ SkScalerContext::GlyphMetrics SkScalerContext_FreeType::generateMetrics(const Sk
     } else {
         if (fDoLinearMetrics) {
             const SkScalar advanceScalar = SkFT_FixedToScalar(fFace->glyph->linearHoriAdvance);
-            mx.advance.fX = SkScalarToFloat(fMatrix22Scalar.getScaleX() * advanceScalar);
-            mx.advance.fY = SkScalarToFloat(fMatrix22Scalar.getSkewY() * advanceScalar);
+            mx.advance.fX = fMatrix22Scalar.getScaleX() * advanceScalar;
+            mx.advance.fY = fMatrix22Scalar.getSkewY() * advanceScalar;
         } else {
             mx.advance.fX =  SkFDot6ToFloat(fFace->glyph->advance.x);
             mx.advance.fY = -SkFDot6ToFloat(fFace->glyph->advance.y);
@@ -1355,18 +1415,18 @@ void SkScalerContext_FreeType::generateImage(const SkGlyph& glyph, void* imageBu
         SkSpan<SkColor> palette(fFaceRec->fSkPalette.get(), fFaceRec->fFTPaletteEntryCount);
         if (glyph.extraBits() == ScalerContextBits::COLRv0) {
 #ifdef FT_COLOR_H
-            this->drawCOLRv0Glyph(fFace, glyph, fLoadGlyphFlags, palette, &canvas);
+            fUtils.drawCOLRv0Glyph(fFace, glyph, fLoadGlyphFlags, palette, &canvas);
 #endif
         } else if (glyph.extraBits() == ScalerContextBits::COLRv1) {
 #ifdef TT_SUPPORT_COLRV1
-            this->drawCOLRv1Glyph(fFace, glyph, fLoadGlyphFlags, palette, &canvas);
+            fUtils.drawCOLRv1Glyph(fFace, glyph, fLoadGlyphFlags, palette, &canvas);
 #endif
         } else if (glyph.extraBits() == ScalerContextBits::SVG) {
 #if defined(FT_CONFIG_OPTION_SVG)
             if (FT_Load_Glyph(fFace, glyph.getGlyphID(), fLoadGlyphFlags)) {
                 return;
             }
-            this->drawSVGGlyph(fFace, glyph, fLoadGlyphFlags, palette, &canvas);
+            fUtils.drawSVGGlyph(fFace, glyph, fLoadGlyphFlags, palette, &canvas);
 #endif
         }
         return;
@@ -1387,7 +1447,7 @@ void SkScalerContext_FreeType::generateImage(const SkGlyph& glyph, void* imageBu
         bitmapMatrix = &subpixelBitmapMatrix;
     }
 
-    generateGlyphImage(fFace, glyph, imageBuffer, *bitmapMatrix);
+    fUtils.generateGlyphImage(fFace, glyph, imageBuffer, *bitmapMatrix, fPreBlend);
 }
 
 sk_sp<SkDrawable> SkScalerContext_FreeType::generateDrawable(const SkGlyph& glyph) {
@@ -1413,7 +1473,7 @@ sk_sp<SkDrawable> SkScalerContext_FreeType::generateDrawable(const SkGlyph& glyp
         SkCanvas* recordingCanvas = recorder.beginRecording(SkRect::Make(glyph.mask().fBounds));
         if (glyph.extraBits() == ScalerContextBits::COLRv0) {
 #ifdef FT_COLOR_H
-            if (!this->drawCOLRv0Glyph(fFace, glyph, fLoadGlyphFlags, palette, recordingCanvas)) {
+            if (!fUtils.drawCOLRv0Glyph(fFace, glyph, fLoadGlyphFlags, palette, recordingCanvas)) {
                 return nullptr;
             }
 #else
@@ -1421,7 +1481,7 @@ sk_sp<SkDrawable> SkScalerContext_FreeType::generateDrawable(const SkGlyph& glyp
 #endif
         } else if (glyph.extraBits() == ScalerContextBits::COLRv1) {
 #ifdef TT_SUPPORT_COLRV1
-            if (!this->drawCOLRv1Glyph(fFace, glyph, fLoadGlyphFlags, palette, recordingCanvas)) {
+            if (!fUtils.drawCOLRv1Glyph(fFace, glyph, fLoadGlyphFlags, palette, recordingCanvas)) {
                 return nullptr;
             }
 #else
@@ -1432,7 +1492,7 @@ sk_sp<SkDrawable> SkScalerContext_FreeType::generateDrawable(const SkGlyph& glyp
             if (FT_Load_Glyph(fFace, glyph.getGlyphID(), fLoadGlyphFlags)) {
                 return nullptr;
             }
-            if (!this->drawSVGGlyph(fFace, glyph, fLoadGlyphFlags, palette, recordingCanvas)) {
+            if (!fUtils.drawSVGGlyph(fFace, glyph, fLoadGlyphFlags, palette, recordingCanvas)) {
                 return nullptr;
             }
 #else
@@ -1445,16 +1505,14 @@ sk_sp<SkDrawable> SkScalerContext_FreeType::generateDrawable(const SkGlyph& glyp
     return nullptr;
 }
 
-bool SkScalerContext_FreeType::generatePath(const SkGlyph& glyph, SkPath* path) {
-    SkASSERT(path);
-
+std::optional<SkScalerContext::GeneratedPath>
+SkScalerContext_FreeType::generatePath(const SkGlyph& glyph) {
     SkAutoMutexExclusive  ac(f_t_mutex());
 
     SkGlyphID glyphID = glyph.getGlyphID();
     // FT_IS_SCALABLE is documented to mean the face contains outline glyphs.
     if (!FT_IS_SCALABLE(fFace) || this->setupSize()) {
-        path->reset();
-        return false;
+        return {};
     }
 
     uint32_t flags = fLoadGlyphFlags;
@@ -1463,14 +1521,14 @@ bool SkScalerContext_FreeType::generatePath(const SkGlyph& glyph, SkPath* path) 
 
     FT_Error err = FT_Load_Glyph(fFace, glyphID, flags);
     if (err != 0 || fFace->glyph->format != FT_GLYPH_FORMAT_OUTLINE) {
-        path->reset();
-        return false;
+        return {};
     }
-    emboldenIfNeeded(fFace, fFace->glyph, glyphID);
 
-    if (!generateGlyphPath(fFace, path)) {
-        path->reset();
-        return false;
+    bool modified = emboldenIfNeeded(fFace, fFace->glyph, glyphID);
+
+    SkPathBuilder builder;
+    if (!fUtils.generateGlyphPath(fFace, &builder)) {
+        return {};
     }
 
     // The path's origin from FreeType is always the horizontal layout origin.
@@ -1480,9 +1538,10 @@ bool SkScalerContext_FreeType::generatePath(const SkGlyph& glyph, SkPath* path) 
         vector.x = fFace->glyph->metrics.vertBearingX - fFace->glyph->metrics.horiBearingX;
         vector.y = -fFace->glyph->metrics.vertBearingY - fFace->glyph->metrics.horiBearingY;
         FT_Vector_Transform(&vector, &fMatrix22);
-        path->offset(SkFDot6ToScalar(vector.x), -SkFDot6ToScalar(vector.y));
+        builder.offset(SkFDot6ToScalar(vector.x), -SkFDot6ToScalar(vector.y));
+        modified = true;
     }
-    return true;
+    return {{builder.detach(), modified}};
 }
 
 void SkScalerContext_FreeType::generateFontMetrics(SkFontMetrics* metrics) {
@@ -1651,34 +1710,27 @@ void SkScalerContext_FreeType::generateFontMetrics(SkFontMetrics* metrics) {
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void SkScalerContext_FreeType::emboldenIfNeeded(FT_Face face, FT_GlyphSlot glyph, SkGlyphID gid) {
+bool SkScalerContext_FreeType::emboldenIfNeeded(FT_Face face, FT_GlyphSlot glyph, SkGlyphID gid) {
     // check to see if the embolden bit is set
     if (0 == (fRec.fFlags & SkScalerContext::kEmbolden_Flag)) {
-        return;
+        return false;
     }
 
-    switch (glyph->format) {
-        case FT_GLYPH_FORMAT_OUTLINE:
-            FT_Pos strength;
-            strength = FT_MulFix(face->units_per_EM, face->size->metrics.y_scale)
-                       / SK_OUTLINE_EMBOLDEN_DIVISOR;
-            FT_Outline_Embolden(&glyph->outline, strength);
-            break;
-        case FT_GLYPH_FORMAT_BITMAP:
-            if (!fFace->glyph->bitmap.buffer) {
-                FT_Load_Glyph(fFace, gid, fLoadGlyphFlags);
-            }
-            FT_GlyphSlot_Own_Bitmap(glyph);
-            FT_Bitmap_Embolden(glyph->library, &glyph->bitmap, kBitmapEmboldenStrength, 0);
-            break;
-        default:
-            SkDEBUGFAIL("unknown glyph format");
+    if (glyph->format == FT_GLYPH_FORMAT_OUTLINE) {
+        const FT_Pos strength = FT_MulFix(face->units_per_EM, face->size->metrics.y_scale)
+                                / SK_OUTLINE_EMBOLDEN_DIVISOR;
+        return 0 == FT_Outline_Embolden(&glyph->outline, strength);
+    } else if (glyph->format == FT_GLYPH_FORMAT_BITMAP) {
+        if (!fFace->glyph->bitmap.buffer) {
+            FT_Load_Glyph(fFace, gid, fLoadGlyphFlags);
+        }
+        FT_GlyphSlot_Own_Bitmap(glyph);
+        return 0 == FT_Bitmap_Embolden(glyph->library, &glyph->bitmap, kBitmapEmboldenStrength, 0);
     }
+    return false;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-
-#include "src/base/SkUtils.h"
 
 SkTypeface_FreeType::SkTypeface_FreeType(const SkFontStyle& style, bool isFixedPitch)
     : INHERITED(style, isFixedPitch)
@@ -1694,13 +1746,17 @@ SkTypeface_FreeType::~SkTypeface_FreeType() {
 // Just made up, so we don't end up storing 1000s of entries
 constexpr int kMaxC2GCacheCount = 512;
 
-void SkTypeface_FreeType::onCharsToGlyphs(const SkUnichar uni[], int count,
-                                          SkGlyphID glyphs[]) const {
+void SkTypeface_FreeType::onCharsToGlyphs(SkSpan<const SkUnichar> uni,
+                                          SkSpan<SkGlyphID> glyphs) const {
     // Try the cache first, *before* accessing freetype lib/face, as that
     // can be very slow. If we do need to compute a new glyphID, then
     // access those freetype objects and continue the loop.
 
-    int i;
+    SkASSERT(uni.size() == glyphs.size());
+
+    const size_t count = uni.size();
+
+    size_t i;
     {
         // Optimistically use a shared lock.
         SkAutoSharedMutexShared ama(fC2GCacheMutex);
@@ -1709,7 +1765,7 @@ void SkTypeface_FreeType::onCharsToGlyphs(const SkUnichar uni[], int count,
             if (index < 0) {
                 break;
             }
-            glyphs[i] = SkToU16(index);
+            glyphs[i] = SkTo<SkGlyphID>(index);
         }
         if (i == count) {
             // we're done, no need to access the freetype objects
@@ -1722,7 +1778,7 @@ void SkTypeface_FreeType::onCharsToGlyphs(const SkUnichar uni[], int count,
     AutoFTAccess fta(this);
     FT_Face face = fta.face();
     if (!face) {
-        sk_bzero(glyphs, count * sizeof(glyphs[0]));
+        sk_bzero(glyphs.data(), glyphs.size_bytes());
         return;
     }
 
@@ -1730,9 +1786,9 @@ void SkTypeface_FreeType::onCharsToGlyphs(const SkUnichar uni[], int count,
         SkUnichar c = uni[i];
         int index = fC2GCache.findGlyphIndex(c);
         if (index >= 0) {
-            glyphs[i] = SkToU16(index);
+            glyphs[i] = SkTo<SkGlyphID>(index);
         } else {
-            glyphs[i] = SkToU16(FT_Get_Char_Index(face, c));
+            glyphs[i] = SkTo<SkGlyphID>(FT_Get_Char_Index(face, c));
             fC2GCache.insertCharAndGlyph(~index, c, glyphs[i]);
         }
     }
@@ -1773,14 +1829,18 @@ bool SkTypeface_FreeType::onGlyphMaskNeedsCurrentColor() const {
 }
 
 int SkTypeface_FreeType::onGetVariationDesignPosition(
-    SkFontArguments::VariationPosition::Coordinate coordinates[], int coordinateCount) const
+                          SkSpan<SkFontArguments::VariationPosition::Coordinate> coordinates) const
 {
     AutoFTAccess fta(this);
-    return GetVariationDesignPosition(fta, coordinates, coordinateCount);
+    FT_Face face = fta.face();
+    if (!face) {
+        return -1;
+    }
+    return GetVariationDesignPosition(face, coordinates);
 }
 
 int SkTypeface_FreeType::onGetVariationDesignParameters(
-    SkFontParameters::Variation::Axis parameters[], int parameterCount) const
+    SkSpan<SkFontParameters::Variation::Axis> parameters) const
 {
     AutoFTAccess fta(this);
     FT_Face face = fta.face();
@@ -1798,7 +1858,7 @@ int SkTypeface_FreeType::onGetVariationDesignParameters(
     }
     UniqueVoidPtr autoFreeVariations(variations);
 
-    if (!parameters || parameterCount < SkToInt(variations->num_axis)) {
+    if (parameters.size() < variations->num_axis) {
         return variations->num_axis;
     }
 
@@ -1816,7 +1876,7 @@ int SkTypeface_FreeType::onGetVariationDesignParameters(
     return variations->num_axis;
 }
 
-int SkTypeface_FreeType::onGetTableTags(SkFontTableTag tags[]) const {
+int SkTypeface_FreeType::onGetTableTags(SkSpan<SkFontTableTag> tags) const {
     AutoFTAccess fta(this);
     FT_Face face = fta.face();
     if (!face) {
@@ -1832,16 +1892,15 @@ int SkTypeface_FreeType::onGetTableTags(SkFontTableTag tags[]) const {
         return 0;
     }
 
-    if (tags) {
-        for (FT_ULong tableIndex = 0; tableIndex < tableCount; ++tableIndex) {
-            FT_ULong tableTag;
-            FT_ULong tablelength;
-            error = FT_Sfnt_Table_Info(face, tableIndex, &tableTag, &tablelength);
-            if (error) {
-                return 0;
-            }
-            tags[tableIndex] = static_cast<SkFontTableTag>(tableTag);
+    const size_t count = std::min<size_t>(tableCount, tags.size());
+    for (size_t tableIndex = 0; tableIndex < count; ++tableIndex) {
+        FT_ULong tableTag;
+        FT_ULong tablelength;
+        error = FT_Sfnt_Table_Info(face, tableIndex, &tableTag, &tablelength);
+        if (error) {
+            return 0;
         }
+        tags[tableIndex] = static_cast<SkFontTableTag>(tableTag);
     }
     return tableCount;
 }
@@ -1928,21 +1987,94 @@ void SkTypeface_FreeType::FontDataPaletteToDescriptorPalette(const SkFontData& f
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-SkTypeface_FreeType::Scanner::Scanner() : fLibrary(nullptr) {
+SkTypeface_FreeTypeStream::SkTypeface_FreeTypeStream(std::unique_ptr<SkFontData> fontData,
+                                                     const SkString familyName,
+                                                     const SkFontStyle& style, bool isFixedPitch)
+    : SkTypeface_FreeType(style, isFixedPitch)
+    , fFamilyName(std::move(familyName))
+    , fData(std::move(fontData))
+{ }
+
+SkTypeface_FreeTypeStream::~SkTypeface_FreeTypeStream() {}
+
+void SkTypeface_FreeTypeStream::onGetFamilyName(SkString* familyName) const {
+    *familyName = fFamilyName;
+}
+
+std::unique_ptr<SkStreamAsset> SkTypeface_FreeTypeStream::onOpenStream(int* ttcIndex) const {
+    *ttcIndex = fData->getIndex();
+    return fData->getStream()->duplicate();
+}
+
+std::unique_ptr<SkFontData> SkTypeface_FreeTypeStream::onMakeFontData() const {
+    return std::make_unique<SkFontData>(*fData);
+}
+
+sk_sp<SkTypeface> SkTypeface_FreeTypeStream::onMakeClone(const SkFontArguments& args) const {
+    SkFontStyle style = this->fontStyle();
+    std::unique_ptr<SkFontData> data = this->cloneFontData(args, &style);
+    if (!data) {
+        return nullptr;
+    }
+
+    SkString familyName;
+    this->getFamilyName(&familyName);
+
+    return sk_make_sp<SkTypeface_FreeTypeStream>(
+        std::move(data), familyName, style, this->isFixedPitch());
+}
+
+void SkTypeface_FreeTypeStream::onGetFontDescriptor(SkFontDescriptor* desc, bool* serialize) const {
+    desc->setFamilyName(fFamilyName.c_str());
+    desc->setStyle(this->fontStyle());
+    desc->setFactoryId(SkTypeface_FreeType::FactoryId);
+    SkTypeface_FreeType::FontDataPaletteToDescriptorPalette(*fData, desc);
+    *serialize = true;
+}
+
+sk_sp<SkTypeface> SkTypeface_FreeType::MakeFromStream(std::unique_ptr<SkStreamAsset> stream,
+                                                      const SkFontArguments& args) {
+    static SkFontScanner_FreeType scanner;
+    bool isFixedPitch;
+    SkFontStyle style;
+    SkString name;
+    SkFontScanner::AxisDefinitions axisDefinitions;
+    SkFontScanner::VariationPosition current;
+    if (!scanner.scanInstance(stream.get(), args.getCollectionIndex(), 0,
+                              &name, &style, &isFixedPitch, &axisDefinitions, &current)) {
+        return nullptr;
+    }
+
+    AutoSTMalloc<4, SkFixed> axisValues(axisDefinitions.size());
+    SkFontScanner_FreeType::computeAxisValues(
+        axisDefinitions,
+        SkFontArguments::VariationPosition{current.data(), current.size()},
+        args.getVariationDesignPosition(),
+        axisValues, name, &style);
+
+    auto data = std::make_unique<SkFontData>(
+        std::move(stream), args.getCollectionIndex(), args.getPalette().index,
+        axisValues.get(), axisDefinitions.size(),
+        args.getPalette().overrides, args.getPalette().overrideCount);
+    return sk_make_sp<SkTypeface_FreeTypeStream>(std::move(data), name, style, isFixedPitch);
+}
+
+SkFontScanner_FreeType::SkFontScanner_FreeType() : fLibrary(nullptr) {
     if (FT_New_Library(&gFTMemory, &fLibrary)) {
         return;
     }
     FT_Add_Default_Modules(fLibrary);
     FT_Set_Default_Properties(fLibrary);
 }
-SkTypeface_FreeType::Scanner::~Scanner() {
+
+SkFontScanner_FreeType::~SkFontScanner_FreeType() {
     if (fLibrary) {
         FT_Done_Library(fLibrary);
     }
 }
 
-FT_Face SkTypeface_FreeType::Scanner::openFace(SkStreamAsset* stream, int ttcIndex,
-                                               FT_Stream ftStream) const
+FT_Face SkFontScanner_FreeType::openFace(SkStreamAsset* stream, int ttcIndex,
+                                         FT_Stream ftStream) const
 {
     if (fLibrary == nullptr || stream == nullptr) {
         return nullptr;
@@ -1975,7 +2107,7 @@ FT_Face SkTypeface_FreeType::Scanner::openFace(SkStreamAsset* stream, int ttcInd
     return face;
 }
 
-bool SkTypeface_FreeType::Scanner::recognizedFont(SkStreamAsset* stream, int* numFaces) const {
+bool SkFontScanner_FreeType::scanFile(SkStreamAsset* stream, int* numFaces) const {
     SkAutoMutexExclusive libraryLock(fLibraryMutex);
 
     FT_StreamRec streamRec;
@@ -1983,19 +2115,41 @@ bool SkTypeface_FreeType::Scanner::recognizedFont(SkStreamAsset* stream, int* nu
     if (!face) {
         return false;
     }
-
-    *numFaces = face->num_faces;
+    if (numFaces) {
+        *numFaces = face->num_faces;
+    }
     return true;
 }
 
-bool SkTypeface_FreeType::Scanner::scanFont(
-    SkStreamAsset* stream, int ttcIndex,
-    SkString* name, SkFontStyle* style, bool* isFixedPitch, AxisDefinitions* axes) const
-{
+bool SkFontScanner_FreeType::scanFace(SkStreamAsset* stream,
+                                      int faceIndex,
+                                      int* numInstances) const {
     SkAutoMutexExclusive libraryLock(fLibraryMutex);
 
     FT_StreamRec streamRec;
-    SkUniqueFTFace face(this->openFace(stream, ttcIndex, &streamRec));
+    SkUniqueFTFace face(this->openFace(stream, -(faceIndex + 1), &streamRec));
+    if (!face) {
+        return false;
+    }
+    if (numInstances) {
+        *numInstances = face->style_flags >> 16;
+    }
+    return true;
+}
+
+bool SkFontScanner_FreeType::scanInstance(SkStreamAsset* stream,
+                                          int faceIndex,
+                                          int instanceIndex,
+                                          SkString* name,
+                                          SkFontStyle* style,
+                                          bool* isFixedPitch,
+                                          AxisDefinitions* axes,
+                                          VariationPosition* position) const {
+
+    SkAutoMutexExclusive libraryLock(fLibraryMutex);
+
+    FT_StreamRec streamRec;
+    SkUniqueFTFace face(this->openFace(stream, (instanceIndex << 16) + faceIndex, &streamRec));
     if (!face) {
         return false;
     }
@@ -2028,62 +2182,67 @@ bool SkTypeface_FreeType::Scanner::scanFont(
 
     // Let variable axes override properties from the OS/2 table.
     if (hasAxes) {
-      AxisDefinitions axisDefinitions;
-      if (GetAxes(face.get(), &axisDefinitions)) {
-        size_t numAxes = axisDefinitions.size();
-        static constexpr SkFourByteTag wghtTag = SkSetFourByteTag('w', 'g', 'h', 't');
-        static constexpr SkFourByteTag wdthTag = SkSetFourByteTag('w', 'd', 't', 'h');
-        static constexpr SkFourByteTag slntTag = SkSetFourByteTag('s', 'l', 'n', 't');
-        std::optional<size_t> wghtIndex;
-        std::optional<size_t> wdthIndex;
-        std::optional<size_t> slntIndex;
-        for(size_t i = 0; i < numAxes; ++i) {
-          if (axisDefinitions[i].fTag == wghtTag) {
-              // Rough validity check, is there sufficient spread and are ranges
-              // within 0-1000.
-              int wghtRange = SkFixedToScalar(axisDefinitions[i].fMaximum) -
-                              SkFixedToScalar(axisDefinitions[i].fMinimum);
-              if (wghtRange > 5 && wghtRange <= 1000 &&
-                  SkFixedToScalar(axisDefinitions[i].fMaximum) <= 1000) {
-                  wghtIndex = i;
-              }
-          }
-          if (axisDefinitions[i].fTag == wdthTag) {
-              // Rough validity check, is there a spread and are ranges within
-              // 0-500.
-              int widthRange = SkFixedToScalar(axisDefinitions[i].fMaximum) -
-                               SkFixedToScalar(axisDefinitions[i].fMinimum);
-              if (widthRange > 0 && widthRange <= 500 &&
-                  SkFixedToScalar(axisDefinitions[i].fMaximum) <= 500)
-                  wdthIndex = i;
-          }
-          if (axisDefinitions[i].fTag == slntTag)
-            slntIndex = i;
-        }
-        AutoSTMalloc<4, FT_Fixed> coords(numAxes);
-        if ((wghtIndex || wdthIndex || slntIndex) &&
-            !FT_Get_Var_Design_Coordinates(face.get(), numAxes, coords.get())) {
-            if (wghtIndex) {
-                SkASSERT(*wghtIndex < numAxes);
-                weight = SkScalarRoundToInt(SkFixedToScalar(coords[*wghtIndex]));
+        AxisDefinitions axisDefinitions;
+        if (GetAxes(face.get(), &axisDefinitions)) {
+            size_t numAxes = axisDefinitions.size();
+            static constexpr SkFourByteTag wghtTag = SkSetFourByteTag('w', 'g', 'h', 't');
+            static constexpr SkFourByteTag wdthTag = SkSetFourByteTag('w', 'd', 't', 'h');
+            static constexpr SkFourByteTag slntTag = SkSetFourByteTag('s', 'l', 'n', 't');
+            std::optional<size_t> wghtIndex;
+            std::optional<size_t> wdthIndex;
+            std::optional<size_t> slntIndex;
+            for(size_t i = 0; i < numAxes; ++i) {
+                if (axisDefinitions[i].tag == wghtTag) {
+                    // Rough validity check, sufficient spread and ranges within 0-1000.
+                    SkScalar wghtRange = axisDefinitions[i].max - axisDefinitions[i].min;
+                    if (wghtRange > 5 && wghtRange <= 1000 && axisDefinitions[i].max <= 1000) {
+                        wghtIndex = i;
+                    }
+                }
+                if (axisDefinitions[i].tag == wdthTag) {
+                    // Rough validity check, sufficient spread and are ranges within 0-500.
+                    SkScalar wdthRange = axisDefinitions[i].max - axisDefinitions[i].min;
+                    if (wdthRange > 0 && wdthRange <= 500 && axisDefinitions[i].max <= 500) {
+                        wdthIndex = i;
+                    }
+                }
+                if (axisDefinitions[i].tag == slntTag) {
+                    slntIndex = i;
+                }
             }
-            if (wdthIndex) {
-                SkASSERT(*wdthIndex < numAxes);
-                SkScalar wdthValue = SkFixedToScalar(coords[*wdthIndex]);
-                width = SkFontDescriptor::SkFontStyleWidthForWidthAxisValue(wdthValue);
+            AutoSTMalloc<4, FT_Fixed> coords(numAxes);
+            if ((wghtIndex || wdthIndex || slntIndex) &&
+                !FT_Get_Var_Design_Coordinates(face.get(), numAxes, coords.get())) {
+                if (wghtIndex) {
+                    SkASSERT(*wghtIndex < numAxes);
+                    weight = SkFixedRoundToInt(coords[*wghtIndex]);
+                }
+                if (wdthIndex) {
+                    SkASSERT(*wdthIndex < numAxes);
+                    SkScalar wdthValue = SkFixedToScalar(coords[*wdthIndex]);
+                    width = SkFontDescriptor::SkFontStyleWidthForWidthAxisValue(wdthValue);
+                }
+                if (slntIndex) {
+                    SkASSERT(*slntIndex < numAxes);
+                    // https://docs.microsoft.com/en-us/typography/opentype/spec/dvaraxistag_slnt
+                    // "Scale interpretation: Values can be interpreted as the angle,
+                    // in counter-clockwise degrees, of oblique slant from whatever
+                    // the designer considers to be upright for that font design."
+                    if (SkFixedToScalar(coords[*slntIndex]) < 0) {
+                        slant = SkFontStyle::kOblique_Slant;
+                    }
+                }
             }
-            if (slntIndex) {
-                SkASSERT(*slntIndex < numAxes);
-                // https://docs.microsoft.com/en-us/typography/opentype/spec/dvaraxistag_slnt
-                // "Scale interpretation: Values can be interpreted as the angle,
-                // in counter-clockwise degrees, of oblique slant from whatever
-                // the designer considers to be upright for that font design."
-                if (SkFixedToScalar(coords[*slntIndex]) < 0) {
-                    slant = SkFontStyle::kOblique_Slant;
+
+            if (position) {
+                position->reset(numAxes);
+                auto coordinates = position->data();
+                if (GetVariationDesignPosition(face.get(),
+                                               {coordinates, numAxes}) != (int)numAxes) {
+                    return false;
                 }
             }
         }
-      }
     }
 
     if (!hasOs2 && !hasAxes && 0 == FT_Get_PS_Font_Info(face.get(), &psFontInfo) && psFontInfo.weight) {
@@ -2091,32 +2250,32 @@ bool SkTypeface_FreeType::Scanner::scanFont(
             char const * const name;
             int const weight;
         } commonWeights [] = {
-            // There are probably more common names, but these are known to exist.
-            { "all", SkFontStyle::kNormal_Weight }, // Multiple Masters usually default to normal.
-            { "black", SkFontStyle::kBlack_Weight },
-            { "bold", SkFontStyle::kBold_Weight },
-            { "book", (SkFontStyle::kNormal_Weight + SkFontStyle::kLight_Weight)/2 },
-            { "demi", SkFontStyle::kSemiBold_Weight },
-            { "demibold", SkFontStyle::kSemiBold_Weight },
-            { "extra", SkFontStyle::kExtraBold_Weight },
-            { "extrabold", SkFontStyle::kExtraBold_Weight },
-            { "extralight", SkFontStyle::kExtraLight_Weight },
-            { "hairline", SkFontStyle::kThin_Weight },
-            { "heavy", SkFontStyle::kBlack_Weight },
-            { "light", SkFontStyle::kLight_Weight },
-            { "medium", SkFontStyle::kMedium_Weight },
-            { "normal", SkFontStyle::kNormal_Weight },
-            { "plain", SkFontStyle::kNormal_Weight },
-            { "regular", SkFontStyle::kNormal_Weight },
-            { "roman", SkFontStyle::kNormal_Weight },
-            { "semibold", SkFontStyle::kSemiBold_Weight },
-            { "standard", SkFontStyle::kNormal_Weight },
-            { "thin", SkFontStyle::kThin_Weight },
-            { "ultra", SkFontStyle::kExtraBold_Weight },
-            { "ultrablack", SkFontStyle::kExtraBlack_Weight },
-            { "ultrabold", SkFontStyle::kExtraBold_Weight },
-            { "ultraheavy", SkFontStyle::kExtraBlack_Weight },
-            { "ultralight", SkFontStyle::kExtraLight_Weight },
+                // There are probably more common names, but these are known to exist.
+                { "all", SkFontStyle::kNormal_Weight }, // Multiple Masters usually default to normal.
+                { "black", SkFontStyle::kBlack_Weight },
+                { "bold", SkFontStyle::kBold_Weight },
+                { "book", (SkFontStyle::kNormal_Weight + SkFontStyle::kLight_Weight)/2 },
+                { "demi", SkFontStyle::kSemiBold_Weight },
+                { "demibold", SkFontStyle::kSemiBold_Weight },
+                { "extra", SkFontStyle::kExtraBold_Weight },
+                { "extrabold", SkFontStyle::kExtraBold_Weight },
+                { "extralight", SkFontStyle::kExtraLight_Weight },
+                { "hairline", SkFontStyle::kThin_Weight },
+                { "heavy", SkFontStyle::kBlack_Weight },
+                { "light", SkFontStyle::kLight_Weight },
+                { "medium", SkFontStyle::kMedium_Weight },
+                { "normal", SkFontStyle::kNormal_Weight },
+                { "plain", SkFontStyle::kNormal_Weight },
+                { "regular", SkFontStyle::kNormal_Weight },
+                { "roman", SkFontStyle::kNormal_Weight },
+                { "semibold", SkFontStyle::kSemiBold_Weight },
+                { "standard", SkFontStyle::kNormal_Weight },
+                { "thin", SkFontStyle::kThin_Weight },
+                { "ultra", SkFontStyle::kExtraBold_Weight },
+                { "ultrablack", SkFontStyle::kExtraBlack_Weight },
+                { "ultrabold", SkFontStyle::kExtraBold_Weight },
+                { "ultraheavy", SkFontStyle::kExtraBlack_Weight },
+                { "ultralight", SkFontStyle::kExtraLight_Weight },
         };
         int const index = SkStrLCSearch(&commonWeights[0].name, std::size(commonWeights),
                                         psFontInfo.weight, sizeof(commonWeights[0]));
@@ -2140,57 +2299,68 @@ bool SkTypeface_FreeType::Scanner::scanFont(
     if (axes != nullptr && !GetAxes(face.get(), axes)) {
         return false;
     }
+
     return true;
 }
 
-bool SkTypeface_FreeType::Scanner::GetAxes(FT_Face face, AxisDefinitions* axes) {
-    SkASSERT(face && axes);
-    if (face->face_flags & FT_FACE_FLAG_MULTIPLE_MASTERS) {
-        FT_MM_Var* variations = nullptr;
-        FT_Error err = FT_Get_MM_Var(face, &variations);
-        if (err) {
-            LOG_INFO("INFO: font %s claims to have variations, but none found.\n",
-                     face->family_name);
-            return false;
-        }
-        UniqueVoidPtr autoFreeVariations(variations);
-
-        axes->reset(variations->num_axis);
-        for (FT_UInt i = 0; i < variations->num_axis; ++i) {
-            const FT_Var_Axis& ftAxis = variations->axis[i];
-            (*axes)[i].fTag = ftAxis.tag;
-            (*axes)[i].fMinimum = ftAxis.minimum;
-            (*axes)[i].fDefault = ftAxis.def;
-            (*axes)[i].fMaximum = ftAxis.maximum;
-        }
-    }
-    return true;
+sk_sp<SkTypeface> SkFontScanner_FreeType::MakeFromStream(std::unique_ptr<SkStreamAsset> stream,
+                                                         const SkFontArguments& args) const {
+    return SkTypeface_FreeType::MakeFromStream(std::move(stream), args);
 }
 
-/*static*/ void SkTypeface_FreeType::Scanner::computeAxisValues(
-    AxisDefinitions axisDefinitions,
-    const SkFontArguments::VariationPosition position,
-    SkFixed* axisValues,
-    const SkString& name,
-    const SkFontArguments::VariationPosition::Coordinate* current)
+SkTypeface::FactoryId SkFontScanner_FreeType::getFactoryId() const {
+    return SkTypeface_FreeType::FactoryId;
+}
+
+/*static*/ void SkFontScanner_FreeType::computeAxisValues(
+        const AxisDefinitions& axisDefinitions,
+        const SkFontArguments::VariationPosition current,
+        const SkFontArguments::VariationPosition position,
+        SkFixed* axisValues,
+        const SkString& name,
+        SkFontStyle* style)
 {
+    static constexpr SkFourByteTag wghtTag = SkSetFourByteTag('w', 'g', 'h', 't');
+    static constexpr SkFourByteTag wdthTag = SkSetFourByteTag('w', 'd', 't', 'h');
+    static constexpr SkFourByteTag slntTag = SkSetFourByteTag('s', 'l', 'n', 't');
+    static constexpr SkFourByteTag italTag = SkSetFourByteTag('i', 't', 'a', 'l');
+    int weight = SkFontStyle::kNormal_Weight;
+    int width = SkFontStyle::kNormal_Width;
+    SkFontStyle::Slant slant = SkFontStyle::kUpright_Slant;
+    if (style) {
+        weight = style->weight();
+        width = style->width();
+        slant = style->slant();
+    }
+
+    std::optional<SkFixed> slnt_value;
+    std::optional<SkFixed> ital_value;
     for (int i = 0; i < axisDefinitions.size(); ++i) {
-        const Scanner::AxisDefinition& axisDefinition = axisDefinitions[i];
-        const SkScalar axisMin = SkFixedToScalar(axisDefinition.fMinimum);
-        const SkScalar axisMax = SkFixedToScalar(axisDefinition.fMaximum);
+        const SkFontParameters::Variation::Axis& axisDefinition = axisDefinitions[i];
+        const SkScalar axisMin = axisDefinition.min;
+        const SkScalar axisMax = axisDefinition.max;
 
         // Start with the default value.
-        axisValues[i] = axisDefinition.fDefault;
+        axisValues[i] = SkScalarToFixed(axisDefinition.def);
 
         // Then the current value.
-        if (current) {
-            for (int j = 0; j < axisDefinitions.size(); ++j) {
-                const auto& coordinate = current[j];
-                if (axisDefinition.fTag == coordinate.axis) {
-                    const SkScalar axisValue = SkTPin(coordinate.value, axisMin, axisMax);
-                    axisValues[i] = SkScalarToFixed(axisValue);
-                    break;
+        for (int j = current.coordinateCount; j --> 0;) {
+            const auto& coordinate = current.coordinates[j];
+            if (axisDefinition.tag == coordinate.axis) {
+                const SkScalar axisValue = SkTPin(coordinate.value, axisMin, axisMax);
+                if (coordinate.value != axisValue) {
+                    LOG_INFO("Current font axis value out of range: "
+                            "%s '%c%c%c%c' %f; pinned to %f.\n",
+                            name.c_str(),
+                            (axisDefinition.tag >> 24) & 0xFF,
+                            (axisDefinition.tag >> 16) & 0xFF,
+                            (axisDefinition.tag >>  8) & 0xFF,
+                            (axisDefinition.tag      ) & 0xFF,
+                            SkScalarToDouble(coordinate.value),
+                            SkScalarToDouble(axisValue));
                 }
+                axisValues[i] = SkScalarToFixed(axisValue);
+                break;
             }
         }
 
@@ -2199,24 +2369,72 @@ bool SkTypeface_FreeType::Scanner::GetAxes(FT_Face face, AxisDefinitions* axes) 
         // use the last one since that's what css-fonts-4 requires.
         for (int j = position.coordinateCount; j --> 0;) {
             const auto& coordinate = position.coordinates[j];
-            if (axisDefinition.fTag == coordinate.axis) {
+            if (axisDefinition.tag == coordinate.axis) {
                 const SkScalar axisValue = SkTPin(coordinate.value, axisMin, axisMax);
                 if (coordinate.value != axisValue) {
                     LOG_INFO("Requested font axis value out of range: "
-                             "%s '%c%c%c%c' %f; pinned to %f.\n",
-                             name.c_str(),
-                             (axisDefinition.fTag >> 24) & 0xFF,
-                             (axisDefinition.fTag >> 16) & 0xFF,
-                             (axisDefinition.fTag >>  8) & 0xFF,
-                             (axisDefinition.fTag      ) & 0xFF,
-                             SkScalarToDouble(coordinate.value),
-                             SkScalarToDouble(axisValue));
+                            "%s '%c%c%c%c' %f; pinned to %f.\n",
+                            name.c_str(),
+                            (axisDefinition.tag >> 24) & 0xFF,
+                            (axisDefinition.tag >> 16) & 0xFF,
+                            (axisDefinition.tag >>  8) & 0xFF,
+                            (axisDefinition.tag      ) & 0xFF,
+                            SkScalarToDouble(coordinate.value),
+                            SkScalarToDouble(axisValue));
                 }
                 axisValues[i] = SkScalarToFixed(axisValue);
                 break;
             }
         }
+
+        if (style) {
+            if (axisDefinition.tag == wghtTag) {
+                // Rough validity check, is there sufficient spread and are ranges within 0-1000.
+                SkScalar wghtRange = axisMax - axisMin;
+                if (wghtRange > 5 && wghtRange <= 1000 && axisMax <= 1000) {
+                    weight = SkFixedRoundToInt(axisValues[i]);
+                }
+            }
+            if (axisDefinition.tag == wdthTag) {
+                // Rough validity check, is there a spread and are ranges within 0-500.
+                SkScalar wdthRange = axisMax - axisMin;
+                if (wdthRange > 0 && wdthRange <= 500 && axisMax <= 500) {
+                    SkScalar wdthValue = SkFixedToScalar(axisValues[i]);
+                    width = SkFontDescriptor::SkFontStyleWidthForWidthAxisValue(wdthValue);
+                }
+            }
+            if (axisDefinition.tag == slntTag) {
+                slnt_value = axisValues[i];
+            }
+            if (axisDefinition.tag == italTag) {
+                ital_value = axisValues[i];
+            }
+        }
         // TODO: warn on defaulted axis?
+    }
+    // Value > 0 => +, value == 0 => 0, no value => _
+    // slnt\ital  _      0      +
+    //       _   init  !ital   ital
+    //       0  !oblq   uprt   ital
+    //       +   oblq   oblq   ital
+    if (ital_value && ital_value.value() != 0) {
+        slant = SkFontStyle::kItalic_Slant;
+    } else if (slnt_value && slnt_value.value() != 0) {
+        slant = SkFontStyle::kOblique_Slant;
+    } else if (ital_value && ital_value.value() == 0.0 && slnt_value && slnt_value.value() == 0.0) {
+        slant = SkFontStyle::kUpright_Slant;
+    } else if (ital_value && ital_value.value() == 0.0 && !slnt_value) {
+        if (slant == SkFontStyle::kItalic_Slant) {
+            slant = SkFontStyle::kUpright_Slant;
+        }
+    } else if (!ital_value && slnt_value && slnt_value.value() == 0.0) {
+        if (slant == SkFontStyle::kOblique_Slant) {
+            slant = SkFontStyle::kUpright_Slant;
+        }
+    }
+
+    if (style) {
+        *style = SkFontStyle(weight, width, slant);
     }
 
     SkDEBUGCODE(
@@ -2225,7 +2443,7 @@ bool SkTypeface_FreeType::Scanner::GetAxes(FT_Face face, AxisDefinitions* axes) 
             SkFourByteTag skTag = position.coordinates[i].axis;
             bool found = false;
             for (int j = 0; j < axisDefinitions.size(); ++j) {
-                if (skTag == axisDefinitions[j].fTag) {
+                if (skTag == axisDefinitions[j].tag) {
                     found = true;
                     break;
                 }
@@ -2242,71 +2460,6 @@ bool SkTypeface_FreeType::Scanner::GetAxes(FT_Face face, AxisDefinitions* axes) 
     )
 }
 
-
-SkTypeface_FreeTypeStream::SkTypeface_FreeTypeStream(std::unique_ptr<SkFontData> fontData,
-                                                     const SkString familyName,
-                                                     const SkFontStyle& style, bool isFixedPitch)
-    : SkTypeface_FreeType(style, isFixedPitch)
-    , fFamilyName(std::move(familyName))
-    , fData(std::move(fontData))
-{ }
-
-SkTypeface_FreeTypeStream::~SkTypeface_FreeTypeStream() {}
-
-void SkTypeface_FreeTypeStream::onGetFamilyName(SkString* familyName) const {
-    *familyName = fFamilyName;
-}
-
-std::unique_ptr<SkStreamAsset> SkTypeface_FreeTypeStream::onOpenStream(int* ttcIndex) const {
-    *ttcIndex = fData->getIndex();
-    return fData->getStream()->duplicate();
-}
-
-std::unique_ptr<SkFontData> SkTypeface_FreeTypeStream::onMakeFontData() const {
-    return std::make_unique<SkFontData>(*fData);
-}
-
-sk_sp<SkTypeface> SkTypeface_FreeTypeStream::onMakeClone(const SkFontArguments& args) const {
-    std::unique_ptr<SkFontData> data = this->cloneFontData(args);
-    if (!data) {
-        return nullptr;
-    }
-
-    SkString familyName;
-    this->getFamilyName(&familyName);
-
-    return sk_make_sp<SkTypeface_FreeTypeStream>(
-        std::move(data), familyName, this->fontStyle(), this->isFixedPitch());
-}
-
-void SkTypeface_FreeTypeStream::onGetFontDescriptor(SkFontDescriptor* desc, bool* serialize) const {
-    desc->setFamilyName(fFamilyName.c_str());
-    desc->setStyle(this->fontStyle());
-    desc->setFactoryId(SkTypeface_FreeType::FactoryId);
-    SkTypeface_FreeType::FontDataPaletteToDescriptorPalette(*fData, desc);
-    *serialize = true;
-}
-
-sk_sp<SkTypeface> SkTypeface_FreeType::MakeFromStream(std::unique_ptr<SkStreamAsset> stream,
-                                                      const SkFontArguments& args) {
-    using Scanner = SkTypeface_FreeType::Scanner;
-    static Scanner scanner;
-    bool isFixedPitch;
-    SkFontStyle style;
-    SkString name;
-    Scanner::AxisDefinitions axisDefinitions;
-    if (!scanner.scanFont(stream.get(), args.getCollectionIndex(),
-                          &name, &style, &isFixedPitch, &axisDefinitions)) {
-        return nullptr;
-    }
-
-    const SkFontArguments::VariationPosition position = args.getVariationDesignPosition();
-    AutoSTMalloc<4, SkFixed> axisValues(axisDefinitions.size());
-    Scanner::computeAxisValues(axisDefinitions, position, axisValues, name);
-
-    auto data = std::make_unique<SkFontData>(
-        std::move(stream), args.getCollectionIndex(), args.getPalette().index,
-        axisValues.get(), axisDefinitions.size(),
-        args.getPalette().overrides, args.getPalette().overrideCount);
-    return sk_make_sp<SkTypeface_FreeTypeStream>(std::move(data), name, style, isFixedPitch);
+std::unique_ptr<SkFontScanner> SkFontScanner_Make_FreeType() {
+    return std::make_unique<SkFontScanner_FreeType>();
 }

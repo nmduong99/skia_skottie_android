@@ -14,6 +14,7 @@
 #include "include/private/base/SkTFitsIn.h"
 #include "include/private/base/SkTo.h"
 #include "src/core/SkStreamPriv.h"
+#include "src/utils/SkFloatUtils.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -249,18 +250,10 @@ void SkFontDescriptor::serialize(SkWStream* stream) const {
         }
     }
     if (fPaletteEntryOverrideCount > 0) {
-        int nonNegativePaletteOverrideIndexes = 0;
+        write_uint(stream, fPaletteEntryOverrideCount, kPaletteEntryOverrides);
         for (int i = 0; i < fPaletteEntryOverrideCount; ++i) {
-            if (0 <= fPaletteEntryOverrides[i].index) {
-                ++nonNegativePaletteOverrideIndexes;
-            }
-        }
-        write_uint(stream, nonNegativePaletteOverrideIndexes, kPaletteEntryOverrides);
-        for (int i = 0; i < fPaletteEntryOverrideCount; ++i) {
-            if (0 <= fPaletteEntryOverrides[i].index) {
-                stream->writePackedUInt(fPaletteEntryOverrides[i].index);
-                stream->write32(fPaletteEntryOverrides[i].color);
-            }
+            stream->writePackedUInt(fPaletteEntryOverrides[i].index);
+            stream->write32(fPaletteEntryOverrides[i].color);
         }
     }
 
@@ -279,6 +272,10 @@ void SkFontDescriptor::serialize(SkWStream* stream) const {
 }
 
 SkFontStyle::Width SkFontDescriptor::SkFontStyleWidthForWidthAxisValue(SkScalar width) {
-    int usWidth = SkScalarRoundToInt(SkScalarInterpFunc(width, &width_for_usWidth[1], usWidths, 9));
+    int usWidth = SkScalarRoundToInt(SkFloatInterpFunc(width, &width_for_usWidth[1], usWidths, 9));
     return static_cast<SkFontStyle::Width>(usWidth);
+}
+
+SkScalar SkFontDescriptor::SkFontWidthAxisValueForStyleWidth(int width) {
+    return width_for_usWidth[width & 0xF];
 }

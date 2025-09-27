@@ -31,26 +31,45 @@ public:
     const DawnCaps* dawnCaps() const { return static_cast<const DawnCaps*>(this->caps()); }
     const wgpu::Device& device() const { return fDevice; }
     const wgpu::Queue& queue() const { return fQueue; }
+    const wgpu::Instance& instance() const { return fInstance; }
     const wgpu::ShaderModule& noopFragment() const { return fNoopFragment; }
 
     bool hasTick() const { return fTick; }
 
     void tick() const {
         SkASSERT(this->hasTick());
-        fTick(fDevice);
+        fTick(fInstance);
+    }
+
+    void deviceTick(Context*) override;
+
+    const wgpu::BindGroupLayout& getUniformBuffersBindGroupLayout() const {
+        return fUniformBuffersBindGroupLayout;
+    }
+    const wgpu::BindGroupLayout& getSingleTextureSamplerBindGroupLayout() const {
+        return fSingleTextureSamplerBindGroupLayout;
     }
 
 private:
     DawnSharedContext(const DawnBackendContext&,
-                      std::unique_ptr<const DawnCaps> caps,
-                      wgpu::ShaderModule noopFragment);
+                      std::unique_ptr<const DawnCaps>,
+                      wgpu::ShaderModule noopFragment,
+                      SkExecutor*,
+                      SkSpan<sk_sp<SkRuntimeEffect>> userDefinedKnownRuntimeEffects);
 
+    void createUniformBuffersBindGroupLayout();
+    void createSingleTextureSamplerBindGroupLayout();
+
+    wgpu::Instance     fInstance;
     wgpu::Device       fDevice;
     wgpu::Queue        fQueue;
     DawnTickFunction*  fTick;
     // A noop fragment shader, it is used to workaround dawn a validation error(dawn doesn't allow
     // a pipeline with a color attachment but without a fragment shader).
     wgpu::ShaderModule fNoopFragment;
+
+    wgpu::BindGroupLayout fUniformBuffersBindGroupLayout;
+    wgpu::BindGroupLayout fSingleTextureSamplerBindGroupLayout;
 };
 
 } // namespace skgpu::graphite

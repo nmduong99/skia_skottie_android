@@ -4,9 +4,11 @@
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
+
+#include "bench/SkSLBench.h"
+
 #include "bench/Benchmark.h"
 #include "bench/ResultsWriter.h"
-#include "bench/SkSLBench.h"
 #include "include/core/SkCanvas.h"
 #include "src/base/SkArenaAlloc.h"
 #include "src/core/SkRasterPipeline.h"
@@ -16,8 +18,13 @@
 #include "src/sksl/SkSLCompiler.h"
 #include "src/sksl/SkSLModuleLoader.h"
 #include "src/sksl/SkSLParser.h"
+#include "src/sksl/codegen/SkSLGLSLCodeGenerator.h"
+#include "src/sksl/codegen/SkSLMetalCodeGenerator.h"
+#include "src/sksl/codegen/SkSLNativeShader.h"
 #include "src/sksl/codegen/SkSLRasterPipelineBuilder.h"
 #include "src/sksl/codegen/SkSLRasterPipelineCodeGenerator.h"
+#include "src/sksl/codegen/SkSLSPIRVCodeGenerator.h"
+#include "src/sksl/codegen/SkSLWGSLCodeGenerator.h"
 #include "src/sksl/ir/SkSLFunctionDeclaration.h"
 #include "src/sksl/ir/SkSLProgram.h"
 
@@ -40,13 +47,12 @@ protected:
     }
 
     bool isSuitableFor(Backend backend) override {
-        return backend == kNonRendering_Backend;
+        return backend == Backend::kNonRendering;
     }
 
     void onDraw(int loops, SkCanvas*) override {
-        GrShaderCaps caps;
         for (int i = 0; i < loops; i++) {
-            SkSL::Compiler compiler(&caps);
+            SkSL::Compiler compiler;
         }
     }
 };
@@ -83,7 +89,6 @@ public:
                     output_string(output) + name)
             , fSrc(src)
             , fCaps(GrContextOptions(), GrMockOptions())
-            , fCompiler(fCaps.shaderCaps())
             , fOutput(output) {
         fSettings.fOptimize = optimize;
         // The test programs we compile don't follow Vulkan rules and thus produce invalid SPIR-V.
@@ -99,7 +104,12 @@ protected:
     }
 
     bool isSuitableFor(Backend backend) override {
-        return backend == kNonRendering_Backend;
+#if !defined(SK_GRAPHITE)
+        if (this->usesGraphite()) {
+            return false;
+        }
+#endif
+        return backend == Backend::kNonRendering;
     }
 
     bool usesRuntimeShader() const {
@@ -144,15 +154,31 @@ protected:
             if (fCompiler.errorCount()) {
                 SK_ABORT("shader compilation failed: %s\n", fCompiler.errorText().c_str());
             }
-            std::string result;
+            SkSL::NativeShader result;
             switch (fOutput) {
-                case Output::kNone:    break;
-                case Output::kGLSL:    SkAssertResult(fCompiler.toGLSL(*program,  &result)); break;
+                case Output::kNone:
+                    break;
+
+                case Output::kGLSL:
+                    SkAssertResult(SkSL::ToGLSL(*program, fCaps.shaderCaps(), &result));
+                    break;
+
                 case Output::kMetal:
-                case Output::kGrMtl:   SkAssertResult(fCompiler.toMetal(*program, &result)); break;
-                case Output::kSPIRV:   SkAssertResult(fCompiler.toSPIRV(*program, &result)); break;
-                case Output::kGrWGSL:  SkAssertResult(fCompiler.toWGSL(*program, &result)); break;
-                case Output::kSkRP:    SkAssertResult(CompileToSkRP(*program)); break;
+                case Output::kGrMtl:
+                    SkAssertResult(SkSL::ToMetal(*program, fCaps.shaderCaps(), &result));
+                    break;
+
+                case Output::kSPIRV:
+                    SkAssertResult(SkSL::ToSPIRV(*program, fCaps.shaderCaps(), &result));
+                    break;
+
+                case Output::kGrWGSL:
+                    SkAssertResult(SkSL::ToWGSL(*program, fCaps.shaderCaps(), &result));
+                    break;
+
+                case Output::kSkRP:
+                    SkAssertResult(CompileToSkRP(*program));
+                    break;
             }
         }
     }
@@ -537,7 +563,7 @@ layout(binding=0) sampler2D sampler_4;
 // [1]   1: ColorFilterShader
 half4 ColorFilterShader_1(half4 inColor, half4 destColor, float2 coords)
 {
-	return sk_color_space_transform(sk_conical_grad_8_shader(coords, fsUniformData[shadingSsboIndexVar].colors_2, fsUniformData[shadingSsboIndexVar].offsets_2, fsUniformData[shadingSsboIndexVar].point0_2, fsUniformData[shadingSsboIndexVar].point1_2, fsUniformData[shadingSsboIndexVar].radius0_2, fsUniformData[shadingSsboIndexVar].radius1_2, fsUniformData[shadingSsboIndexVar].tilemode_2, fsUniformData[shadingSsboIndexVar].colorSpace_2, fsUniformData[shadingSsboIndexVar].doUnPremul_2), fsUniformData[shadingSsboIndexVar].flags_3, fsUniformData[shadingSsboIndexVar].srcKind_3, fsUniformData[shadingSsboIndexVar].gamutTransform_3, fsUniformData[shadingSsboIndexVar].dstKind_3, fsUniformData[shadingSsboIndexVar].csXformCoeffs_3);
+	return sk_color_space_transform(sk_conical_grad_8_shader(coords, fsUniformData[shadingSsboIndexVar].colors_2, fsUniformData[shadingSsboIndexVar].offsets_2, fsUniformData[shadingSsboIndexVar].point0_2, fsUniformData[shadingSsboIndexVar].point1_2, fsUniformData[shadingSsboIndexVar].radius0_2, fsUniformData[shadingSsboIndexVar].radius1_2, fsUniformData[shadingSsboIndexVar].tilemode_2, fsUniformData[shadingSsboIndexVar].colorSpace_2, fsUniformData[shadingSsboIndexVar].doUnPremul_2), fsUniformData[shadingSsboIndexVar].flags_3, fsUniformData[shadingSsboIndexVar].srcKind_3, fsUniformData[shadingSsboIndexVar].gamutTransform_3, fsUniformData[shadingSsboIndexVar].dstKind_3, fsUniformData[shadingSsboIndexVar].csXformCoeffs_3, half4(0), half4(0));
 }
 void main()
 {
@@ -636,8 +662,7 @@ static void bench(NanoJSONResultsWriter* log, const char* name, int bytes) {
 void RunSkSLModuleBenchmarks(NanoJSONResultsWriter* log) {
     // Heap used by a default compiler (with no modules loaded)
     int64_t before = heap_bytes_used();
-    GrShaderCaps caps;
-    SkSL::Compiler compiler(&caps);
+    SkSL::Compiler compiler;
     int baselineBytes = heap_bytes_used();
     if (baselineBytes >= 0) {
         baselineBytes = (baselineBytes - before);
@@ -661,6 +686,7 @@ void RunSkSLModuleBenchmarks(NanoJSONResultsWriter* log) {
         bench(log, "sksl_compiler_gpu", gpuBytes);
     }
 
+#if defined(SK_GRAPHITE)
     // Heap used by a compiler with the Graphite modules loaded.
     before = heap_bytes_used();
     compiler.moduleForProgramKind(SkSL::ProgramKind::kGraphiteVertex);
@@ -679,6 +705,7 @@ void RunSkSLModuleBenchmarks(NanoJSONResultsWriter* log) {
         computeBytes = (computeBytes - before) + baselineBytes;
         bench(log, "sksl_compiler_compute", computeBytes);
     }
+#endif
 
     // Report the minified module sizes.
     int compilerGPUBinarySize = std::size(SKSL_MINIFIED_sksl_shared) +
@@ -707,7 +734,7 @@ public:
     }
 
     bool isSuitableFor(Backend backend) override {
-        return backend == kNonRendering_Backend;
+        return backend == Backend::kNonRendering;
     }
 
     bool shouldLoop() const override {
@@ -720,8 +747,7 @@ public:
 
     void onDraw(int loops, SkCanvas*) override {
         SkASSERT(loops == 1);
-        GrShaderCaps caps;
-        SkSL::Compiler compiler(&caps);
+        SkSL::Compiler compiler;
         for (SkSL::ProgramKind kind : fModuleList) {
             compiler.moduleForProgramKind(kind);
         }

@@ -17,12 +17,12 @@
 #include "include/core/SkSurfaceProps.h"
 #include "include/core/SkTypes.h"
 #include "include/gpu/GpuTypes.h"
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/GrDirectContext.h"
-#include "include/gpu/GrRecordingContext.h"
-#include "include/gpu/GrTypes.h"
-#include "include/private/SkColorData.h"
+#include "include/gpu/ganesh/GrBackendSurface.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
+#include "include/gpu/ganesh/GrRecordingContext.h"
+#include "include/gpu/ganesh/GrTypes.h"
 #include "include/private/gpu/ganesh/GrTypesPriv.h"
+#include "src/core/SkColorData.h"
 #include "src/gpu/SkBackingFit.h"
 #include "src/gpu/Swizzle.h"
 #include "src/gpu/ganesh/GrCaps.h"
@@ -66,7 +66,11 @@ static std::unique_ptr<skgpu::ganesh::SurfaceDrawContext> new_SDC(GrRecordingCon
 }
 
 static sk_sp<GrSurfaceProxy> create_proxy(GrRecordingContext* rContext) {
+    using namespace skgpu;
+
     static constexpr SkISize kDimensions = {128, 128};
+
+    Protected isProtected = Protected(rContext->priv().caps()->supportsProtectedContent());
 
     const GrBackendFormat format = rContext->priv().caps()->getDefaultBackendFormat(
                                                                            GrColorType::kRGBA_8888,
@@ -75,10 +79,10 @@ static sk_sp<GrSurfaceProxy> create_proxy(GrRecordingContext* rContext) {
                                                          kDimensions,
                                                          GrRenderable::kYes,
                                                          1,
-                                                         skgpu::Mipmapped::kNo,
+                                                         Mipmapped::kNo,
                                                          SkBackingFit::kExact,
-                                                         skgpu::Budgeted::kNo,
-                                                         GrProtected::kNo,
+                                                         Budgeted::kNo,
+                                                         isProtected,
                                                          /*label=*/"CreateSurfaceProxy",
                                                          GrInternalSurfaceFlags::kNone);
 }

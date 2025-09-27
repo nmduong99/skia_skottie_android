@@ -5,6 +5,7 @@
  * found in the LICENSE file.
  */
 
+#include "include/core/SkArc.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkClipOp.h"
 #include "include/core/SkColor.h"
@@ -76,9 +77,8 @@ static bool make_key(Key* key, const GrStyledShape& shape) {
 }
 
 static bool paths_fill_same(const SkPath& a, const SkPath& b) {
-    SkPath pathXor;
-    Op(a, b, SkPathOp::kXOR_SkPathOp, &pathXor);
-    return pathXor.isEmpty();
+    auto pathXor = Op(a, b, SkPathOp::kXOR_SkPathOp);
+    return !pathXor.has_value() || pathXor->isEmpty();
 }
 
 static bool test_bounds_by_rasterizing(const SkPath& path, const SkRect& bounds) {
@@ -94,7 +94,7 @@ static bool test_bounds_by_rasterizing(const SkPath& path, const SkRect& bounds)
     sk_sp<SkSurface> surface = SkSurfaces::Raster(info);
     surface->getCanvas()->clear(0x0);
     SkRect clip = SkRect::MakeXYWH(kRes/4, kRes/4, kRes/2, kRes/2);
-    SkMatrix matrix = SkMatrix::RectToRect(bounds, clip);
+    SkMatrix matrix = SkMatrix::RectToRectOrIdentity(bounds, clip);
     clip.outset(SkIntToScalar(kTol), SkIntToScalar(kTol));
     surface->getCanvas()->clipRect(clip, SkClipOp::kDifference);
     surface->getCanvas()->concat(matrix);
@@ -122,8 +122,7 @@ static bool test_bounds_by_rasterizing(const SkPath& path, const SkRect& bounds)
 }
 
 static bool can_interchange_winding_and_even_odd_fill(const GrStyledShape& shape) {
-    SkPath path;
-    shape.asPath(&path);
+    SkPath path = shape.asPath();
     if (shape.style().hasNonDashPathEffect()) {
         return false;
     }
@@ -145,20 +144,17 @@ static void check_equivalence(skiatest::Reporter* r, const GrStyledShape& a, con
     // The asRRect() output params are all initialized just to silence compiler warnings about
     // uninitialized variables.
     SkRRect rrectA = SkRRect::MakeEmpty(), rrectB = SkRRect::MakeEmpty();
-    SkPathDirection dirA = SkPathDirection::kCW, dirB = SkPathDirection::kCW;
-    unsigned startA = ~0U, startB = ~0U;
     bool invertedA = true, invertedB = true;
 
-    bool aIsRRect = a.asRRect(&rrectA, &dirA, &startA, &invertedA);
-    bool bIsRRect = b.asRRect(&rrectB, &dirB, &startB, &invertedB);
+    bool aIsRRect = a.asRRect(&rrectA, &invertedA);
+    bool bIsRRect = b.asRRect(&rrectB, &invertedB);
     bool aHasPE = a.style().hasPathEffect();
     bool bHasPE = b.style().hasPathEffect();
     bool allowSameRRectButDiffStartAndDir = (aIsRRect && bIsRRect) && (aHasPE != bHasPE);
     // GrStyledShape will close paths with simple fill style.
     bool allowedClosednessDiff = (a.style().isSimpleFill() != b.style().isSimpleFill());
-    SkPath pathA, pathB;
-    a.asPath(&pathA);
-    b.asPath(&pathB);
+    SkPath pathA = a.asPath(),
+           pathB = b.asPath();
 
     // Having a dash path effect can allow 'a' but not 'b' to turn a inverse fill type into a
     // non-inverse fill type  (or vice versa).
@@ -214,8 +210,6 @@ static void check_equivalence(skiatest::Reporter* r, const GrStyledShape& a, con
         REPORTER_ASSERT(r, aIsRRect == bIsRRect);
         if (aIsRRect) {
             REPORTER_ASSERT(r, rrectA == rrectB);
-            REPORTER_ASSERT(r, dirA == dirB);
-            REPORTER_ASSERT(r, startA == startB);
             REPORTER_ASSERT(r, ignoreInversenessDifference || invertedA == invertedB);
         }
     }
@@ -424,20 +418,14 @@ private:
 
 class ArcGeo : public Geo {
 public:
-    ArcGeo(const SkRect& oval, SkScalar startAngle, SkScalar sweepAngle, bool useCenter)
-            : fOval(oval)
-            , fStartAngle(startAngle)
-            , fSweepAngle(sweepAngle)
-            , fUseCenter(useCenter) {}
+    ArcGeo(const SkArc& arc) : fArc(arc) {}
 
     SkPath path() const override {
-        SkPath path;
-        SkPathPriv::CreateDrawArcPath(&path, fOval, fStartAngle, fSweepAngle, fUseCenter, false);
-        return path;
+        return SkPathPriv::CreateDrawArcPath(fArc, false);
     }
 
     GrStyledShape makeShape(const SkPaint& paint) const override {
-        return GrStyledShape::MakeArc(fOval, fStartAngle, fSweepAngle, fUseCenter, GrStyle(paint));
+        return GrStyledShape::MakeArc(fArc, GrStyle(paint));
     }
 
     // GrStyledShape specializes when created from arc params but it doesn't recognize arcs from
@@ -445,10 +433,7 @@ public:
     bool isNonPath(const SkPaint& paint) const override { return false; }
 
 private:
-    SkRect fOval;
-    SkScalar fStartAngle;
-    SkScalar fSweepAngle;
-    bool fUseCenter;
+    SkArc fArc;
 };
 
 class PathGeo : public Geo {
@@ -488,11 +473,8 @@ public:
             // The fill is ignored (zero area) and the stroke is converted to a rrect.
             return true;
         }
-        SkRect rect;
-        unsigned start;
-        SkPathDirection dir;
-        if (SkPathPriv::IsSimpleRect(fPath, false, &rect, &dir, &start)) {
-            return RectGeo(rect).strokeAndFillIsConvertedToFill(paint);
+        if (auto info = SkPathPriv::IsSimpleRect(fPath, false)) {
+            return RectGeo(info->fRect).strokeAndFillIsConvertedToFill(paint);
         }
         return false;
     }
@@ -595,8 +577,7 @@ public:
 private:
     static void CheckBounds(skiatest::Reporter* r, const GrStyledShape& shape,
                             const SkRect& bounds) {
-        SkPath path;
-        shape.asPath(&path);
+        SkPath path = shape.asPath();
         // If the bounds are empty, the path ought to be as well.
         if (bounds.fLeft > bounds.fRight || bounds.fTop > bounds.fBottom) {
             REPORTER_ASSERT(r, path.isEmpty());
@@ -633,30 +614,28 @@ private:
         // Applying the path effect and then the stroke should always be the same as applying
         // both in one go.
         REPORTER_ASSERT(r, fAppliedPEThenStrokeKey == fAppliedFullKey);
-        SkPath a, b;
-        fAppliedPEThenStroke->asPath(&a);
-        fAppliedFull->asPath(&b);
+        SkPath a = fAppliedPEThenStroke->asPath(),
+               b = fAppliedFull->asPath();
         // If the output of the path effect is a rrect then it is possible for a and b to be
         // different paths that fill identically. The reason is that fAppliedFull will do this:
         // base -> apply path effect -> rrect_as_path -> stroke -> stroked_rrect_as_path
         // fAppliedPEThenStroke will have converted the rrect_as_path back to a rrect. However,
         // now that there is no longer a path effect, the direction and starting index get
         // canonicalized before the stroke.
-        if (fAppliedPE->asRRect(nullptr, nullptr, nullptr, nullptr)) {
+        if (fAppliedPE->asRRect(nullptr, nullptr)) {
             REPORTER_ASSERT(r, paths_fill_same(a, b));
         } else {
             REPORTER_ASSERT(r, a == b);
         }
         REPORTER_ASSERT(r, fAppliedFull->isEmpty() == fAppliedPEThenStroke->isEmpty());
 
-        SkPath path;
-        fBase->asPath(&path);
+        SkPath path = fBase->asPath();
         REPORTER_ASSERT(r, path.isEmpty() == fBase->isEmpty());
         REPORTER_ASSERT(r, path.getSegmentMasks() == fBase->segmentMask());
-        fAppliedPE->asPath(&path);
+        path = fAppliedPE->asPath();
         REPORTER_ASSERT(r, path.isEmpty() == fAppliedPE->isEmpty());
         REPORTER_ASSERT(r, path.getSegmentMasks() == fAppliedPE->segmentMask());
-        fAppliedFull->asPath(&path);
+        path = fAppliedFull->asPath();
         REPORTER_ASSERT(r, path.isEmpty() == fAppliedFull->isEmpty());
         REPORTER_ASSERT(r, path.getSegmentMasks() == fAppliedFull->segmentMask());
 
@@ -674,24 +653,22 @@ private:
         SkPath postPathEffect;
         SkPath postAllStyle;
 
-        fBase->asPath(&preStyle);
+        preStyle = fBase->asPath();
         SkStrokeRec postPEStrokeRec(SkStrokeRec::kFill_InitStyle);
         if (fBase->style().applyPathEffectToPath(&postPathEffect, &postPEStrokeRec, preStyle,
                                                  scale)) {
             // run postPathEffect through GrStyledShape to get any geometry reductions that would
             // have occurred to fAppliedPE.
-            GrStyledShape(postPathEffect, GrStyle(postPEStrokeRec, nullptr))
-                    .asPath(&postPathEffect);
+            postPathEffect = GrStyledShape(postPathEffect, GrStyle(postPEStrokeRec, nullptr))
+                    .asPath();
 
-            SkPath testPath;
-            fAppliedPE->asPath(&testPath);
+            SkPath testPath = fAppliedPE->asPath();
             REPORTER_ASSERT(r, testPath == postPathEffect);
             REPORTER_ASSERT(r, postPEStrokeRec.hasEqualEffect(fAppliedPE->style().strokeRec()));
         }
         SkStrokeRec::InitStyle fillOrHairline;
         if (fBase->style().applyToPath(&postAllStyle, &fillOrHairline, preStyle, scale)) {
-            SkPath testPath;
-            fAppliedFull->asPath(&testPath);
+            SkPath testPath = fAppliedFull->asPath();
             if (fBase->style().hasPathEffect()) {
                 // Because GrStyledShape always does two-stage application when there is a path
                 // effect there may be a reduction/canonicalization step between the path effect and
@@ -701,7 +678,7 @@ private:
             } else {
                 // Make sure that postAllStyle sees any reductions/canonicalizations that
                 // GrStyledShape would apply.
-                GrStyledShape(postAllStyle, GrStyle(fillOrHairline)).asPath(&postAllStyle);
+                postAllStyle = GrStyledShape(postAllStyle, GrStyle(fillOrHairline)).asPath();
                 REPORTER_ASSERT(r, testPath == postAllStyle);
             }
 
@@ -741,9 +718,8 @@ void TestCase::testExpectations(skiatest::Reporter* reporter, SelfExpectations e
         }
     } else {
         REPORTER_ASSERT(reporter, fBaseKey == fAppliedPEKey);
-        SkPath a, b;
-        fBase->asPath(&a);
-        fAppliedPE->asPath(&b);
+        SkPath a = fBase->asPath(),
+               b = fAppliedPE->asPath();
         REPORTER_ASSERT(reporter, a == b);
         if (expectations.fStrokeApplies) {
             REPORTER_ASSERT(reporter, fBaseKey != fAppliedFullKey);
@@ -785,12 +761,12 @@ void TestCase::compare(skiatest::Reporter* r, const TestCase& that,
 static sk_sp<SkPathEffect> make_dash() {
     static const SkScalar kIntervals[] = { 0.25, 3.f, 0.5, 2.f };
     static const SkScalar kPhase = 0.75;
-    return SkDashPathEffect::Make(kIntervals, std::size(kIntervals), kPhase);
+    return SkDashPathEffect::Make(kIntervals, kPhase);
 }
 
 static sk_sp<SkPathEffect> make_null_dash() {
     static const SkScalar kNullIntervals[] = {0, 0, 0, 0, 0, 0};
-    return SkDashPathEffect::Make(kNullIntervals, std::size(kNullIntervals), 0.f);
+    return SkDashPathEffect::Make(kNullIntervals, 0.f);
 }
 
 // We make enough TestCases, and they're large enough, that on Google3 builds we exceed
@@ -1193,7 +1169,7 @@ void test_path_effect_makes_rrect(skiatest::Reporter* reporter, const Geo& geo) 
         const char* getTypeName() const override { return nullptr; }
 
     protected:
-        bool onFilterPath(SkPath* dst, const SkPath& src, SkStrokeRec*,
+        bool onFilterPath(SkPathBuilder* dst, const SkPath& src, SkStrokeRec*,
                           const SkRect* cullR, const SkMatrix&) const override {
             dst->reset();
             dst->addRRect(RRect());
@@ -1245,24 +1221,20 @@ void test_path_effect_makes_rrect(skiatest::Reporter* reporter, const Geo& geo) 
     SkRRect rrect;
     // Applying the path effect should make a SkRRect shape. There is no further stroking in the
     // geoPECase, so the full style should be the same as just the PE.
-    REPORTER_ASSERT(reporter, geoPECase.appliedPathEffectShape().asRRect(&rrect, nullptr, nullptr,
-                                                                         nullptr));
+    REPORTER_ASSERT(reporter, geoPECase.appliedPathEffectShape().asRRect(&rrect, nullptr));
     REPORTER_ASSERT(reporter, rrect == RRectPathEffect::RRect());
     REPORTER_ASSERT(reporter, geoPECase.appliedPathEffectKey() == rrectFillCase.baseKey());
 
-    REPORTER_ASSERT(reporter, geoPECase.appliedFullStyleShape().asRRect(&rrect, nullptr, nullptr,
-                                                                        nullptr));
+    REPORTER_ASSERT(reporter, geoPECase.appliedFullStyleShape().asRRect(&rrect, nullptr));
     REPORTER_ASSERT(reporter, rrect == RRectPathEffect::RRect());
     REPORTER_ASSERT(reporter, geoPECase.appliedFullStyleKey() == rrectFillCase.baseKey());
 
     // In the PE+stroke case applying the full style should be the same as just stroking the rrect.
-    REPORTER_ASSERT(reporter, geoPEStrokeCase.appliedPathEffectShape().asRRect(&rrect, nullptr,
-                                                                               nullptr, nullptr));
+    REPORTER_ASSERT(reporter, geoPEStrokeCase.appliedPathEffectShape().asRRect(&rrect, nullptr));
     REPORTER_ASSERT(reporter, rrect == RRectPathEffect::RRect());
     REPORTER_ASSERT(reporter, geoPEStrokeCase.appliedPathEffectKey() == rrectFillCase.baseKey());
 
-    REPORTER_ASSERT(reporter, !geoPEStrokeCase.appliedFullStyleShape().asRRect(&rrect, nullptr,
-                                                                               nullptr, nullptr));
+    REPORTER_ASSERT(reporter, !geoPEStrokeCase.appliedFullStyleShape().asRRect(&rrect, nullptr));
     REPORTER_ASSERT(reporter, geoPEStrokeCase.appliedFullStyleKey() ==
                               rrectStrokeCase.appliedFullStyleKey());
 }
@@ -1278,7 +1250,7 @@ void test_unknown_path_effect(skiatest::Reporter* reporter, const Geo& geo) {
         const char* getTypeName() const override { return nullptr; }
 
     protected:
-        bool onFilterPath(SkPath* dst, const SkPath& src, SkStrokeRec*,
+        bool onFilterPath(SkPathBuilder* dst, const SkPath& src, SkStrokeRec*,
                           const SkRect* cullR, const SkMatrix&) const override {
             *dst = src;
             // To avoid triggering data-based keying of paths with few verbs we add many segments.
@@ -1326,7 +1298,7 @@ void test_make_hairline_path_effect(skiatest::Reporter* reporter, const Geo& geo
         const char* getTypeName() const override { return nullptr; }
 
     protected:
-        bool onFilterPath(SkPath* dst, const SkPath& src, SkStrokeRec* strokeRec,
+        bool onFilterPath(SkPathBuilder* dst, const SkPath& src, SkStrokeRec* strokeRec,
                           const SkRect* cullR, const SkMatrix&) const override {
             *dst = src;
             strokeRec->setHairlineStyle();
@@ -1344,10 +1316,9 @@ void test_make_hairline_path_effect(skiatest::Reporter* reporter, const Geo& geo
 
     TestCase peCase(geo, pe, reporter);
 
-    SkPath a, b, c;
-    peCase.baseShape().asPath(&a);
-    peCase.appliedPathEffectShape().asPath(&b);
-    peCase.appliedFullStyleShape().asPath(&c);
+    SkPath a = peCase.baseShape().asPath(),
+           b = peCase.appliedPathEffectShape().asPath(),
+           c = peCase.appliedFullStyleShape().asPath();
     if (geo.isNonPath(pe)) {
         // RRect types can have a change in start index or direction after the PE is applied. This
         // is because once the PE is applied, GrStyledShape may canonicalize the dir and index since
@@ -1410,7 +1381,7 @@ void test_path_effect_makes_empty_shape(skiatest::Reporter* reporter, const Geo&
         Factory getFactory() const override { return nullptr; }
         const char* getTypeName() const override { return nullptr; }
     protected:
-        bool onFilterPath(SkPath* dst, const SkPath& src, SkStrokeRec*,
+        bool onFilterPath(SkPathBuilder* dst, const SkPath& src, SkStrokeRec*,
                           const SkRect* cullR, const SkMatrix&) const override {
             dst->reset();
             if (fInvert) {
@@ -1499,7 +1470,7 @@ void test_path_effect_fails(skiatest::Reporter* reporter, const Geo& geo) {
         Factory getFactory() const override { return nullptr; }
         const char* getTypeName() const override { return nullptr; }
     protected:
-        bool onFilterPath(SkPath* dst, const SkPath& src, SkStrokeRec*,
+        bool onFilterPath(SkPathBuilder* dst, const SkPath& src, SkStrokeRec*,
                           const SkRect* cullR, const SkMatrix&) const override {
             return false;
         }
@@ -1532,22 +1503,20 @@ void test_path_effect_fails(skiatest::Reporter* reporter, const Geo& geo) {
     // from closing it but after the effect fails we can (for the fill+pe case). This causes
     // different routes through GrStyledShape to have equivalent but different representations of
     // the path (closed or not) but that fill the same.
-    SkPath a;
-    SkPath b;
-    fillCase.appliedPathEffectShape().asPath(&a);
-    peCase.appliedPathEffectShape().asPath(&b);
+    SkPath a = fillCase.appliedPathEffectShape().asPath(),
+           b = peCase.appliedPathEffectShape().asPath();
     REPORTER_ASSERT(reporter, paths_fill_same(a, b));
 
-    fillCase.appliedFullStyleShape().asPath(&a);
-    peCase.appliedFullStyleShape().asPath(&b);
+    a = fillCase.appliedFullStyleShape().asPath();
+    b = peCase.appliedFullStyleShape().asPath();
     REPORTER_ASSERT(reporter, paths_fill_same(a, b));
 
-    strokeCase.appliedPathEffectShape().asPath(&a);
-    peStrokeCase.appliedPathEffectShape().asPath(&b);
+    a = strokeCase.appliedPathEffectShape().asPath();
+    b = peStrokeCase.appliedPathEffectShape().asPath();
     REPORTER_ASSERT(reporter, paths_fill_same(a, b));
 
-    strokeCase.appliedFullStyleShape().asPath(&a);
-    peStrokeCase.appliedFullStyleShape().asPath(&b);
+    a = strokeCase.appliedFullStyleShape().asPath();
+    b = peStrokeCase.appliedFullStyleShape().asPath();
     REPORTER_ASSERT(reporter, paths_fill_same(a, b));
 }
 
@@ -1768,62 +1737,38 @@ void test_rrect(skiatest::Reporter* r, const SkRRect& rrect) {
 
     // These initializations suppress warnings.
     SkRRect queryRR = SkRRect::MakeEmpty();
-    SkPathDirection queryDir = SkPathDirection::kCW;
-    unsigned queryStart = ~0U;
     bool queryInverted = true;
 
-    REPORTER_ASSERT(r, exampleFillCase.asRRect(&queryRR, &queryDir, &queryStart, &queryInverted));
+    REPORTER_ASSERT(r, exampleFillCase.asRRect(&queryRR, &queryInverted));
     REPORTER_ASSERT(r, queryRR == rrect);
-    REPORTER_ASSERT(r, SkPathDirection::kCW == queryDir);
-    REPORTER_ASSERT(r, 0 == queryStart);
     REPORTER_ASSERT(r, !queryInverted);
 
-    REPORTER_ASSERT(r, exampleInvFillCase.asRRect(&queryRR, &queryDir, &queryStart,
-                                                  &queryInverted));
+    REPORTER_ASSERT(r, exampleInvFillCase.asRRect(&queryRR, &queryInverted));
     REPORTER_ASSERT(r, queryRR == rrect);
-    REPORTER_ASSERT(r, SkPathDirection::kCW == queryDir);
-    REPORTER_ASSERT(r, 0 == queryStart);
     REPORTER_ASSERT(r, queryInverted);
 
-    REPORTER_ASSERT(r, exampleStrokeAndFillCase.asRRect(&queryRR, &queryDir, &queryStart,
-                                                        &queryInverted));
+    REPORTER_ASSERT(r, exampleStrokeAndFillCase.asRRect(&queryRR, &queryInverted));
     REPORTER_ASSERT(r, queryRR == rrect);
-    REPORTER_ASSERT(r, SkPathDirection::kCW == queryDir);
-    REPORTER_ASSERT(r, 0 == queryStart);
     REPORTER_ASSERT(r, !queryInverted);
 
-    REPORTER_ASSERT(r, exampleInvStrokeAndFillCase.asRRect(&queryRR, &queryDir, &queryStart,
-                                                           &queryInverted));
+    REPORTER_ASSERT(r, exampleInvStrokeAndFillCase.asRRect(&queryRR, &queryInverted));
     REPORTER_ASSERT(r, queryRR == rrect);
-    REPORTER_ASSERT(r, SkPathDirection::kCW == queryDir);
-    REPORTER_ASSERT(r, 0 == queryStart);
     REPORTER_ASSERT(r, queryInverted);
 
-    REPORTER_ASSERT(r, exampleHairlineCase.asRRect(&queryRR, &queryDir, &queryStart,
-                                                   &queryInverted));
+    REPORTER_ASSERT(r, exampleHairlineCase.asRRect(&queryRR, &queryInverted));
     REPORTER_ASSERT(r, queryRR == rrect);
-    REPORTER_ASSERT(r, SkPathDirection::kCW == queryDir);
-    REPORTER_ASSERT(r, 0 == queryStart);
     REPORTER_ASSERT(r, !queryInverted);
 
-    REPORTER_ASSERT(r, exampleInvHairlineCase.asRRect(&queryRR, &queryDir, &queryStart,
-                                                      &queryInverted));
+    REPORTER_ASSERT(r, exampleInvHairlineCase.asRRect(&queryRR, &queryInverted));
     REPORTER_ASSERT(r, queryRR == rrect);
-    REPORTER_ASSERT(r, SkPathDirection::kCW == queryDir);
-    REPORTER_ASSERT(r, 0 == queryStart);
     REPORTER_ASSERT(r, queryInverted);
 
-    REPORTER_ASSERT(r, exampleStrokeCase.asRRect(&queryRR, &queryDir, &queryStart, &queryInverted));
+    REPORTER_ASSERT(r, exampleStrokeCase.asRRect(&queryRR, &queryInverted));
     REPORTER_ASSERT(r, queryRR == rrect);
-    REPORTER_ASSERT(r, SkPathDirection::kCW == queryDir);
-    REPORTER_ASSERT(r, 0 == queryStart);
     REPORTER_ASSERT(r, !queryInverted);
 
-    REPORTER_ASSERT(r, exampleInvStrokeCase.asRRect(&queryRR, &queryDir, &queryStart,
-                                                    &queryInverted));
+    REPORTER_ASSERT(r, exampleInvStrokeCase.asRRect(&queryRR, &queryInverted));
     REPORTER_ASSERT(r, queryRR == rrect);
-    REPORTER_ASSERT(r, SkPathDirection::kCW == queryDir);
-    REPORTER_ASSERT(r, 0 == queryStart);
     REPORTER_ASSERT(r, queryInverted);
 
     // Remember that the key reflects the geometry before styling is applied.
@@ -1874,24 +1819,18 @@ void test_rrect(skiatest::Reporter* r, const SkRRect& rrect) {
 
                     // Both hairline and stroke shapes must respect the dashing.
                     if (dash) {
-                        // Dashing always ignores the inverseness. skbug.com/5421
+                        // Dashing always ignores the inverseness. skbug.com/40036591
                         TestCase f(exampleStrokeCase, r);
                         TestCase h(exampleHairlineCase, r);
                         unsigned expectedStart = canonicalize_rrect_start(start, rrect);
                         REPORTER_ASSERT(r, strokeCase.style().pathEffect());
                         REPORTER_ASSERT(r, hairlineCase.style().pathEffect());
 
-                        REPORTER_ASSERT(r, strokeCase.asRRect(&queryRR, &queryDir, &queryStart,
-                                                              &queryInverted));
+                        REPORTER_ASSERT(r, strokeCase.asRRect(&queryRR, &queryInverted));
                         REPORTER_ASSERT(r, queryRR == rrect);
-                        REPORTER_ASSERT(r, queryDir == dir);
-                        REPORTER_ASSERT(r, queryStart == expectedStart);
                         REPORTER_ASSERT(r, !queryInverted);
-                        REPORTER_ASSERT(r, hairlineCase.asRRect(&queryRR, &queryDir, &queryStart,
-                                                                &queryInverted));
+                        REPORTER_ASSERT(r, hairlineCase.asRRect(&queryRR, &queryInverted));
                         REPORTER_ASSERT(r, queryRR == rrect);
-                        REPORTER_ASSERT(r, queryDir == dir);
-                        REPORTER_ASSERT(r, queryStart == expectedStart);
                         REPORTER_ASSERT(r, !queryInverted);
 
                         // The pre-style case for the dash will match the non-dash example iff the
@@ -2027,10 +1966,10 @@ DEF_TEST(GrStyledShape_lines, r) {
 
 DEF_TEST(GrStyledShape_stroked_lines, r) {
     static constexpr SkScalar kIntervals1[] = {1.f, 0.f};
-    auto dash1 = SkDashPathEffect::Make(kIntervals1, std::size(kIntervals1), 0.f);
+    auto dash1 = SkDashPathEffect::Make(kIntervals1, 0.f);
     REPORTER_ASSERT(r, dash1);
     static constexpr SkScalar kIntervals2[] = {10.f, 0.f, 5.f, 0.f};
-    auto dash2 = SkDashPathEffect::Make(kIntervals2, std::size(kIntervals2), 10.f);
+    auto dash2 = SkDashPathEffect::Make(kIntervals2, 10.f);
     REPORTER_ASSERT(r, dash2);
 
     sk_sp<SkPathEffect> pathEffects[] = {nullptr, std::move(dash1), std::move(dash2)};
@@ -2052,9 +1991,7 @@ DEF_TEST(GrStyledShape_stroked_lines, r) {
         roundCap.setPathEffect(pe);
 
         // vertical
-        SkPath linePath;
-        linePath.moveTo(4, 4);
-        linePath.lineTo(4, 5);
+        SkPath linePath = SkPath::Line({4, 4}, {4, 5});
 
         SkPaint fill;
 
@@ -2071,9 +2008,7 @@ DEF_TEST(GrStyledShape_stroked_lines, r) {
                 TestCase::kAllSame_ComparisonExpecation);
 
         // horizontal
-        linePath.reset();
-        linePath.moveTo(4, 4);
-        linePath.lineTo(5, 4);
+        linePath = SkPath::Line({4, 4}, {5, 4});
 
         make_TestCase(r, linePath, buttCap)->compare(
                 r, TestCase(r, SkRect::MakeLTRB(4, 2, 5, 6), fill),
@@ -2086,9 +2021,7 @@ DEF_TEST(GrStyledShape_stroked_lines, r) {
                 TestCase::kAllSame_ComparisonExpecation);
 
         // point
-        linePath.reset();
-        linePath.moveTo(4, 4);
-        linePath.lineTo(4, 4);
+        linePath = SkPath::Line({4, 4}, {4, 4});
 
         make_TestCase(r, linePath, buttCap)->compare(
                 r, TestCase(r, SkRect::MakeEmpty(), fill),
@@ -2201,15 +2134,18 @@ DEF_TEST(GrStyledShape, reporter) {
     }
 
     // Arcs
-    geos.emplace_back(new ArcGeo(SkRect::MakeWH(200, 100), 12.f, 110.f, false));
-    geos.emplace_back(new ArcGeo(SkRect::MakeWH(200, 100), 12.f, 110.f, true));
+    geos.emplace_back(
+            new ArcGeo(SkArc::Make(SkRect::MakeWH(200, 100), 12.f, 110.f, SkArc::Type::kArc)));
+    geos.emplace_back(
+            new ArcGeo(SkArc::Make(SkRect::MakeWH(200, 100), 12.f, 110.f, SkArc::Type::kWedge)));
 
     {
-        SkPath openRectPath;
-        openRectPath.moveTo(0, 0);
-        openRectPath.lineTo(10, 0);
-        openRectPath.lineTo(10, 10);
-        openRectPath.lineTo(0, 10);
+        SkPath openRectPath = SkPathBuilder()
+                              .moveTo(0, 0)
+                              .lineTo(10, 0)
+                              .lineTo(10, 10)
+                              .lineTo(0, 10)
+                              .detach();
         geos.emplace_back(new RRectPathGeo(
                     openRectPath, SkRect::MakeWH(10, 10),
                     RRectPathGeo::RRectForStroke::kNo, PathGeo::Invert::kNo));
@@ -2222,30 +2158,26 @@ DEF_TEST(GrStyledShape, reporter) {
     }
 
     {
-        SkPath quadPath;
-        quadPath.quadTo(10, 10, 5, 8);
+        SkPath quadPath = SkPathBuilder().quadTo(10, 10, 5, 8).detach();
         geos.emplace_back(new PathGeo(quadPath, PathGeo::Invert::kNo));
         geos.emplace_back(new PathGeo(quadPath, PathGeo::Invert::kYes));
     }
 
     {
-        SkPath linePath;
-        linePath.lineTo(10, 10);
+        SkPath linePath = SkPathBuilder().lineTo(10, 10).detach();
         geos.emplace_back(new PathGeo(linePath, PathGeo::Invert::kNo));
         geos.emplace_back(new PathGeo(linePath, PathGeo::Invert::kYes));
     }
 
     // Horizontal and vertical paths become rrects when stroked.
     {
-        SkPath vLinePath;
-        vLinePath.lineTo(0, 10);
+        SkPath vLinePath = SkPathBuilder().lineTo(0, 10).detach();
         geos.emplace_back(new PathGeo(vLinePath, PathGeo::Invert::kNo));
         geos.emplace_back(new PathGeo(vLinePath, PathGeo::Invert::kYes));
     }
 
     {
-        SkPath hLinePath;
-        hLinePath.lineTo(10, 0);
+        SkPath hLinePath = SkPathBuilder().lineTo(10, 0).detach();
         geos.emplace_back(new PathGeo(hLinePath, PathGeo::Invert::kNo));
         geos.emplace_back(new PathGeo(hLinePath, PathGeo::Invert::kYes));
     }
@@ -2277,8 +2209,7 @@ DEF_TEST(GrStyledShape, reporter) {
         TestCase fillPathCase(reporter, rrgeo.path(), fillPaint);
         SkRRect rrect;
         REPORTER_ASSERT(reporter, rrgeo.isNonPath(fillPaint) ==
-                                  fillPathCase.baseShape().asRRect(&rrect, nullptr, nullptr,
-                                                                   nullptr));
+                                  fillPathCase.baseShape().asRRect(&rrect, nullptr));
         if (rrgeo.isNonPath(fillPaint)) {
             TestCase fillPathCase2(reporter, rrgeo.path(), fillPaint);
             REPORTER_ASSERT(reporter, rrect == rrgeo.rrect());
@@ -2291,8 +2222,7 @@ DEF_TEST(GrStyledShape, reporter) {
         strokePaint.setStyle(SkPaint::kStroke_Style);
         TestCase strokePathCase(reporter, rrgeo.path(), strokePaint);
         if (rrgeo.isNonPath(strokePaint)) {
-            REPORTER_ASSERT(reporter, strokePathCase.baseShape().asRRect(&rrect, nullptr, nullptr,
-                                                                         nullptr));
+            REPORTER_ASSERT(reporter, strokePathCase.baseShape().asRRect(&rrect, nullptr));
             REPORTER_ASSERT(reporter, rrect == rrgeo.rrect());
             TestCase strokeRRectCase(reporter, rrect, strokePaint);
             strokePathCase.compare(reporter, strokeRRectCase,
@@ -2316,7 +2246,7 @@ DEF_TEST(GrStyledShape_arcs, reporter) {
     roundStrokeAndFill.setStrokeStyle(2.f, true);
 
     static constexpr SkScalar kIntervals[] = {1, 2};
-    auto dash = SkDashPathEffect::Make(kIntervals, std::size(kIntervals), 1.5f);
+    auto dash = SkDashPathEffect::Make(kIntervals, 1.5f);
 
     TArray<GrStyle> styles;
     styles.push_back(GrStyle::SimpleFill());
@@ -2328,8 +2258,10 @@ DEF_TEST(GrStyledShape_arcs, reporter) {
 
     for (const auto& style : styles) {
         // An empty rect never draws anything according to SkCanvas::drawArc() docs.
-        TestCase emptyArc(GrStyledShape::MakeArc(SkRect::MakeEmpty(), 0, 90.f, false, style),
-                                                 reporter);
+        TestCase emptyArc(
+                GrStyledShape::MakeArc(SkArc::Make(SkRect::MakeEmpty(), 0, 90.f, SkArc::Type::kArc),
+                                       style),
+                reporter);
         TestCase emptyPath(reporter, SkPath(), style);
         emptyArc.compare(reporter, emptyPath, TestCase::kAllSame_ComparisonExpecation);
 
@@ -2337,15 +2269,27 @@ DEF_TEST(GrStyledShape_arcs, reporter) {
         static constexpr SkRect kOval2{50, 0, 100, 50};
         // Test that swapping starting and ending angle doesn't change the shape unless the arc
         // has a path effect. Also test that different ovals produce different shapes.
-        TestCase arc1CW(GrStyledShape::MakeArc(kOval1, 0, 90.f, false, style), reporter);
-        TestCase arc1CCW(GrStyledShape::MakeArc(kOval1, 90.f, -90.f, false, style), reporter);
+        TestCase arc1CW(
+                GrStyledShape::MakeArc(SkArc::Make(kOval1, 0, 90.f, SkArc::Type::kArc), style),
+                reporter);
+        TestCase arc1CCW(
+                GrStyledShape::MakeArc(SkArc::Make(kOval1, 90.f, -90.f, SkArc::Type::kArc), style),
+                reporter);
 
-        TestCase arc1CWWithCenter(GrStyledShape::MakeArc(kOval1, 0, 90.f, true, style), reporter);
-        TestCase arc1CCWWithCenter(GrStyledShape::MakeArc(kOval1, 90.f, -90.f, true, style),
-                                   reporter);
+        TestCase arc1CWWithCenter(
+                GrStyledShape::MakeArc(SkArc::Make(kOval1, 0, 90.f, SkArc::Type::kWedge), style),
+                reporter);
+        TestCase arc1CCWWithCenter(
+                GrStyledShape::MakeArc(SkArc::Make(kOval1, 90.f, -90.f, SkArc::Type::kWedge),
+                                       style),
+                reporter);
 
-        TestCase arc2CW(GrStyledShape::MakeArc(kOval2, 0, 90.f, false, style), reporter);
-        TestCase arc2CWWithCenter(GrStyledShape::MakeArc(kOval2, 0, 90.f, true, style), reporter);
+        TestCase arc2CW(
+                GrStyledShape::MakeArc(SkArc::Make(kOval2, 0, 90.f, SkArc::Type::kArc), style),
+                reporter);
+        TestCase arc2CWWithCenter(
+                GrStyledShape::MakeArc(SkArc::Make(kOval2, 0, 90.f, SkArc::Type::kWedge), style),
+                reporter);
 
         auto reversedExepectations = style.hasPathEffect()
                                              ? TestCase::kAllDifferent_ComparisonExpecation
@@ -2358,13 +2302,19 @@ DEF_TEST(GrStyledShape_arcs, reporter) {
                                  TestCase::kAllDifferent_ComparisonExpecation);
 
         // Test that two arcs that start at the same angle but specified differently are equivalent.
-        TestCase arc3A(GrStyledShape::MakeArc(kOval1, 224.f, 73.f, false, style), reporter);
-        TestCase arc3B(GrStyledShape::MakeArc(kOval1, 224.f - 360.f, 73.f, false, style), reporter);
+        TestCase arc3A(
+                GrStyledShape::MakeArc(SkArc::Make(kOval1, 224.f, 73.f, SkArc::Type::kArc), style),
+                reporter);
+        TestCase arc3B(GrStyledShape::MakeArc(
+                               SkArc::Make(kOval1, 224.f - 360.f, 73.f, SkArc::Type::kArc), style),
+                       reporter);
         arc3A.compare(reporter, arc3B, TestCase::kAllDifferent_ComparisonExpecation);
 
         // Test that an arc that traverses the entire oval (and then some) is equivalent to the
         // oval itself unless there is a path effect.
-        TestCase ovalArc(GrStyledShape::MakeArc(kOval1, 150.f, -790.f, false, style), reporter);
+        TestCase ovalArc(GrStyledShape::MakeArc(
+                                 SkArc::Make(kOval1, 150.f, -790.f, SkArc::Type::kArc), style),
+                         reporter);
         TestCase oval(GrStyledShape(SkRRect::MakeOval(kOval1)), reporter);
         auto ovalExpectations = style.hasPathEffect() ? TestCase::kAllDifferent_ComparisonExpecation
                                                       : TestCase::kAllSame_ComparisonExpecation;
@@ -2375,8 +2325,10 @@ DEF_TEST(GrStyledShape_arcs, reporter) {
 
         // If the the arc starts/ends at the center then it is then equivalent to the oval only for
         // simple fills.
-        TestCase ovalArcWithCenter(GrStyledShape::MakeArc(kOval1, 304.f, 1225.f, true, style),
-                                   reporter);
+        TestCase ovalArcWithCenter(
+                GrStyledShape::MakeArc(SkArc::Make(kOval1, 304.f, 1225.f, SkArc::Type::kWedge),
+                                       style),
+                reporter);
         ovalExpectations = style.isSimpleFill() ? TestCase::kAllSame_ComparisonExpecation
                                                 : TestCase::kAllDifferent_ComparisonExpecation;
         ovalArcWithCenter.compare(reporter, oval, ovalExpectations);
