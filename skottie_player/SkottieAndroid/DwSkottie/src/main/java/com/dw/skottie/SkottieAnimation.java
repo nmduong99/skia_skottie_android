@@ -399,7 +399,7 @@ public class SkottieAnimation extends Animator implements Choreographer.FrameCal
             mIsRunning = false;
         }
         if (mIsRunning) {
-            Log.d("www", "fps " + 1000f / (System.currentTimeMillis() - start));
+//            Log.d("www", "fps " + 1000f / (System.currentTimeMillis() - start));
         }
     }
 
@@ -444,6 +444,7 @@ public class SkottieAnimation extends Animator implements Choreographer.FrameCal
 
     @Override
     public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
+        Log.d("www", "onSurfaceTextureAvailable " + width + " x " + height);
         // will be called on UI thread
         try {
             mRunner.runOnGLThread(() -> {
