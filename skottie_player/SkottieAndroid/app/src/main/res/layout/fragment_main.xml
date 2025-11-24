@@ -23,14 +23,5 @@
         android:repeatCount="infinite"
         app:backing_view="surface_view"
         />
-    <com.dw.skottie.SkottieView
-        android:id="@+id/skottie_anim_asset"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:background_color="@android:color/black"
-        android:repeatCount="infinite"
-        app:src="raw"
-        app:backing_view="texture_view"
-        />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
