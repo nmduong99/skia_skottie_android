@@ -24,14 +24,15 @@ class MainFragment : BaseFragment<FragmentMainBinding>() {
         super.onDestroy()
     }
     override fun initView() {
-        val jsonString = "[${TextUtils.join(",", viewModel.selectingMediaList.value.map { "\"${it.path}\"" })}]"
+        val repeated = buildList { repeat(2) { addAll(viewModel.selectingMediaList.value) } }
+        val jsonString = "[${TextUtils.join(",", repeated.map { "\"${it.path}\"" })}]"
 
         Log.d("www", jsonString)
 
         val anim = binding.skottieAnim
 
         Log.d("www", "start init ${System.currentTimeMillis()}")
-        anim.setSource(requireActivity().assets.open("json/love-07.json_converted.json"), jsonString)
+        anim.setSource(requireActivity().assets.open("json/winter-03.json"), jsonString)
         anim.setOnClickListener {
             if ((it as SkottieView).isPlaying)
                 it.pause()
