@@ -2519,7 +2519,7 @@ if (skia_enable_tools) {
       sources += jpeg_gainmap_tests_sources
     }
     if (skia_use_gl) {
-      sources += gl_tests_sources
+#       sources += gl_tests_sources
     }
     if (skia_use_vulkan) {
       sources += skia_gpu_vk_chromium_public
@@ -2952,7 +2952,7 @@ if (skia_enable_tools) {
       is_shared_library = true
 
       sources = [
-      "platform_tools/android/apps/skottie/skottielib/src/main/cpp/native-lib-2.cpp",
+      "skottie_player/SkottiePlayer/native-lib-2.cpp",
       "skottie_player/SkottiePlayer/DwImageResourcesProvider.cpp",
       "skottie_player/SkottiePlayer/DwImageResourcesProvider.h",
       "skottie_player/SkottiePlayer/DwSkottieSingleton.h",

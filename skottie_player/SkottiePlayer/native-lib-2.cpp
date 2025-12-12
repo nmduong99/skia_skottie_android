@@ -6,32 +6,40 @@
  * found in the LICENSE file.
  */
 
+#include "include/codec/SkCodec.h"
+#include "include/codec/SkGifDecoder.h"
+#include "include/codec/SkJpegDecoder.h"
+#include "include/codec/SkPngDecoder.h"
 #include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColor.h"
 #include "include/core/SkColorSpace.h"
+#include "include/core/SkFontMgr.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkSurface.h"
+#include "include/ports/SkFontMgr_empty.h"
+
+#include "include/gpu/ganesh/GrBackendSurface.h"
+#include "include/gpu/ganesh/GrContextOptions.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
+#include "include/gpu/ganesh/SkSurfaceGanesh.h"
+#include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
+#include "include/gpu/ganesh/gl/GrGLDirectContext.h"
+#include "include/gpu/ganesh/gl/GrGLInterface.h"
+#include "include/gpu/ganesh/gl/GrGLTypes.h"
+#include "include/gpu/ganesh/gl/egl/GrGLMakeEGLInterface.h"
+
+#include "modules/skottie/include/Skottie.h"
 #include "modules/skresources/include/SkResources.h"
+#include "modules/sksg/include/SkSGInvalidationController.h"
+#include "modules/skshaper/utils/FactoryHelpers.h"
+
 #include <jni.h>
 #include <math.h>
 #include <string>
 #include <utility>
 
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/GrContextOptions.h"
-#include "include/gpu/GrDirectContext.h"
-#include "include/gpu/ganesh/SkSurfaceGanesh.h"
-#include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
-#include "include/gpu/ganesh/gl/GrGLDirectContext.h"
-#include "include/gpu/gl/GrGLInterface.h"
-#include "include/gpu/gl/GrGLTypes.h"
-
-#include "modules/skottie/include/Skottie.h"
-#include "modules/sksg/include/SkSGInvalidationController.h"
-
 #include "skottie_player/SkottiePlayer/DwImageResourcesProvider.h"
-#include "skottie_player/SkottiePlayer/DwSkottieSingleton.h"
 
 #include <GLES2/gl2.h>
 #include <GLES2/gl2ext.h>
@@ -173,12 +181,14 @@ Java_com_dw_skottie_SkottieAnimation_nCreateProxy2(JNIEnv *env,
 
     const char* imgListJson_c = (env)->GetStringUTFChars(listImgs, 0);
     const std::string imgInputs1(imgListJson_c);
-    DwSkottieSingleton::getInstance().initImgList(imgInputs1);
-    (env)->ReleaseStringUTFChars(listImgs, imgListJson_c);
+    //DwSkottieSingleton::getInstance().initImgList(imgInputs1);
 
 
     auto fRs2 = skresources::DwImageResourcesProvider::Make(
+            imgInputs1,
             skresources::ImageDecodeStrategy::kPreDecode);
+    (env)->ReleaseStringUTFChars(listImgs, imgListJson_c);
+
     skottieAnimation->mAnimation = skottie::Animation::Builder()
         .setResourceProvider(fRs2)
         .make(skottieAnimation->mStream.get());
