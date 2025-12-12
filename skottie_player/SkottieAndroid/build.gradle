@@ -8,13 +8,14 @@ buildscript {
         targetSdkVersion = 34
 
         kotlin_version = '2.1.0'
+        agp_version = '8.5.1'
     }
     repositories {
         google()
         jcenter()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.5.0'
+        classpath "com.android.tools.build:gradle:$agp_version"
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }
