@@ -22,7 +22,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import com.dw.gl.SkottieSurfaceView;
 import com.example.dwskottie.R;
 
 import java.io.FileNotFoundException;
