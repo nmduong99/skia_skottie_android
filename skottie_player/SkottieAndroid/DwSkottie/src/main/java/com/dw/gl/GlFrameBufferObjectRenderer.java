@@ -19,7 +19,7 @@ import javax.microedition.khronos.opengles.GL10;
 public abstract class GlFrameBufferObjectRenderer implements GLSurfaceView.Renderer {
 
     private GlFramebufferObject framebufferObject;
-    private StoryBaseFilter normalShader;
+    private BaseDrawer normalShader;
 
     protected final Queue<Runnable> runOnDraw;
 
@@ -32,7 +32,7 @@ public abstract class GlFrameBufferObjectRenderer implements GLSurfaceView.Rende
     @Override
     public final void onSurfaceCreated(final GL10 gl, final EGLConfig config) {
         framebufferObject = new GlFramebufferObject();
-        normalShader = new StoryBaseFilter();
+        normalShader = new BaseDrawer();
         normalShader.setup();
         onSurfaceCreated(config);
     }

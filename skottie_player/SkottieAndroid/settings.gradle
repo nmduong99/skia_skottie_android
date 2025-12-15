@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "SkottieAndroid"
 include ':app'
 include ':DwSkottie'
+include ':androidGpuImage'
