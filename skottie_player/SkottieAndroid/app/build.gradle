@@ -5,12 +5,11 @@ plugins {
 
 android {
     namespace 'com.example.skottieandroid'
-    compileSdk 33
+    compileSdk compileSdkVersion
 
     defaultConfig {
         applicationId "com.example.skottieandroid"
-        minSdk 23
-        targetSdk 33
+        minSdk 24
         versionCode 1
         versionName "1.0"
 
