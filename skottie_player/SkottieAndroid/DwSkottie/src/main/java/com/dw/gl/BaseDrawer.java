@@ -11,7 +11,7 @@ import java.nio.FloatBuffer;
 import java.util.HashMap;
 
 
-public class StoryBaseFilter {
+public class BaseDrawer {
     public static final String DEFAULT_UNIFORM_SAMPLER = "sTexture";
 
     protected static final String DEFAULT_VERTEX_SHADER =
@@ -63,15 +63,15 @@ public class StoryBaseFilter {
     private final HashMap<String, Integer> handleMap = new HashMap<String, Integer>();
 
 
-    public StoryBaseFilter() {
+    public BaseDrawer() {
         this(DEFAULT_VERTEX_SHADER, DEFAULT_FRAGMENT_SHADER);
     }
 
-    public StoryBaseFilter(final Resources res, final int vertexShaderSourceResId, final int fragmentShaderSourceResId) {
+    public BaseDrawer(final Resources res, final int vertexShaderSourceResId, final int fragmentShaderSourceResId) {
         this(res.getString(vertexShaderSourceResId), res.getString(fragmentShaderSourceResId));
     }
 
-    public StoryBaseFilter(final String vertexShaderSource, final String fragmentShaderSource) {
+    public BaseDrawer(final String vertexShaderSource, final String fragmentShaderSource) {
         this.vertexShaderSource = vertexShaderSource;
         this.fragmentShaderSource = fragmentShaderSource;
     }
