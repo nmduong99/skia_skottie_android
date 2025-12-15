@@ -30,6 +30,7 @@ public class EglUtils {
     private static final int FLOAT_SIZE_BYTES = 4;
 
 
+    static final String TAG = "www EglUtils";
     public static int loadShader(final String strSource, final int iType) {
         int[] compiled = new int[1];
         int iShader = GLES20.glCreateShader(iType);
@@ -37,18 +38,17 @@ public class EglUtils {
         GLES20.glCompileShader(iShader);
         GLES20.glGetShaderiv(iShader, GLES20.GL_COMPILE_STATUS, compiled, 0);
         if (compiled[0] == 0) {
-            if (true)
-//            if (BuildConfig.DEBUG)
-                Log.d("Load Shader Failed", "Compilation\n" + GLES20.glGetShaderInfoLog(iShader));
+            Log.e(TAG, "Load Shader Failed Compilation: \n" + GLES20.glGetShaderInfoLog(iShader));
             return 0;
         }
         return iShader;
     }
 
-    public static int createProgram(final int vertexShader, final int pixelShader) throws GLException {
+    public static int createProgram(final int vertexShader, final int pixelShader) {
         final int program = glCreateProgram();
         if (program == 0) {
-            throw new RuntimeException("Could not create program");
+            Log.e(TAG, "Could not create program");
+            return 0;
         }
 
         GLES20.glAttachShader(program, vertexShader);
@@ -59,7 +59,8 @@ public class EglUtils {
         GLES20.glGetProgramiv(program, GL_LINK_STATUS, linkStatus, 0);
         if (linkStatus[0] != GL_TRUE) {
             GLES20.glDeleteProgram(program);
-            throw new RuntimeException("Could not link program");
+            Log.e(TAG, "Could not link program");
+            return 0;
         }
         return program;
     }
