@@ -6,7 +6,7 @@ plugins {
 }
 android {
     namespace 'jp.co.cyberagent.android.gpuimage'
-    compileSdk compileSdkVersion //compileSdkVersion as int
+    compileSdk 34 //compileSdkVersion as int
 
     defaultConfig {
         minSdk 24
