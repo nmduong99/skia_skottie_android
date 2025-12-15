@@ -5,10 +5,10 @@ plugins {
 
 android {
     namespace 'com.example.dwskottie'
-    compileSdk compileSdkVersion
-
+    compileSdk rootProject.compileSdkVersion
     defaultConfig {
-        minSdk 24
+        minSdk rootProject.minSdkVersion
+        targetSdk rootProject.targetSdkVersion
         consumerProguardFiles "consumer-rules.pro"
     }
 
