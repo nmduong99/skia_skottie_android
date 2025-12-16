@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.dw.skottieandroid.MainFragment
+import com.dw.skottieandroid.MainFragment2
 import com.dw.skottieandroid.bean.StoryImage
 import com.dw.skottieandroid.exts.viewModelCollector
 import com.dw.skottieandroid.exts.visibility
@@ -148,7 +149,7 @@ class SelectImageFragment : MediaFragment() {
         viewModel.getNumberSlotEmpty().also { numberSlotEmpty ->
             if (numberSlotEmpty == 0) {
                 baseActivity?.addFragment(
-                    fragment = MainFragment(),
+                    fragment = MainFragment2(),
                     idContainer = R.id.main_container
                 )
             } else {

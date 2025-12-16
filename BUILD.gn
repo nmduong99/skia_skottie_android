@@ -2952,6 +2952,7 @@ if (skia_enable_tools) {
       is_shared_library = true
 
       sources = [
+      "skottie_player/SkottiePlayer/glSkottie.cpp",
       "skottie_player/SkottiePlayer/native-lib-2.cpp",
       "skottie_player/SkottiePlayer/DwImageResourcesProvider.cpp",
       "skottie_player/SkottiePlayer/DwImageResourcesProvider.h",

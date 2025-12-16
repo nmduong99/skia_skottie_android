@@ -1,4 +1,4 @@
-package com.dw.gl;
+package com.dw.skottie.gl;
 
 import static android.opengl.GLES20.GL_COLOR_BUFFER_BIT;
 import static android.opengl.GLES20.GL_DEPTH_BUFFER_BIT;

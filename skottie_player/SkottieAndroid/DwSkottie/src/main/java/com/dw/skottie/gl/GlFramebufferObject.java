@@ -1,4 +1,4 @@
-package com.dw.gl;
+package com.dw.skottie.gl;
 
 import static android.opengl.GLES20.GL_CLAMP_TO_EDGE;
 import static android.opengl.GLES20.GL_COLOR_ATTACHMENT0;
@@ -42,6 +42,9 @@ public class GlFramebufferObject {
 
     public int getTexName() {
         return texName;
+    }
+    public int getFboName() {
+        return framebufferName;
     }
 
     public void setup(final int width, final int height) {

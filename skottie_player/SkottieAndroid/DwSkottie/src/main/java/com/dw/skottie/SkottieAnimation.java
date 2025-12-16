@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import javax.microedition.khronos.egl.EGL10;
 import javax.microedition.khronos.egl.EGLSurface;
 
+@SuppressWarnings("JavaJniMissingFunction")
 public class SkottieAnimation extends Animator implements Choreographer.FrameCallback,
         TextureView.SurfaceTextureListener, SurfaceHolder.Callback {
     class Config {

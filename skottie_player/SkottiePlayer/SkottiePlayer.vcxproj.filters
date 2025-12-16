@@ -8,9 +8,6 @@
     <ClCompile Include="DwImageResourcesProvider.cpp">
       <Filter>Sources</Filter>
     </ClCompile>
-    <ClCompile Include="DwSkottieSingleton.h">
-      <Filter>Headers</Filter>
-    </ClCompile>
     <ClCompile Include="json11.cpp">
       <Filter>Sources</Filter>
     </ClCompile>

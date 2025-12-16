@@ -21,14 +21,14 @@
 #include "include/core/SkSurface.h"
 #include "modules/skresources/include/SkResources.h"
 
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/GrContextOptions.h"
-#include "include/gpu/GrDirectContext.h"
+#include "include/gpu/ganesh/GrBackendSurface.h"
+#include "include/gpu/ganesh/GrContextOptions.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
 #include "include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
 #include "include/gpu/ganesh/gl/GrGLDirectContext.h"
-#include "include/gpu/gl/GrGLInterface.h"
-#include "include/gpu/gl/GrGLTypes.h"
+#include "include/gpu/ganesh/gl/GrGLInterface.h"
+#include "include/gpu/ganesh/gl/GrGLTypes.h"
 
 #include "modules/skottie/include/Skottie.h"
 #include "modules/sksg/include/SkSGInvalidationController.h"
@@ -151,9 +151,7 @@ void testSkia() {
 	sk_sp<SkData> data(SkData::MakeFromFileName(animPath3.c_str()));
 	std::unique_ptr<SkStream> stream = SkMemoryStream::Make(data);
 
-	DwSkottieSingleton::getInstance().initImgList(imgInputs1);
-
-	auto fRs2 = skresources::DwImageResourcesProvider::Make(skresources::ImageDecodeStrategy::kPreDecode);
+	auto fRs2 = skresources::DwImageResourcesProvider::Make(imgInputs1, skresources::ImageDecodeStrategy::kPreDecode);
 	auto animBuilder = skottie::Animation::Builder()
 		.setResourceProvider(fRs2);
 	SkDEBUGF("fTotalLoadTimeMS %ld \n", animBuilder.getStats().fTotalLoadTimeMS);
