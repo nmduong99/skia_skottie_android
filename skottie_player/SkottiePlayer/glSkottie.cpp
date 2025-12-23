@@ -40,13 +40,15 @@
 #include <utility>
 
 #include "skottie_player/SkottiePlayer/DwImageResourcesProvider.h"
+#include "skottie_player/SkottiePlayer/logger.h"
 
 #include <GLES2/gl2.h>
 #include <GLES2/gl2ext.h>
 
 #include <GLES3/gl3.h>
 
-#define STENCIL_BUFFER_SIZE 0
+
+#define STENCIL_BUFFER_SIZE 8
 
 /*#define ATRACE_NAME(name) ScopedTrace ___tracer(name)
 
@@ -236,6 +238,8 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
     if (!dContext) {
         return false;
     }
+    // 🔥 Báo Skia GL state đã bị đổi
+    dContext->resetContext();
 
     sksg::InvalidationController ic;
 
@@ -256,8 +260,10 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
     } else {
         fboInfo.fFormat = GL_RGBA8;
         colorType = kN32_SkColorType;
+        //LOG_DEBUG("www kRGBA_8888_SkColorType %d\n", colorType);
     }
     fboInfo.fProtected = skgpu::Protected::kNo;
+
     auto backendRT = GrBackendRenderTargets::MakeGL(width, height, 0, STENCIL_BUFFER_SIZE, fboInfo);
 
     SkSurfaceProps props(0, kUnknown_SkPixelGeometry);
@@ -265,13 +271,19 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
     sk_sp<SkSurface> renderTarget(SkSurfaces::WrapBackendRenderTarget(
             dContext, backendRT, kBottomLeft_GrSurfaceOrigin, colorType, nullptr, &props));
 
+    if (!renderTarget) return false;
     auto canvas = renderTarget->getCanvas();
     canvas->clear(backgroundColor);
 
     SkAutoCanvasRestore acr(canvas, true);
     SkRect bounds = SkRect::MakeWH(width, height);
     skottieAnimation->mAnimation->render(canvas, &bounds);
+
+
     dContext->flushAndSubmit();
+    
+    // 🔥 Tránh ảnh hưởng frame sau
+    glUseProgram(0);
     return true;
 }
 

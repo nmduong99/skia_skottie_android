@@ -22,12 +22,13 @@
 #include <android/log.h>
 
 #ifndef LOG_TAG
-#define LOG_TAG "native_xxxMediaMuxerxxx"
+#define LOG_TAG "native_wwwSkottieGLwww"
 #endif
 
 
 
-#ifdef NDEBUG
+// #ifdef NDEBUG
+#if 0
 
 #define LOG_INFO(...)
 #define LOG_DEBUG(...)
