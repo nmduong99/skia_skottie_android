@@ -1,10 +1,10 @@
 package com.dw.skottie.gl;
 
-import static android.opengl.GLES20.GL_COLOR_BUFFER_BIT;
-import static android.opengl.GLES20.GL_DEPTH_BUFFER_BIT;
-import static android.opengl.GLES20.GL_FRAMEBUFFER;
+import static android.opengl.GLES30.GL_COLOR_BUFFER_BIT;
+import static android.opengl.GLES30.GL_DEPTH_BUFFER_BIT;
+import static android.opengl.GLES30.GL_FRAMEBUFFER;
 
-import android.opengl.GLES20;
+import android.opengl.GLES30;
 import android.opengl.GLSurfaceView;
 import android.util.Log;
 
@@ -47,7 +47,7 @@ public abstract class GlFrameBufferObjectRenderer implements GLSurfaceView.Rende
         framebufferObject.setup(width, height);
         normalShader.setFrameSize(width, height);
         onSurfaceChanged(width, height);
-        GLES20.glViewport(0, 0, framebufferObject.getWidth(), framebufferObject.getHeight());
+        GLES30.glViewport(0, 0, framebufferObject.getWidth(), framebufferObject.getHeight());
 //        if (BuildConfig.DEBUG) Log.d("dwww", "onSurfaceChanged 2222 " + framebufferObject.getWidth() + " x " + framebufferObject.getHeight());
 
     }
@@ -59,19 +59,18 @@ public abstract class GlFrameBufferObjectRenderer implements GLSurfaceView.Rende
 
         onDrawFrame(framebufferObject);
 
-        GLES20.glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-        GLES20.glViewport(0, 0, framebufferObject.getWidth(), framebufferObject.getHeight());
-        GLES20.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        GLES30.glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        GLES30.glViewport(0, 0, framebufferObject.getWidth(), framebufferObject.getHeight());
+        GLES30.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         normalShader.draw(framebufferObject.getTexName(), null);
 
-        if (false) {
+        if (true) {
 //        if (BuildConfig.DEBUG) {
             long diff = (System.currentTimeMillis() - startTime);
             if (diff > 0L) {
                 int fps = (int) (1000 / diff);
                 if (fps < 45)
-                    Log.d("wwwww", "fps = " + fps);
+                    Log.d("www", "fps = " + fps);
             }
         }
     }

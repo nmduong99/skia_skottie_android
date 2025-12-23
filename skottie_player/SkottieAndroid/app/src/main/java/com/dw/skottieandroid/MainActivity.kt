@@ -42,13 +42,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             mutableListOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
         }).toTypedArray()
 
-//        if (true) {
-//            replaceFragment(
-//                fragment = TestSkottieFragment(),
-//                idContainer = R.id.main_container
-//            )
-//            return
-//        }
+        if (false) {
+            replaceFragment(
+                fragment = VideoFragment(),
+                idContainer = R.id.main_container
+            )
+            return
+        }
         val d = rxPermissions.requestEachCombined(*PERMISSION_IMAGES).subscribe { p ->
             if (p.granted) {
                 replaceFragment(

@@ -39,7 +39,7 @@ class MainFragment2 : BaseFragment<FragmentMain2Binding>() {
 
         binding.skottieAnim.post {
             anim.setSource(
-                requireActivity().assets.open("json/json_love.json_converted.json"),
+                requireActivity().assets.open("json/winter-03.json"),
                 jsonString
             )
         }

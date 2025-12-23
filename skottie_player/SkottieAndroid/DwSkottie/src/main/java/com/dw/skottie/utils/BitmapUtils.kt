@@ -1,7 +1,7 @@
 package com.dw.skottie.utils
 
 import android.graphics.Bitmap
-import android.opengl.GLES20
+import android.opengl.GLES30
 import android.os.Build
 import java.nio.IntBuffer
 
@@ -15,9 +15,9 @@ object BitmapUtils {
         ib.position(0)
         try {
             if (sdkString == "2.3.6") {
-                GLES20.glPixelStorei(3333, 4)
+                GLES30.glPixelStorei(3333, 4)
             }
-            GLES20.glReadPixels(
+            GLES30.glReadPixels(
                 0, 0,
                 mOutputWidth,
                 mOutputHeight, 6408, 5121, ib

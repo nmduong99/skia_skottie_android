@@ -1,10 +1,10 @@
 package com.dw.skottie.gl;
 
-import static android.opengl.GLES20.GL_FLOAT;
+import static android.opengl.GLES30.GL_FLOAT;
 
 import android.content.res.Resources;
 import android.graphics.PointF;
-import android.opengl.GLES20;
+import android.opengl.GLES30;
 
 
 import java.nio.FloatBuffer;
@@ -79,8 +79,8 @@ public class BaseDrawer {
 
     public void setup() {
         release();
-        vertexShader = EglUtils.loadShader(vertexShaderSource, GLES20.GL_VERTEX_SHADER);
-        fragmentShader = EglUtils.loadShader(fragmentShaderSource, GLES20.GL_FRAGMENT_SHADER);
+        vertexShader = EglUtils.loadShader(vertexShaderSource, GLES30.GL_VERTEX_SHADER);
+        fragmentShader = EglUtils.loadShader(fragmentShaderSource, GLES30.GL_FRAGMENT_SHADER);
         program = EglUtils.createProgram(vertexShader, fragmentShader);
         vertexBufferName = EglUtils.createBuffer(VERTICES_DATA);
 
@@ -99,13 +99,13 @@ public class BaseDrawer {
     }
 
     public void release() {
-        GLES20.glDeleteProgram(program);
+        GLES30.glDeleteProgram(program);
         program = 0;
-        GLES20.glDeleteShader(vertexShader);
+        GLES30.glDeleteShader(vertexShader);
         vertexShader = 0;
-        GLES20.glDeleteShader(fragmentShader);
+        GLES30.glDeleteShader(fragmentShader);
         fragmentShader = 0;
-        GLES20.glDeleteBuffers(1, new int[]{vertexBufferName}, 0);
+        GLES30.glDeleteBuffers(1, new int[]{vertexBufferName}, 0);
         vertexBufferName = 0;
 
         handleMap.clear();
@@ -115,31 +115,31 @@ public class BaseDrawer {
     public void draw(final int texName, final GlFramebufferObject fbo) {
         useProgram();
 
-        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vertexBufferName);
-        GLES20.glEnableVertexAttribArray(getHandle("aPosition"));
-        GLES20.glVertexAttribPointer(getHandle("aPosition"), VERTICES_DATA_POS_SIZE, GL_FLOAT, false, VERTICES_DATA_STRIDE_BYTES, VERTICES_DATA_POS_OFFSET);
-        GLES20.glEnableVertexAttribArray(getHandle("aTextureCoord"));
-        GLES20.glVertexAttribPointer(getHandle("aTextureCoord"), VERTICES_DATA_UV_SIZE, GL_FLOAT, false, VERTICES_DATA_STRIDE_BYTES, VERTICES_DATA_UV_OFFSET);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vertexBufferName);
+        GLES30.glEnableVertexAttribArray(getHandle("aPosition"));
+        GLES30.glVertexAttribPointer(getHandle("aPosition"), VERTICES_DATA_POS_SIZE, GL_FLOAT, false, VERTICES_DATA_STRIDE_BYTES, VERTICES_DATA_POS_OFFSET);
+        GLES30.glEnableVertexAttribArray(getHandle("aTextureCoord"));
+        GLES30.glVertexAttribPointer(getHandle("aTextureCoord"), VERTICES_DATA_UV_SIZE, GL_FLOAT, false, VERTICES_DATA_STRIDE_BYTES, VERTICES_DATA_UV_OFFSET);
 
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texName);
-        GLES20.glUniform1i(getHandle("sTexture"), 0);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texName);
+        GLES30.glUniform1i(getHandle("sTexture"), 0);
 
         onDraw();
 
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4);
 
-        GLES20.glDisableVertexAttribArray(getHandle("aPosition"));
-        GLES20.glDisableVertexAttribArray(getHandle("aTextureCoord"));
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
-        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+        GLES30.glDisableVertexAttribArray(getHandle("aPosition"));
+        GLES30.glDisableVertexAttribArray(getHandle("aTextureCoord"));
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
     }
 
     protected void onDraw() {
     }
 
     protected final void useProgram() {
-        GLES20.glUseProgram(program);
+        GLES30.glUseProgram(program);
     }
 
     protected final int getVertexBufferName() {
@@ -152,9 +152,9 @@ public class BaseDrawer {
             return value;
         }
 
-        int location = GLES20.glGetAttribLocation(program, name);
+        int location = GLES30.glGetAttribLocation(program, name);
         if (location == -1) {
-            location = GLES20.glGetUniformLocation(program, name);
+            location = GLES30.glGetUniformLocation(program, name);
         }
         if (location == -1) {
             throw new IllegalStateException("Could not get attrib or uniform location for " + name);
@@ -164,14 +164,14 @@ public class BaseDrawer {
     }
 
     protected void setPoint(final int location, final PointF point) {
-        GLES20.glUniform2fv(location, 1, new float[]{point.x, point.y}, 0);
+        GLES30.glUniform2fv(location, 1, new float[]{point.x, point.y}, 0);
     }
 
     protected void setFloatVec3(final int location, final float[] arrayValue) {
-        GLES20.glUniform3fv(location, 1, FloatBuffer.wrap(arrayValue));
+        GLES30.glUniform3fv(location, 1, FloatBuffer.wrap(arrayValue));
     }
 
     protected void setFloat(final int location, final float floatValue) {
-        GLES20.glUniform1f(location, floatValue);
+        GLES30.glUniform1f(location, floatValue);
     }
 }
