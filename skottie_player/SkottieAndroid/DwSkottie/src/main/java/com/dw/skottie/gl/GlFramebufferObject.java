@@ -100,7 +100,7 @@ public class GlFramebufferObject {
 
             setupSampler(GL_TEXTURE_2D, GL_LINEAR, GL_NEAREST);
 
-            GLES30.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, null);
+            GLES30.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, null);
             GLES30.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texName, 0);
 
             final int status = GLES30.glCheckFramebufferStatus(GL_FRAMEBUFFER);
