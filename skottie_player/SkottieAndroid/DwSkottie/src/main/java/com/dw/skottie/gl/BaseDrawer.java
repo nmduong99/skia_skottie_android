@@ -25,13 +25,13 @@ public class BaseDrawer {
 
     protected static final String DEFAULT_FRAGMENT_SHADER =
             "precision mediump float;\n" +
-                    "varying highp vec2 vTextureCoord;\n" +
-                    "uniform lowp sampler2D sTexture;\n" +
-                    "void main() {\n" +
-                    "vec4 temp = texture2D(sTexture, vTextureCoord);\n" +
-                    "gl_FragColor = temp;" +
+            "varying highp vec2 vTextureCoord;\n" +
+            "uniform lowp sampler2D sTexture;\n" +
+            "void main() {\n" +
+            "vec4 temp = texture2D(sTexture, vTextureCoord);\n" +
+            "gl_FragColor = temp;" +
 //                    "gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);" +
-                    "}\n";
+            "}\n";
 
     private static final float[] VERTICES_DATA = new float[]{
 

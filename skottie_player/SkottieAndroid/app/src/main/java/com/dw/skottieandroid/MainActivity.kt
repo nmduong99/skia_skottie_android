@@ -44,7 +44,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
         if (false) {
             replaceFragment(
-                fragment = VideoFragment(),
+                fragment = TestSkottieFragment(),
                 idContainer = R.id.main_container
             )
             return

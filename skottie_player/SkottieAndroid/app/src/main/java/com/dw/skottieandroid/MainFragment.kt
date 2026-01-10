@@ -30,7 +30,7 @@ class MainFragment : BaseFragment<FragmentMainBinding>() {
 
         val anim = binding.skottieAnim
 
-        anim.setSource(requireActivity().assets.open("json/json_love.json_converted.json"), jsonString)
+        anim.setSource(requireActivity().assets.open("json/storymaker17.json"), jsonString)
         anim.setOnClickListener {
             if ((it as SkottieView).isPlaying)
                 it.pause()

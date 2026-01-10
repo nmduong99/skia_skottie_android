@@ -1,11 +1,14 @@
 package com.dw.skottie.gl
 
+import android.util.Log
 import java.nio.ByteBuffer
 
 @Suppress("KotlinJniMissingFunction")
 internal object SkottieNative {
     init {
         System.loadLibrary("skottie_android")
+        Log.i("www", "www Success to load libraries skottie_android")
+
     }
 
     external fun nCreateEngine(): Long

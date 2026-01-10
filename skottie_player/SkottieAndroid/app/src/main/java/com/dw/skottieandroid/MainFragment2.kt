@@ -1,17 +1,16 @@
 package com.dw.skottieandroid
 
-import android.animation.Animator
 import android.text.TextUtils
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.fragment.app.activityViewModels
-import com.dw.skottie.SkottieView
 import com.dw.skottie.gl.SkottieGLSurfaceView
 import com.dw.skottieandroid.base.BaseFragment
 import com.dw.skottieandroid.vms.MainViewModel
 import com.example.skottieandroid.databinding.FragmentMain2Binding
-import com.example.skottieandroid.databinding.FragmentMainBinding
+import java.io.File
+
 
 class MainFragment2 : BaseFragment<FragmentMain2Binding>() {
     override fun initBinding(
@@ -35,11 +34,15 @@ class MainFragment2 : BaseFragment<FragmentMain2Binding>() {
 
         Log.d("www", jsonString)
 
+        val path = requireContext().getExternalFilesDir("videos")
+        if (path?.exists()?.not() == true)
+            path.mkdirs()
+        Log.d("www", "path $path")
         val anim = binding.skottieAnim
 
         binding.skottieAnim.post {
             anim.setSource(
-                requireActivity().assets.open("json/winter-03.json"),
+                requireActivity().assets.open("json/storymaker17.json"),
                 jsonString
             )
         }

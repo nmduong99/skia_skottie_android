@@ -39,6 +39,7 @@ internal class SkottieGLRenderer(
         GLES30.glViewport(0, 0, width, height)
         blit.setFrameSize(width, height)
         skottieFbo.setup(width, height);
+
     }
 
 
@@ -46,7 +47,6 @@ internal class SkottieGLRenderer(
     override fun onDrawFrame(fbo1: GlFramebufferObject?) {
         // 1) compute progress
 //        Log.d("www", "nDrawFrameToCurrentFbo ")
-
         val progress = manualProgress ?: run {
             if (!playing || durationMs <= 0) 0f
             else {
