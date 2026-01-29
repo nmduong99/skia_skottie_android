@@ -56,7 +56,9 @@ fun HomeScreen(
     ) { uri: Uri? ->
         uri?.let {
             lottieFileUri = it
-            lottieFileName = uri.toPath(context) ?: "lottie.json"
+            lottieFileName = try { uri.toPath(context) } catch(e: Exception) {
+                ""
+            } ?: "lottie.json"
 
             // Parse Lottie JSON để lấy image assets
             scope.launch {
