@@ -65,6 +65,19 @@ class SkottieGLSurfaceView @JvmOverloads constructor(
         queueEvent { renderer.seek(progress) }
         requestRender()
     }
+
+    fun clearManualSeek() {
+        queueEvent { renderer.clearManualSeek() }
+    }
+
+    fun getDuration(): Long {
+        return renderer.getDuration()
+    }
+
+    fun getCurrentProgress(): Float {
+        return renderer.getCurrentProgress()
+    }
+
     fun isPlaying(): Boolean {
         return renderer.isPlaying()
     }

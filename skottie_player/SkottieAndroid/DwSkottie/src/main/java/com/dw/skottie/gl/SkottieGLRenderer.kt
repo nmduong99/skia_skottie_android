@@ -22,6 +22,7 @@ internal class SkottieGLRenderer(
     private var startMs = 0L
     private var durationMs = 1L
     private var manualProgress: Float? = null
+    private var pausedProgress: Float? = null
 
     private val skottieFbo = GlFramebufferObject()
     private val blit: BaseDrawer = BaseDrawer()
@@ -46,10 +47,11 @@ internal class SkottieGLRenderer(
     private var drawState = false
     override fun onDrawFrame(fbo1: GlFramebufferObject?) {
         // 1) compute progress
-//        Log.d("www", "nDrawFrameToCurrentFbo ")
         val progress = manualProgress ?: run {
-            if (!playing || durationMs <= 0) 0f
-            else {
+            if (!playing || durationMs <= 0) {
+                // Return last paused progress if available
+                pausedProgress ?: 0f
+            } else {
                 val t = (SystemClock.uptimeMillis() - startMs) % durationMs
                 t.toFloat() / durationMs.toFloat()
             }
@@ -121,13 +123,53 @@ internal class SkottieGLRenderer(
 
     fun seek(progress: Float) {
         manualProgress = min(1f, max(0f, progress))
+        // Clear paused progress when manually seeking
+        pausedProgress = null
+    }
+
+    fun clearManualSeek() {
+        if (playing && manualProgress != null) {
+            // Convert manual progress to time-based tracking
+            val currentProgress = manualProgress ?: 0f
+            val elapsedMs = (currentProgress * durationMs).toLong()
+            startMs = SystemClock.uptimeMillis() - elapsedMs
+            manualProgress = null
+        }
+    }
+
+    fun getDuration(): Long {
+        return durationMs
+    }
+
+    fun getCurrentProgress(): Float {
+        return manualProgress ?: run {
+            if (!playing || durationMs <= 0) {
+                pausedProgress ?: 0f
+            } else {
+                val t = (SystemClock.uptimeMillis() - startMs) % durationMs
+                t.toFloat() / durationMs.toFloat()
+            }
+        }
     }
 
     fun setPlaying(value: Boolean) {
         if (playing == value) return
+
+        if (!value && playing) {
+            // Pausing: save current progress
+            if (manualProgress == null && durationMs > 0) {
+                val t = (SystemClock.uptimeMillis() - startMs) % durationMs
+                pausedProgress = t.toFloat() / durationMs.toFloat()
+            }
+        } else if (value && !playing) {
+            // Resuming: calculate new startMs to continue from paused position
+            val resumeProgress = manualProgress ?: pausedProgress ?: 0f
+            val elapsedMs = (resumeProgress * durationMs).toLong()
+            startMs = SystemClock.uptimeMillis() - elapsedMs
+            pausedProgress = null
+        }
+
         playing = value
-        // when resuming, reset time base to keep continuity
-        if (playing && manualProgress == null) startMs = SystemClock.uptimeMillis()
     }
 
     fun isPlaying(): Boolean {
