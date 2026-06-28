@@ -6,13 +6,28 @@ buildscript {
         compileSdkVersion = 35
         minSdkVersion = 23
         targetSdkVersion = 35
+        appcompatVersion = "1.4.2"
+        materialVersion = "1.9.0"
+        constraintlayoutVersion = "2.1.4"
+        androidx_core_ktx_version = '1.7.0'
+        fragmentKtxVersion = "1.6.1"
 
         kotlin_version = '2.1.0'
-        agp_version = '8.5.1'
+        agp_version = '8.5.0'
+        agp_version = agp_version
     }
     repositories {
         google()
-        jcenter()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+        maven { url 'https://sdk.tapjoy.com/' }
+        maven { url 'https://artifact.bytedance.com/repository/pangle/' }
+        maven {
+            url 'https://android-sdk.is.com/'
+        }
+        maven {
+            url 'https://dl-maven-android.mintegral.com/repository/mbridge_android_sdk_oversea'
+        }
     }
     dependencies {
         classpath "com.android.tools.build:gradle:$agp_version"
