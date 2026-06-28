@@ -10,15 +10,15 @@
 #include "include/core/SkData.h"
 #include "include/core/SkString.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkAlign.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkTFitsIn.h"
-#include "include/private/base/SkTPin.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkSafeMath.h"
+#include "include/private/SkAlign.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkTFitsIn.h"
+#include "include/private/SkTPin.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkOSFile.h"
+#include "src/core/SkSafeMath.h"
 #include "src/core/SkStreamPriv.h"
 
 #include <algorithm>
@@ -910,21 +910,6 @@ std::unique_ptr<SkStreamAsset> SkDynamicMemoryWStream::detachAsStream() {
     return stream;
 }
 
-///////////////////////////////////////////////////////////////////////////////
-
-bool SkDebugfStream::write(const void* buffer, size_t size) {
-    SkDebugf("%.*s", (int)size, (const char*)buffer);
-    fBytesWritten += size;
-    return true;
-}
-
-size_t SkDebugfStream::bytesWritten() const {
-    return fBytesWritten;
-}
-
-///////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
-
 static sk_sp<SkData> mmap_filename(const char path[]) {
     FILE* file = sk_fopen(path, kRead_SkFILE_Flag);
     if (nullptr == file) {
@@ -950,8 +935,11 @@ std::unique_ptr<SkStreamAsset> SkStream::MakeFromFile(const char path[]) {
     return stream;
 }
 
-// Declared in SkStreamPriv.h:
-sk_sp<SkData> SkCopyStreamToData(SkStream* stream) {
+namespace SkStreamPriv {
+
+constexpr size_t kBufferSize = 4096;
+
+sk_sp<SkData> CopyStreamToData(SkStream* stream) {
     SkASSERT(stream != nullptr);
 
     if (stream->hasLength()) {
@@ -959,16 +947,15 @@ sk_sp<SkData> SkCopyStreamToData(SkStream* stream) {
     }
 
     SkDynamicMemoryWStream tempStream;
-    const size_t bufferSize = 4096;
-    char buffer[bufferSize];
+    char buffer[kBufferSize];
     do {
-        size_t bytesRead = stream->read(buffer, bufferSize);
+        size_t bytesRead = stream->read(buffer, kBufferSize);
         tempStream.write(buffer, bytesRead);
     } while (!stream->isAtEnd());
     return tempStream.detachAsData();
 }
 
-bool SkStreamCopy(SkWStream* out, SkStream* input) {
+bool Copy(SkWStream* out, SkStream* input) {
     const char* base = static_cast<const char*>(input->getMemoryBase());
     if (base && input->hasPosition() && input->hasLength()) {
         // Shortcut that avoids the while loop.
@@ -977,10 +964,10 @@ bool SkStreamCopy(SkWStream* out, SkStream* input) {
         SkASSERT(length >= position);
         return out->write(&base[position], length - position);
     }
-    char scratch[4096];
+    char scratch[kBufferSize];
     size_t count;
     while (true) {
-        count = input->read(scratch, sizeof(scratch));
+        count = input->read(scratch, kBufferSize);
         if (0 == count) {
             return true;
         }
@@ -990,7 +977,7 @@ bool SkStreamCopy(SkWStream* out, SkStream* input) {
     }
 }
 
-bool StreamRemainingLengthIsBelow(SkStream* stream, size_t len) {
+bool RemainingLengthIsBelow(SkStream* stream, size_t len) {
     SkASSERT(stream);
     if (stream->hasLength()) {
         if (stream->hasPosition()) {
@@ -1003,3 +990,13 @@ bool StreamRemainingLengthIsBelow(SkStream* stream, size_t len) {
     }
     return false;
 }
+
+bool DebugfStream::write(const void* buffer, size_t size) {
+    SkDebugf("%.*s", (int)size, (const char*)buffer);
+    fBytesWritten += size;
+    return true;
+}
+
+size_t DebugfStream::bytesWritten() const { return fBytesWritten; }
+
+}  // namespace SkStreamPriv

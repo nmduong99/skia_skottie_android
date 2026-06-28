@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 Google Inc.
+ * Copyright 2018 Google LLC
  *
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
@@ -11,8 +11,8 @@
 #include "include/core/SkShader.h"
 #include "include/core/SkString.h"
 #include "include/pathops/SkPathOps.h"
-#include "include/private/base/SkTArray.h"
-#include "src/base/SkRandom.h"
+#include "include/private/SkTArray.h"
+#include "src/core/SkRandom.h"
 
 class PathOpsBench : public Benchmark {
     SkString    fName;
@@ -137,9 +137,6 @@ template <typename T> void run_builder(T& b, bool useReserve, int N) {
 }
 
 enum class MakeType {
-#ifndef SK_HIDE_PATH_EDIT_METHODS
-    kPath,
-#endif
     kSnapshot,
     kDetach,
     kArray,
@@ -181,13 +178,6 @@ protected:
                 run_builder(b, fUseReserve, N);
                 return MakeType::kSnapshot == fMakeType ? b.snapshot() : b.detach();
             }
-#ifndef SK_HIDE_PATH_EDIT_METHODS
-            case MakeType::kPath: {
-                SkPath p;
-                run_builder(p, fUseReserve, N);
-                return p;
-            }
-#endif
             case MakeType::kArray: {
             //    ArrayPath<N*12> arrays;
             //    run_builder(arrays, false, N);
@@ -215,10 +205,6 @@ protected:
 private:
     using INHERITED = Benchmark;
 };
-#ifndef SK_HIDE_PATH_EDIT_METHODS
-DEF_BENCH( return new PathBuilderBench(MakeType::kPath, false); )
-DEF_BENCH( return new PathBuilderBench(MakeType::kPath, true); )
-#endif
 DEF_BENCH( return new PathBuilderBench(MakeType::kSnapshot, false); )
 DEF_BENCH( return new PathBuilderBench(MakeType::kDetach, false); )
 DEF_BENCH( return new PathBuilderBench(MakeType::kSnapshot, true); )

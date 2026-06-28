@@ -10,6 +10,7 @@
 #include "include/gpu/graphite/PrecompileContext.h"
 #include "include/gpu/graphite/precompile/Precompile.h"
 #include "include/gpu/graphite/precompile/PrecompileColorFilter.h"
+#include "include/private/SkLog.h"
 #include "src/gpu/graphite/Caps.h"
 #include "src/gpu/graphite/ContextPriv.h"
 #include "src/gpu/graphite/ContextUtils.h"
@@ -17,7 +18,6 @@
 #include "src/gpu/graphite/GraphicsPipelineDesc.h"
 #include "src/gpu/graphite/GraphicsPipelineHandle.h"
 #include "src/gpu/graphite/KeyContext.h"
-#include "src/gpu/graphite/Log.h"
 #include "src/gpu/graphite/PipelineCreationTask.h"
 #include "src/gpu/graphite/PipelineData.h"
 #include "src/gpu/graphite/PrecompileContextPriv.h"
@@ -27,6 +27,7 @@
 #include "src/gpu/graphite/RendererProvider.h"
 #include "src/gpu/graphite/ResourceProvider.h"
 #include "src/gpu/graphite/RuntimeEffectDictionary.h"
+#include "src/gpu/graphite/TextureInfoPriv.h"
 #include "src/gpu/graphite/UniquePaintParamsID.h"
 #include "src/gpu/graphite/precompile/PaintOptionsPriv.h"
 #include "src/gpu/graphite/precompile/PrecompileColorFiltersPriv.h"
@@ -98,8 +99,11 @@ void Precompile(PrecompileContext* precompileContext,
                                                               Mipmapped::kNo,
                                                               Protected::kNo,
                                                               Renderable::kYes);
-
-        Swizzle writeSwizzle = caps->getWriteSwizzle(rpp.fDstCT, info);
+        std::optional<Swizzle> writeSwizzle = WriteSwizzleForColorType(
+                rpp.fDstCT, TextureInfoPriv::ViewFormat(info));
+        if (!writeSwizzle.has_value()) {
+            continue; // Skip generating pipelines that would never show up at runtime
+        }
 
         // TODO(robertphillips): address mismatches between the MSAA requirements of the Renderers
         // associated w/ the requested drawTypes and the specified MSAA setting
@@ -126,7 +130,7 @@ void Precompile(PrecompileContext* precompileContext,
                                          rpp.fDSFlags,
                                          /* clearColor= */ { .0f, .0f, .0f, .0f },
                                          rpp.fRequiresMSAA,
-                                         writeSwizzle,
+                                         *writeSwizzle,
                                          caps->getDstReadStrategy());
 
             SkColorInfo ci(rpp.fDstCT, kPremul_SkAlphaType, rpp.fDstCS);
@@ -176,6 +180,7 @@ void Precompile(PrecompileContext* precompileContext,
                 // For color emoji text, shaders don't affect the final color
                 PaintOptions tmp = options;
                 tmp.setShaders({});
+                tmp.priv().setPrimitiveBlendMode(SkBlendMode::kDstIn);
 
                 // ARGB text doesn't emit coverage and always has a primitive blender
                 PrecompileCombinations(rendererProvider,

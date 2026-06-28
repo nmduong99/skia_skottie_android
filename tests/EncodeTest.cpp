@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 Google Inc.
+ * Copyright 2017 Google LLC
  *
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
@@ -26,9 +26,9 @@
 #include "include/encode/SkJpegEncoder.h"
 #include "include/encode/SkPngEncoder.h"
 #include "include/encode/SkWebpEncoder.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkTemplates.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkTemplates.h"
 #include "modules/skcms/src/skcms_public.h"
 #include "src/core/SkColorPriv.h"
 #include "src/core/SkConvertPixels.h"
@@ -505,7 +505,6 @@ DEF_TEST(Encode_PngOptions, r) {
     REPORTER_ASSERT(r, almost_equals(bm0, bm2, 0));
 }
 
-#ifndef SK_BUILD_FOR_GOOGLE3
 DEF_TEST(Encode_WebpQuality, r) {
     SkBitmap bm;
     bm.allocN32Pixels(100, 100);
@@ -558,7 +557,6 @@ DEF_TEST(Encode_WebpQuality, r) {
     test(dataLossy,    kLossy);
     test(dataLossLess, kLossless);
 }
-#endif
 
 DEF_TEST(Encode_WebpOptions, r) {
     SkBitmap bitmap;

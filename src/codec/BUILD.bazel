@@ -29,6 +29,7 @@ ANY_DECODER_HDRS = ["SkCodecImageGenerator.h"]
 
 ANY_DECODER_SRCS = [
     "SkCodec.cpp",
+    "SkCodecColorProfile.cpp",
     "SkCodecImageGenerator.cpp",
     "SkColorPalette.cpp",
     "SkEncodedInfo.cpp",
@@ -47,12 +48,32 @@ ANY_DECODER_SRCS = [
     "SkTiffUtility.h",
 ]
 
+skia_filegroup(
+    name = "rust_icc_codec_srcs",
+    srcs = [
+        "SkCodecColorProfileRust.cpp",
+    ],
+    visibility = ["//src/codec:__pkg__"],
+)
+
+skia_filegroup(
+    name = "rust_icc_codec_hdrs",
+    srcs = [
+        "SkCodecColorProfileRust.h",
+    ],
+    visibility = ["//src/codec:__pkg__"],
+)
+
 # We put any file that is used by more than one codec here to avoid potential issues if clients
 # depend on multiple codecs. This is not a problem for a statically linked binary, but could maybe
 # cause issues with producing a shared library (e.g. duplicate symbols showing up).
 skia_cc_library(
     name = "any_decoder",
-    srcs = ANY_DECODER_SRCS + ["//include/codec:any_codec_hdrs"],
+    srcs = ANY_DECODER_SRCS + [
+        "//include/codec:any_codec_hdrs",
+        "//include/private/chromium:codec_exif_chromium_hdrs",
+        "//include/private/chromium:codec_icc_chromium_hdrs",
+    ],
     hdrs = PRIVATE_CODEC_HEADERS + ANY_DECODER_HDRS + ["//include/private:decode_srcs"],
     features = ["layering_check"],
     local_defines = ["SK_DISABLE_LEGACY_INIT_DECODERS"],
@@ -63,9 +84,23 @@ skia_cc_library(
     ],
     deps = [
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
+    ],
+)
+
+skia_cc_library(
+    name = "rust_icc_support",
+    srcs = [":rust_icc_codec_srcs"],
+    hdrs = [":rust_icc_codec_hdrs"],
+    defines = ["SK_CODEC_COLOR_PROFILE_PARSE_WITH_RUST"],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        ":any_decoder",
+        "//rust/icc:cxx_bridge",
+        "//rust/icc:ffi_cpp_lib",
+        "//rust/icc:ffi_rs",
+        "@crates//:cxx_cc",
     ],
 )
 
@@ -92,9 +127,12 @@ skia_cc_library(
         "//include/private:decode_srcs",
     ] + ANY_DECODER_HDRS + PRIVATE_CODEC_HEADERS,
     visibility = [
+        "//experimental/rust_bmp/decoder:__pkg__",
+        "//experimental/rust_bmp/decoder/impl:__pkg__",
         "//modules/skottie:__pkg__",
         "//modules/skottie/src:__pkg__",
         "//modules/skresources:__pkg__",
+        "//rust/exif:__pkg__",
         "//src/android:__pkg__",
         "//src/pdf:__pkg__",
         "//tools/ganesh:__pkg__",
@@ -125,7 +163,6 @@ skia_cc_library(
     deps = [
         ":any_decoder",
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
     ],
@@ -160,7 +197,6 @@ skia_cc_library(
     deps = [
         ":any_decoder",
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
     ],
@@ -181,7 +217,6 @@ skia_cc_library(
     deps = [
         ":any_decoder",
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
         "@wuffs",
@@ -206,7 +241,6 @@ skia_cc_library(
     features = ["layering_check"],
     visibility = ["//:__subpackages__"],
     deps = [
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
         "//modules/skcms",
@@ -259,7 +293,6 @@ skia_cc_library(
     deps = [
         ":any_decoder",
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
         "@libjpeg_turbo",
@@ -285,16 +318,21 @@ skia_cc_library(
     deps = [
         ":any_decoder",
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
         "@libjxl",
     ],
 )
 
-PNG_CODEC_BASE_SRCS = ["SkPngCodecBase.cpp"]
+PNG_CODEC_BASE_SRCS = [
+    "SkPngCodecBase.cpp",
+    "SkPngCompositeChunkReader.cpp",
+]
 
-PNG_CODEC_BASE_HDRS = ["SkPngCodecBase.h"]
+PNG_CODEC_BASE_HDRS = [
+    "SkPngCodecBase.h",
+    "SkPngCompositeChunkReader.h",
+]
 
 skia_filegroup(
     name = "png_codec_base_srcs",
@@ -311,12 +349,12 @@ skia_cc_library(
     srcs = [":png_codec_base_srcs"],
     hdrs = PNG_CODEC_BASE_HDRS + [
         "//include/codec:any_codec_hdrs",
+        "//include/codec:png_public_hdrs",
     ],
     features = ["layering_check"],
     deps = [
         ":any_decoder",
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
     ],
@@ -324,12 +362,10 @@ skia_cc_library(
 
 BUFFET_LIBPNG_HDRS = [
     "SkPngCodec.h",
-    "SkPngCompositeChunkReader.h",
 ]
 
 BUFFET_LIBPNG_SRCS = [
     "SkPngCodec.cpp",
-    "SkPngCompositeChunkReader.cpp",
 ]
 
 skia_filegroup(
@@ -337,11 +373,11 @@ skia_filegroup(
     srcs = BUFFET_LIBPNG_SRCS + BUFFET_LIBPNG_HDRS,
 )
 
-COMMON_LIBPNG_HDRS = ["SkPngPriv.h"]
+COMMON_PNG_HDRS = ["SkPngPriv.h"]
 
 skia_filegroup(
-    name = "common_libpng_srcs",
-    srcs = COMMON_LIBPNG_HDRS,
+    name = "common_png_srcs",
+    srcs = COMMON_PNG_HDRS,
     visibility = ["//src/encode:__pkg__"],
 )
 
@@ -349,11 +385,11 @@ skia_cc_library(
     name = "png_decode",
     srcs = [
         ":buffet_libpng_srcs",
-        ":common_libpng_srcs",
+        ":common_png_srcs",
     ],
     hdrs = [
         "//include/codec:any_codec_hdrs",
-        "//include/codec:png_public_hdrs",
+        "//include/codec:libpng_public_hdrs",
     ],
     defines = [
         "SK_CODEC_DECODES_PNG",
@@ -365,7 +401,6 @@ skia_cc_library(
         ":any_decoder",
         ":png_codec_base",
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
         "@libpng",
@@ -383,9 +418,17 @@ skia_filegroup(
 
 skia_cc_library(
     name = "rust_png_decoder",
-    srcs = [":rust_png_srcs"],
+    srcs = [
+        ":common_png_srcs",
+        ":rust_png_srcs",
+    ],
     hdrs = ["//include/codec:rust_png_public_hdrs"],
-    defines = ["SK_CODEC_DECODES_PNG_WITH_RUST"],
+    defines = [
+        "SK_CODEC_DECODES_PNG_WITH_RUST",
+    ] + select({
+        "//rust/png:for_android_true": ["SK_CODEC_USES_PNG_WITH_RUST_FOR_ANDROID"],
+        "//conditions:default": [],
+    }),
     features = ["layering_check"],
     visibility = ["//:__pkg__"],
     deps = [
@@ -396,7 +439,6 @@ skia_cc_library(
         "//rust/common:ffi_utils",
         "//rust/png:cxx_bridge",
         "//rust/png:ffi_cpp",
-        "//src/base",
         "//src/core:core_priv",
         "@crates//:cxx_cc",
     ],
@@ -428,7 +470,6 @@ skia_cc_library(
         ":any_decoder",
         ":bmp_decode",  # Avoid ODR violations by not duplicating .cpp files
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
     ],
@@ -451,7 +492,6 @@ skia_cc_library(
     deps = [
         ":any_decoder",
         "//modules/skcms",
-        "//src/base",
         "//src/core",
         "//src/core:core_priv",
         "@libwebp",
@@ -486,7 +526,7 @@ generate_cpp_files_for_headers(
               JPEGXL_DECODE_HDRS +
               PNG_CODEC_BASE_HDRS +
               BUFFET_LIBPNG_HDRS +
-              COMMON_LIBPNG_HDRS +
+              COMMON_PNG_HDRS +
               WBMP_DECODE_HDRS +
               WEBP_DECODE_HDRS + [
         "SkAvifCodec.h",

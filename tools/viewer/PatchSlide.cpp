@@ -18,14 +18,14 @@
 #include "include/core/SkStream.h"
 #include "include/core/SkTypeface.h"
 #include "include/core/SkVertices.h"
-#include "include/effects/SkGradientShader.h"
-#include "include/private/base/SkTDArray.h"
-#include "src/base/SkRandom.h"
-#include "src/base/SkTime.h"
-#include "src/base/SkUTF.h"
+#include "include/effects/SkGradient.h"
+#include "include/private/SkTDArray.h"
 #include "src/core/SkColorPriv.h"
 #include "src/core/SkGeometry.h"
 #include "src/core/SkOSFile.h"
+#include "src/core/SkRandom.h"
+#include "src/core/SkTime.h"
+#include "src/core/SkUTF.h"
 #include "tools/DecodeUtils.h"
 #include "tools/Resources.h"
 #include "tools/timer/TimeUtils.h"
@@ -43,9 +43,8 @@ static sk_sp<SkShader> make_shader0(SkIPoint* size) {
 static sk_sp<SkShader> make_shader1(const SkIPoint& size) {
     SkPoint pts[] = { { 0, 0, },
                       { SkIntToScalar(size.fX), SkIntToScalar(size.fY) } };
-    SkColor colors[] = { SK_ColorRED, SK_ColorGREEN, SK_ColorBLUE, SK_ColorRED };
-    return SkGradientShader::MakeLinear(pts, colors, nullptr,
-                    std::size(colors), SkTileMode::kMirror);
+    SkColor4f colors[] = { SkColors::kRed, SkColors::kGreen, SkColors::kBlue, SkColors::kRed };
+    return SkShaders::LinearGradient(pts, {{colors, {}, SkTileMode::kMirror}, {}});
 }
 
 class Patch {

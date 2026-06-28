@@ -7,7 +7,7 @@
 
 #include "include/core/SkColor.h"
 #include "include/core/SkTypes.h"
-#include "src/base/SkArenaAlloc.h"
+#include "src/core/SkArenaAlloc.h"
 #include "src/core/SkRasterPipeline.h"
 #include "src/sksl/SkSLCompiler.h"
 #include "src/sksl/SkSLProgramKind.h"
@@ -71,7 +71,7 @@ static void test(skiatest::Reporter* r,
 #if defined(DUMP_PROGRAMS)
     // Dump the program instructions via SkDebugf.
     SkDebugf("-----\n\n");
-    SkDebugfStream stream;
+    SkStreamPriv::DebugfStream stream;
     rasterProg->dump(&stream);
     SkDebugf("\n-----\n\n");
 #endif

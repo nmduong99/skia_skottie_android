@@ -11,6 +11,7 @@
 #include "include/core/SkColor.h"
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkData.h"
+#include "include/core/SkPoint.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkSize.h"
 #include "include/core/SkString.h"
@@ -24,16 +25,15 @@
 #include "include/gpu/ganesh/GrDriverBugWorkarounds.h"
 #include "include/gpu/ganesh/GrTypes.h"
 #include "include/gpu/ganesh/gl/GrGLConfig.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkPoint_impl.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkScopeExit.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkCompressedDataUtils.h"
 #include "src/core/SkLRUCache.h"
 #include "src/core/SkMipmap.h"
 #include "src/core/SkSLTypeShared.h"
+#include "src/core/SkScopeExit.h"
 #include "src/core/SkTraceEvent.h"
 #include "src/gpu/RefCntedCallback.h"
 #include "src/gpu/SkRenderEngineAbortf.h"
@@ -78,6 +78,10 @@
 #include <memory>
 #include <string>
 #include <utility>
+
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/version.h>
+#endif
 
 namespace skgpu { class MutableTextureState; }
 
@@ -4391,7 +4395,7 @@ bool GrGLGpu::testSync(GrGLsync sync) {
         case GrGLCaps::FenceType::kSyncObject: {
             constexpr GrGLbitfield kFlags = 0;
             GrGLenum result;
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) && __EMSCRIPTEN_major__ < 5
             GL_CALL_RET(result, ClientWaitSync(sync, kFlags, 0, 0));
 #else
             GL_CALL_RET(result, ClientWaitSync(sync, kFlags, 0));
@@ -4443,7 +4447,7 @@ void GrGLGpu::waitSemaphore(GrSemaphore* semaphore) {
     SkASSERT(semaphore);
     GrGLSemaphore* glSem = static_cast<GrGLSemaphore*>(semaphore);
 
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) && __EMSCRIPTEN_major__ < 5
     constexpr auto kLo = SkTo<GrGLuint>(GR_GL_TIMEOUT_IGNORED & 0xFFFFFFFFull);
     constexpr auto kHi = SkTo<GrGLuint>(GR_GL_TIMEOUT_IGNORED >> 32);
     GL_CALL(WaitSync(glSem->sync(), 0, kLo, kHi));

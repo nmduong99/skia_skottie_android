@@ -7,9 +7,9 @@
 #include "src/gpu/graphite/ComputePathAtlas.h"
 
 #include "include/gpu/graphite/Recorder.h"
+#include "include/private/SkLog.h"
 #include "src/core/SkIPoint16.h"
 #include "src/gpu/graphite/AtlasProvider.h"
-#include "src/gpu/graphite/Log.h"
 #include "src/gpu/graphite/RecorderPriv.h"
 #include "src/gpu/graphite/TextureProxy.h"
 #include "src/gpu/graphite/TextureUtils.h"
@@ -94,7 +94,7 @@ bool ComputePathAtlas::isSuitableForAtlasing(const Rect& transformedShapeBounds,
 sk_sp<TextureProxy> ComputePathAtlas::addRect(skvx::half2 maskSize,
                                               SkIPoint16* outPos) {
     if (!this->initializeTextureIfNeeded()) {
-        SKGPU_LOG_E("Failed to instantiate an atlas texture");
+        SKIA_LOG_E("Failed to instantiate an atlas texture");
         return nullptr;
     }
 
@@ -190,18 +190,15 @@ private:
 };
 
 static VelloAaConfig get_vello_aa_config(Recorder* recorder) {
-    // Use the analytic area AA mode unless caps say otherwise.
-    VelloAaConfig config = VelloAaConfig::kAnalyticArea;
-#if defined(GPU_TEST_UTILS)
-    auto strategy = recorder->priv().caps()->requestedPathRendererStrategy();
+    PathRendererStrategy strategy = recorder->priv().rendererProvider()->pathRendererStrategy();
     if (strategy == PathRendererStrategy::kComputeMSAA16) {
-        config = VelloAaConfig::kMSAA16;
+        return VelloAaConfig::kMSAA16;
     } else if (strategy == PathRendererStrategy::kComputeMSAA8) {
-        config = VelloAaConfig::kMSAA8;
+        return VelloAaConfig::kMSAA8;
+    } else {
+        SkASSERT(strategy == PathRendererStrategy::kComputeAnalyticAA);
+        return VelloAaConfig::kAnalyticArea;
     }
-#endif
-
-    return config;
 }
 
 static std::unique_ptr<DispatchGroup> render_vello_scene(Recorder* recorder,
@@ -308,7 +305,7 @@ bool VelloComputePathAtlas::recordDispatches(Recorder* recorder,
             dispatches->emplace_back(std::move(dispatchGroup));
             return true;
         } else {
-            SKGPU_LOG_E("VelloComputePathAtlas:: Failed to create dispatch group.");
+            SKIA_LOG_E("VelloComputePathAtlas:: Failed to create dispatch group.");
         }
     }
 
@@ -418,7 +415,7 @@ bool VelloComputePathAtlas::VelloAtlasMgr::recordDispatches(
                 dispatches->emplace_back(std::move(dispatchGroup));
                 addedDispatches = true;
             } else {
-                SKGPU_LOG_E("VelloComputePathAtlas:: Failed to create dispatch group.");
+                SKIA_LOG_E("VelloComputePathAtlas:: Failed to create dispatch group.");
             }
         }
     }

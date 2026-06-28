@@ -2,7 +2,7 @@
 #ifndef DW_IMAGE_RESOURCES_PROVIDER_H
 #define DW_IMAGE_RESOURCES_PROVIDER_H
 
-#include "src/base/SkBase64.h"
+#include "src/core/SkBase64.h"
 #include "modules/skresources/include/SkResources.h"
 #include "src/utils/SkOSPath.h"
 #include "src/core/SkOSFile.h"
@@ -15,7 +15,7 @@
 #include <iostream>
 #include <unordered_map>
 #include "json11.hpp"
-#include <include/private/base/SkDebug.h>
+#include <include/private/SkDebug.h>
 namespace skresources {
 
 // A resource provider that uses a per-instance id->path map instead of globals.

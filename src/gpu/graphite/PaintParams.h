@@ -10,7 +10,7 @@
 
 #include "include/core/SkColor.h"
 #include "include/core/SkPaint.h"
-#include "src/base/SkEnumBitMask.h"
+#include "include/private/SkEnumBitMask.h"
 #include "src/gpu/graphite/Caps.h"
 #include "src/gpu/graphite/Renderer.h"
 #include "src/gpu/graphite/geom/NonMSAAClip.h"
@@ -45,7 +45,7 @@ class UniquePaintParamsID;
 class PaintParams {
 public:
     // Stores just the parameters of the implicit image shading model used by drawImageRect and
-    // other image-drawing APIs, e.g. to apply SkModifyPaintAndDstForDrawImageRect without the
+    // other image-drawing APIs, e.g. to apply SkImageShader::MakeForDrawRect without the
     // overhead of creating additional SkShader objects. Assumes clamp tiling; if no clamping is
     // required, set to the image's bounds.
     struct SimpleImage {
@@ -89,6 +89,11 @@ public:
     /** Converts an SkColor4f to the destination color space. */
     static SkColor4f Color4fPrepForDst(SkColor4f srgb, const SkColorInfo& dstColorInfo);
 
+#if defined(SK_DEBUG)
+    // Creates a new PaintParams that is opaque and won't depend on the dst
+    static PaintParams MakeOpaque(const PaintParams& paint);
+#endif
+
 private:
     PaintParams(const SkPaint&,
                 const SimpleImage* imageOverride,
@@ -128,11 +133,18 @@ public:
                   Coverage coverage,
                   TextureFormat targetFormat);
 
-    Coverage rendererCoverage()  const { return fRendererCoverage; }
     bool dstReadRequired() const { return SkToBool(fDstUsage & DstUsage::kDstReadRequired); }
 
     using Result = std::tuple<UniquePaintParamsID, SkEnumBitMask<DstUsage>>;
     std::optional<Result> toKey(const KeyContext&) const;
+
+    // Quickly produce a new paint ID that is the same paint effects described by `origPaint`
+    // except that it will be combined with a RenderStep that has Coverage::kNone.
+    //
+    // This must *only* be called if the prior call to toKey() returned kDstOnlyUsedByRenderer.
+    // The KeyContext's PaintParamsKeyBuilder must not have been modified after toKey() returned
+    // the key producing `origPaint`.
+    UniquePaintParamsID optimizeForOpacity(const KeyContext&, UniquePaintParamsID origPaint) const;
 
 private:
     bool addPaintColorToKey(const KeyContext&) const;
@@ -140,16 +152,22 @@ private:
     bool handlePaintAlpha(const KeyContext&) const;
     bool handleColorFilter(const KeyContext&) const;
     bool handleDithering(const KeyContext&) const;
-    bool handleDstRead(const KeyContext&) const;
     void handleClipping(const KeyContext&) const;
 
-    const PaintParams&      fPaint;
-    const NonMSAAClip&      fNonMSAAClip;
-    const SkShader*         fClipShader;
+    const PaintParams& fPaint;
+    const NonMSAAClip& fNonMSAAClip;
+    const SkShader*    fClipShader;
 
-    Coverage                fRendererCoverage;
-    TextureFormat           fTargetFormat;
-    SkEnumBitMask<DstUsage> fDstUsage;
+    // Base (incomplete) dst usage that will be augmented by opacity analysis calculated in toKey().
+    // This is only relevant for kSrcOver, fDstUsage is set assuming the paint is opaque; if it's
+    // not actually opaque it will be adjusted accordingly.
+    const SkEnumBitMask<DstUsage> fDstUsage;
+
+#if defined(SK_DEBUG)
+    UniquePaintParamsID validateOpacityOptimization(const KeyContext&) const;
+
+    const Coverage fCoverage;
+#endif
 };
 
 } // namespace skgpu::graphite

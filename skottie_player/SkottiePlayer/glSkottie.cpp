@@ -350,7 +350,8 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
     SkSurfaceProps props(0, kUnknown_SkPixelGeometry);
 
     sk_sp<SkSurface> renderTarget(SkSurfaces::WrapBackendRenderTarget(
-            dContext, backendRT, kBottomLeft_GrSurfaceOrigin, colorType, nullptr, &props));
+            dContext, backendRT, kTopLeft_GrSurfaceOrigin, colorType, nullptr, &props));
+    //kBottomLeft_GrSurfaceOrigin
 
     if (!renderTarget) return false;
     auto canvas = renderTarget->getCanvas();

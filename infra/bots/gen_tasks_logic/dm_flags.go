@@ -523,6 +523,10 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 					skip(ALL, "test", ALL, "ThreadedPipelinePrecompileCompileTest")
 					skip(ALL, "test", ALL, "ThreadedPipelinePrecompileCompilePurgingTest")
 
+					// b/486965497 - The Dawn/GLES backend is also failing these two tests
+					skip(ALL, "test", ALL, "ThreadedPipelinePrecompileTest")
+					skip(ALL, "test", ALL, "ThreadedPipelinePrecompilePurgingTest")
+
 					// b/425434638 - PaintParamsKeyTest failing on Release Dawn_GLES
 					skip(ALL, "test", ALL, "PaintParamsKeyTest")
 				}
@@ -530,6 +534,21 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 				if b.ExtraConfig("Vulkan") {
 					// b/425434638 - PaintParamsKeyTest failing on Release Dawn_Vulkan
 					skip(ALL, "test", ALL, "PaintParamsKeyTest")
+
+					if b.GPU("IntelIris540") {
+						// b/485161482 - Compute_SampledTexture fails with an access violation
+						skip(ALL, "test", ALL, "Compute_SampledTexture")
+						skip(ALL, "test", ALL, "Compute_StorageTextureMultipleComputeSteps")
+						skip(ALL, "test", ALL, "Compute_ReadOnlyStorageBuffer")
+						skip(ALL, "test", ALL, "Compute_StorageTextureReadAndWrite")
+						// b/504975414 - MSAA tests are failing
+						skip(ALL, "test", ALL, "RecordingSurfacesTestDraw")
+						skip(ALL, "test", ALL, "RecordingSurfacesTestDrawWithClip")
+						skip(ALL, "test", ALL, "RecordingSurfacesTestClear")
+						skip(ALL, "test", ALL, "RecordingOrderTest_Graphite")
+						skip(ALL, "test", ALL, "MultisampleRetainTest")
+						skip(ALL, "test", ALL, "ImageWrapTextureMipmapsTest")
+					}
 
 					if b.ExtraConfig("TSAN") {
 						// The TSAN_Graphite_Dawn_Vulkan job goes off into space on this test
@@ -593,11 +612,24 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 					}
 
 					if b.MatchOs("Win11") &&
-						(b.GPU("RTX3060") || b.GPU("GTX1660") || b.GPU("IntelIrisXe")) {
-						// These 3 GPUs are failing this test on Win11 (b/462240488)
+						b.GPU("RTX3060", "GTX1660", "IntelIrisXe", "IntelUHDGraphics770", "IntelIris540") {
+						// These GPUs are failing this test on Win11 (b/462240488)
 						skip(ALL, "test", ALL, "PersistentPipelineStorageTest")
 					}
+					if b.MatchOs("Win11") && b.GPU("IntelIris540") {
+						skip(ALL, "test", ALL, "NotifyInUseTestLayer") // b/485241813
+					}
+					if b.MatchOs("Win11") && b.GPU("IntelArc140V", "IntelIrisXe", "IntelUHDGraphics770") {
+						// skbug.com/470073298
+						skip(ALL, "gm", ALL, "ycbcrimage")
+					}
 				}
+			}
+			// b/524993720 Graphite (Native|Dawn) Vulkan on IntelArc140V fails the following tests:
+			if b.GPU("IntelArc140V") && b.ExtraConfig("Vulkan") {
+				skip(ALL, "test", ALL, "GraphiteTimeLimitedPurgeTest")
+				skip(ALL, "test", ALL, "PersistentPipelineStorageTest")
+				skip(ALL, "test", ALL, "SimplifyPaintTest")
 			}
 		} else {
 			if b.GPU("QuadroP400") && b.MatchOs("Ubuntu24.04") {
@@ -609,20 +641,19 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 					skip(ALL, "test", ALL, "SkRuntimeBlender_Ganesh")
 				}
 			}
-
+			if b.GPU("IntelUHDGraphics770") && b.Os("Win11") && b.ExtraConfig("Vulkan") {
+				// skbug.com/40045530
+				skip(ALL, "test", ALL, "VkYCbcrSampler_DrawImageWithYcbcrSampler")
+			}
 		}
 
-		// ANGLE bot *only* runs the angle ES3 configs
+		// ANGLE task *only* runs the angle ES3 configs
 		if b.ExtraConfig("ANGLE") {
 			if b.MatchOs("Win") {
 				configs = []string{"angle_d3d11_es3"}
 				if sampleCount > 0 {
 					configs = append(configs, fmt.Sprintf("angle_d3d11_es3_msaa%d", sampleCount))
-					configs = append(configs, fmt.Sprintf("angle_d3d11_es3_dmsaa"))
-				}
-				if b.Model("NUC5i7RYH") {
-					// skbug.com/40038570
-					skip(ALL, "test", ALL, "ProcessorCloneTest")
+					configs = append(configs, "angle_d3d11_es3_dmsaa")
 				}
 				if b.MatchGpu("Intel") {
 					// Debug-ANGLE-All on Intel frequently timeout, and the FilterResult test suite
@@ -631,6 +662,9 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 					// running these if they are the source of long 'dm' time on Xe hardware given
 					// many other tasks are executing them.
 					skip(ALL, "test", ALL, "FilterResult")
+				}
+				if b.MatchGpu("GTX1660", "QuadroP400", "RTX3060") { // all nVidia GPUs
+					skip(ALL, "test", ALL, "SkSLReturnsValueOnEveryPathES3_Ganesh")
 				}
 			} else if b.MatchOs("Mac") {
 				configs = []string{"angle_mtl_es3"}
@@ -949,6 +983,9 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 	if b.ExtraConfig("NativeFonts") { // images won't exercise native font integration :)
 		removeFromArgs("image")
 		removeFromArgs("colorImage")
+	} else {
+		// Not reliable on non-NativeFonts
+		skip(ALL, "test", ALL, "Skottie_Shaper_CTStrict")
 	}
 
 	if b.MatchExtraConfig("Graphite") {
@@ -1133,7 +1170,7 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		skip(ALL, "image", "gen_platf", "rle4-height-negative.bmp")
 	}
 
-	if b.MatchOs("Mac14") {
+	if b.MatchOs("Mac14", "Mac15") {
 		// These images are very large
 		skip(ALL, "image", "gen_platf", "rgb24largepal.bmp")
 		skip(ALL, "image", "gen_platf", "pal8oversizepal.bmp")
@@ -1447,6 +1484,17 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		skip(ALL, "test", ALL, "VkYCbcrSampler_DrawImageWithYcbcrSampler") // skbug.com/40044345
 	}
 
+	if b.GPU("RadeonVega8") && b.ExtraConfig("ANGLE") {
+		// skbug.com/470037199
+		skip(ALL, "test", ALL, "TransferPixelsFromTextureTest")
+		skip(ALL, "test", ALL, "ES2BlendWithNoTexture")
+		skip(ALL, "test", ALL, "SkRuntimeBlender_Ganesh")
+		skip(ALL, "test", ALL, "SkImage_MakeCrossContextFromPixmapRelease")
+		skip(ALL, "test", ALL, "Programs")
+		skip(ALL, "test", ALL, "BlendRequiringDstReadWithLargeCoordinates")
+		skip(ALL, "test", ALL, "ColorTypeBackendAllocationTest")
+	}
+
 	match := []string{}
 
 	if b.ExtraConfig("Graphite") {
@@ -1554,14 +1602,29 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		match = append(match, "~BlurMaskBiggerThanDest")
 	}
 
-	if b.GPU("IntelIris6100") && b.ExtraConfig("ANGLE") && !b.Debug() {
-		// skbug.com/40038570
-		match = append(match, "~^ProcessorOptimizationValidationTest$")
-	}
-
-	if b.GPU("IntelIris6100", "IntelHD4400") && b.ExtraConfig("ANGLE") {
+	if b.GPU("IntelHD4400") && b.ExtraConfig("ANGLE") {
 		// skbug.com/40038077
 		skip("angle_d3d9_es2", "gm", ALL, "lighting")
+	}
+
+	if b.GPU("IntelHD4400") && b.ExtraConfig("ANGLE") {
+		// skbug.com/470037196
+		skip(ALL, "test", ALL, "BigImageTest_Ganesh")
+		skip(ALL, "test", ALL, "DDLMakeRenderTargetTest")
+		skip(ALL, "test", ALL, "DDLNonTextureabilityTest")
+		skip(ALL, "test", ALL, "DDLSurfaceCharacterizationTest")
+		skip(ALL, "test", ALL, "DefaultPathRendererTest")
+		skip(ALL, "test", ALL, "DMSAA_dst_read_with_existing_barrier")
+		skip(ALL, "test", ALL, "DMSAA_aa_dst_read_after_dmsaa")
+		skip(ALL, "test", ALL, "DMSAA_dst_read")
+		skip(ALL, "test", ALL, "DMSAA_preserve_contents")
+		skip(ALL, "test", ALL, "ES2BlendWithNoTexture")
+		skip(ALL, "test", ALL, "GrContext_colorTypeSupportedAsSurface")
+		skip(ALL, "test", ALL, "Programs")
+		skip(ALL, "test", ALL, "ReplaceSurfaceBackendTexture")
+		skip(ALL, "test", ALL, "ResourceCacheStencilBuffers")
+		skip(ALL, "test", ALL, "SurfaceAttachStencil_Gpu")
+		skip(ALL, "test", ALL, "SurfaceClear_Gpu")
 	}
 
 	if b.GPU("PowerVRGX6250") {
@@ -1582,6 +1645,11 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		// HWASAN adds tag bytes to pointers. That's incompatible with this test -- it compares
 		// pointers from unrelated stack frames to check that RP isn't growing the stack.
 		skip(ALL, "test", ALL, "SkRasterPipeline_stack_rewind")
+
+		if b.MatchGpu("Adreno618") && b.ExtraConfig("Vulkan") && b.ExtraConfig("Graphite") {
+			// b/485830988
+			skip(ALL, "test", ALL, "SkSLMatrixToVectorCast_Graphite")
+		}
 	}
 
 	if b.MatchOs("Mac") && b.GPU("IntelHD6000") {
@@ -1647,6 +1715,17 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		match = []string{
 			"RustPngCodec",
 			"RustEncodePng",
+		}
+	}
+
+	if b.MatchExtraConfig("RustALL") {
+		skipped = []string{}
+		match = []string{
+			"RustBmpCodec",
+			"RustEncodePng",
+			"RustExif",
+			"RustIcc",
+			"RustPngCodec",
 		}
 	}
 

@@ -103,7 +103,7 @@ private:
 ///////////////////////////////////////////////////////////////////////////////
 
 SkImage_Lazy::SkImage_Lazy(Validator* validator)
-    : SkImage_Base(validator->fInfo, validator->fUniqueID)
+    : SkImage_Base(validator->fInfo, validator->fUniqueID, /*backingStorage=*/nullptr)
     , fSharedGenerator(std::move(validator->fSharedGenerator))
 {
     SkASSERT(fSharedGenerator);
@@ -178,7 +178,7 @@ bool SkImage_Lazy::onReadPixels(GrDirectContext* dContext,
     return false;
 }
 
-sk_sp<SkData> SkImage_Lazy::onRefEncoded() const {
+sk_sp<const SkData> SkImage_Lazy::onRefEncoded() const {
     // check that we aren't a subset or colortype/etc modification of the original
     if (fSharedGenerator->fGenerator->uniqueID() == this->uniqueID()) {
         ScopedGenerator generator(fSharedGenerator);

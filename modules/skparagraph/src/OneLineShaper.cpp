@@ -1,9 +1,9 @@
-// Copyright 2019 Google LLC.
+// Copyright 2019 Google LLC
 #include "modules/skparagraph/src/OneLineShaper.h"
 
 #include "modules/skparagraph/src/Iterators.h"
 #include "modules/skshaper/include/SkShaper_harfbuzz.h"
-#include "src/base/SkUTF.h"
+#include "src/core/SkUTF.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -487,6 +487,7 @@ void OneLineShaper::matchResolvedFonts(const TextStyle& textStyle,
                     if (typeface == nullptr) {
                         typeface = fParagraph->fFontCollection->defaultFallback(
                                                     codepoint,
+                                                    textStyle.getFontFamilies(),
                                                     textStyle.getFontStyle(),
                                                     textStyle.getLocale(),
                                                     textStyle.getFontArguments());

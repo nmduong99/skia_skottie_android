@@ -13,7 +13,7 @@
 #include "include/core/SkColor.h"
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkSpan.h"
-#include "include/private/base/SkMalloc.h"
+#include "include/private/SkMalloc.h"
 
 #include <memory>
 
@@ -79,7 +79,7 @@ template <typename T> TypedArray MakeTypedArray(int count, const T src[]) {
 
 SkColor4f ptrToSkColor4f(WASMPointerF32);
 
-std::unique_ptr<SkCodec> DecodeImageData(sk_sp<SkData>);
+std::unique_ptr<SkCodec> DecodeImageData(sk_sp<const SkData>);
 
 /**
  *  Gives read access to a JSArray

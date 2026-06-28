@@ -14,10 +14,10 @@
 #include "include/core/SkShader.h"
 #include "include/effects/Sk1DPathEffect.h"
 #include "include/effects/SkCornerPathEffect.h"
-#include "include/effects/SkGradientShader.h"
-#include "src/base/SkRandom.h"
-#include "src/base/SkUTF.h"
+#include "include/effects/SkGradient.h"
 #include "src/core/SkColorPriv.h"
+#include "src/core/SkRandom.h"
+#include "src/core/SkUTF.h"
 #include "tools/timer/TimeUtils.h"
 #include "tools/viewer/Slide.h"
 

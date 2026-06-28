@@ -29,11 +29,6 @@ public:
 
     template <typename BackendTextureInfo>
     static TextureInfo Make(const BackendTextureInfo& data) {
-        // Validate that the uint8_t data.fSampleCount can be cast to a SampleCount value. If not
-        // then return an empty TextureInfo since the data is invalid.
-        if (!IsValidSampleCount(data.fSampleCount)) {
-            return TextureInfo();
-        }
         return TextureInfo(data);
     }
 
@@ -52,6 +47,14 @@ public:
         SkASSERT(out);
         *out = Get<BackendTextureInfo>(info);
         return true;
+    }
+
+    static TextureInfo ReplaceSampleCount(const TextureInfo& info, SampleCount sampleCount) {
+        TextureInfo copy = info;
+        if (copy.isValid()) {
+            copy.fData->fSampleCount = sampleCount;
+        }
+        return copy;
     }
 
 private:

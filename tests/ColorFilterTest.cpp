@@ -21,11 +21,11 @@
 #include "include/core/SkTileMode.h"
 #include "include/core/SkTypes.h"
 #include "include/effects/SkColorMatrix.h" // IWYU pragma: keep
-#include "include/effects/SkGradientShader.h"
+#include "include/effects/SkGradient.h"
 #include "include/gpu/GpuTypes.h"
-#include "src/base/SkAutoMalloc.h"
-#include "src/base/SkRandom.h"
+#include "src/core/SkAutoMalloc.h"
 #include "src/core/SkColorFilterPriv.h"
+#include "src/core/SkRandom.h"
 #include "src/core/SkReadBuffer.h"
 #include "src/core/SkWriteBuffer.h"
 #include "src/effects/colorfilters/SkColorFilterBase.h"
@@ -173,8 +173,8 @@ DEF_GANESH_TEST_FOR_ALL_CONTEXTS(ComposeFailureWithInputElision,
 
     // Install a non-trivial shader, so the color filter isn't just applied to the paint color:
     const SkPoint pts[] = {{0, 0}, {100, 100}};
-    const SkColor colors[] = {SK_ColorWHITE, SK_ColorBLACK};
-    paint.setShader(SkGradientShader::MakeLinear(pts, colors, nullptr, 2, SkTileMode::kClamp));
+    const SkColor4f colors[] = {SkColors::kWhite, SkColors::kBlack};
+    paint.setShader(SkShaders::LinearGradient(pts, {{colors, {}, SkTileMode::kClamp}, {}}));
 
     // Our inner (first) color filter does a "blend" (kSrc) against green, *discarding* the input:
     auto inner = SkColorFilters::Blend(SK_ColorGREEN, SkBlendMode::kSrc);

@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 Google Inc.
+ * Copyright 2018 Google LLC
  *
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
@@ -13,29 +13,29 @@
 #include "include/core/SkMatrix.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkSamplingOptions.h"
+#include "include/core/SkSpan.h"
 #include "include/core/SkString.h"
 #include "include/core/SkTileMode.h"
-#include "include/effects/SkGradientShader.h"
+#include "include/effects/SkGradient.h"
 #include "include/effects/SkRuntimeEffect.h"
 #include "include/gpu/GpuTypes.h"
 #include "include/gpu/ganesh/GrBackendSurface.h"
 #include "include/gpu/ganesh/GrTypes.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkOnce.h"
-#include "include/private/base/SkSpan_impl.h"
-#include "include/private/base/SkTemplates.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkOnce.h"
+#include "include/private/SkTemplates.h"
 #include "include/private/gpu/ganesh/GrTypesPriv.h"
-#include "src/base/SkArenaAlloc.h"
-#include "src/base/SkMathPriv.h"
-#include "src/base/SkVx.h"
+#include "src/core/SkArenaAlloc.h"
 #include "src/core/SkColorData.h"
 #include "src/core/SkColorSpacePriv.h"
+#include "src/core/SkMathPriv.h"
 #include "src/core/SkRasterPipeline.h"
 #include "src/core/SkRasterPipelineOpContexts.h"
 #include "src/core/SkRasterPipelineOpList.h"
 #include "src/core/SkRuntimeEffectPriv.h"
+#include "src/core/SkVx.h"
 #include "src/gpu/ganesh/GrCaps.h"
 #include "src/gpu/ganesh/GrColorInfo.h"
 #include "src/gpu/ganesh/GrColorSpaceXform.h"
@@ -49,6 +49,7 @@
 #include "src/gpu/ganesh/effects/GrSkSLFP.h"
 #include "src/gpu/ganesh/effects/GrTextureEffect.h"
 #include "src/gpu/ganesh/gradients/GrGradientBitmapCache.h"
+#include "src/gpu/ganesh/image/GrMippedBitmap.h"
 #include "src/shaders/SkShaderBase.h"
 #include "src/shaders/gradients/SkGradientBaseShader.h"
 
@@ -61,7 +62,7 @@
 struct SkV4;
 
 #if defined(GPU_TEST_UTILS)
-#include "src/base/SkRandom.h"
+#include "src/core/SkRandom.h"
 #include "src/gpu/ganesh/GrTestUtils.h"
 #endif
 
@@ -84,7 +85,7 @@ static std::unique_ptr<GrFragmentProcessor> make_textured_colorizer(
         const SkScalar* positions,
         int count,
         bool colorsAreOpaque,
-        const SkGradientShader::Interpolation& interpolation,
+        const SkGradient::Interpolation& interpolation,
         const SkColorSpace* intermediateColorSpace,
         const SkColorSpace* dstColorSpace,
         const GrFPArgs& args) {
@@ -117,9 +118,11 @@ static std::unique_ptr<GrFragmentProcessor> make_textured_colorizer(
     SkASSERT(1 == bitmap.height() && SkIsPow2(bitmap.width()));
     SkASSERT(bitmap.isImmutable());
 
-    auto view = std::get<0>(GrMakeCachedBitmapProxyView(
-            args.fSurfaceDrawContext->recordingContext(), bitmap, /*label=*/"MakeTexturedColorizer",
-            skgpu::Mipmapped::kNo));
+    auto view =
+            std::get<0>(GrMakeCachedBitmapProxyView(args.fSurfaceDrawContext->recordingContext(),
+                                                    GrMippedBitmap(bitmap),
+                                                    /*label=*/"MakeTexturedColorizer",
+                                                    skgpu::Mipmapped::kNo));
     if (!view) {
         SkDebugf("Gradient won't draw. Could not create texture.");
         return nullptr;
@@ -721,11 +724,11 @@ static std::unique_ptr<GrFragmentProcessor> make_tiled_gradient(
 
 static std::unique_ptr<GrFragmentProcessor> make_interpolated_to_dst(
         std::unique_ptr<GrFragmentProcessor> gradient,
-        const SkGradientShader::Interpolation& interpolation,
+        const SkGradient::Interpolation& interpolation,
         SkColorSpace* intermediateColorSpace,
         const GrColorInfo& dstInfo,
         bool allOpaque) {
-    using ColorSpace = SkGradientShader::Interpolation::ColorSpace;
+    using ColorSpace = SkGradient::Interpolation::ColorSpace;
 
     // If these values change, you will need to edit sksl_shared
     static_assert(static_cast<int>(ColorSpace::kDestination)   == 0);
@@ -880,7 +883,7 @@ std::unique_ptr<GrFragmentProcessor> MakeGradientFP(const SkGradientBaseShader& 
         // If we made a uniform colorizer, wrap it in a conversion from interpolated space to
         // destination. This also applies any final premultiplication.
         colorizer = make_interpolated_to_dst(std::move(colorizer),
-                                             shader.fInterpolation,
+                                             shader.interpolation(),
                                              xformedColors.fIntermediateColorSpace.get(),
                                              *args.fDstColorInfo,
                                              allOpaque);
@@ -895,7 +898,7 @@ std::unique_ptr<GrFragmentProcessor> MakeGradientFP(const SkGradientBaseShader& 
                                             positions,
                                             colorCount,
                                             allOpaque,
-                                            shader.fInterpolation,
+                                            shader.interpolation(),
                                             xformedColors.fIntermediateColorSpace.get(),
                                             args.fDstColorInfo->colorSpace(),
                                             args);
@@ -937,7 +940,7 @@ std::unique_ptr<GrFragmentProcessor> MakeGradientFP(const SkGradientBaseShader& 
                     &p,
                     &alloc,
                     allOpaque,
-                    shader.fInterpolation,
+                    shader.interpolation(),
                     xformedColors.fIntermediateColorSpace.get(),
                     args.fDstColorInfo->colorSpace());
             p.append(SkRasterPipelineOp::store_f32, &ctx);

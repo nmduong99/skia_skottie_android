@@ -6,12 +6,12 @@
  */
 
 #include "include/core/SkColor.h"
-#include "include/private/base/SkTPin.h"
+#include "include/private/SkTPin.h"
 #include "include/private/chromium/SkPMColor.h"
-#include "src/base/SkVx.h"
 #include "src/core/SkColorData.h"
 #include "src/core/SkColorPriv.h"
 #include "src/core/SkSwizzlePriv.h"
+#include "src/core/SkVx.h"
 
 #include <algorithm>
 
@@ -172,4 +172,11 @@ SkPMColor4f SkPMColor4f::FromBytes_RGBA(uint32_t c) {
     SkPMColor4f color;
     Sk4f_fromL32(c).store(&color);
     return color;
+}
+
+SkColorConverter::SkColorConverter(SkSpan<const SkColor> src) {
+    fColors4f.resize(src.size());
+    std::transform(src.begin(), src.end(), fColors4f.data(), [](SkColor c) {
+        return SkColor4f::FromColor(c);
+    });
 }

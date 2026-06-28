@@ -10,7 +10,7 @@
 
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkSpan.h"
-#include "include/private/base/SkAPI.h"
+#include "include/private/SkAPI.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -37,6 +37,14 @@ public:
      */
     bool equals(const SkData* other) const {
         return (other != nullptr) && *this == *other;
+    }
+
+    /**
+     * Return true if both arguments are the same size and contain the same bytes, or if both
+     * arguments are null.
+     */
+    static bool Equals(const SkData* a, const SkData* b) {
+        return (a == nullptr) ? (b == nullptr) : a->equals(b);
     }
 
     /**

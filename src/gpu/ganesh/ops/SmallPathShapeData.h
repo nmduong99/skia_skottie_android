@@ -1,5 +1,5 @@
 /*
- * Copyright 2020 Google Inc.
+ * Copyright 2020 Google LLC
  *
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
@@ -12,10 +12,10 @@
 #if !defined(SK_ENABLE_OPTIMIZE_SIZE)
 
 #include "include/core/SkRect.h"
-#include "include/private/base/SkTemplates.h"
-#include "src/base/SkTInternalLList.h"
+#include "include/private/SkTemplates.h"
 #include "src/core/SkChecksum.h"
-#include "src/gpu/AtlasTypes.h"
+#include "src/core/SkTInternalLList.h"
+#include "src/gpu/ganesh/GrAtlasTypes.h"
 
 #include <cstdint>
 #include <cstring>
@@ -62,7 +62,7 @@ public:
 
     const SmallPathShapeDataKey fKey;
     SkRect                      fBounds;
-    skgpu::AtlasLocator         fAtlasLocator;
+    GrAtlasLocator              fAtlasLocator;
 
     SK_DECLARE_INTERNAL_LLIST_INTERFACE(SmallPathShapeData);
 

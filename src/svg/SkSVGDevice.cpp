@@ -37,19 +37,19 @@
 #include "include/core/SkSurfaceProps.h"
 #include "include/core/SkTileMode.h"
 #include "include/core/SkTypeface.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkNoncopyable.h"
-#include "include/private/base/SkTPin.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkNoncopyable.h"
+#include "include/private/SkTPin.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
 #include "include/svg/SkSVGCanvas.h"
-#include "src/base/SkBase64.h"
-#include "src/base/SkTLazy.h"
 #include "src/core/SkAnnotationKeys.h"
+#include "src/core/SkBase64.h"
 #include "src/core/SkClipStack.h"
 #include "src/core/SkDevice.h"
 #include "src/core/SkFontPriv.h"
 #include "src/core/SkTHash.h"
+#include "src/core/SkTLazy.h"
 #include "src/image/SkImage_Base.h"
 #include "src/shaders/SkColorShader.h"
 #include "src/shaders/SkShaderBase.h"
@@ -550,7 +550,7 @@ sk_sp<SkData> AsDataUri(SkImage* image, SkSVGCanvas::EncodePngCallback pngEncode
     const char* selectedPrefix = pngDataPrefix;
     size_t selectedPrefixLength = sizeof(pngDataPrefix);
 
-    sk_sp<SkData> imageData = image->refEncodedData();
+    sk_sp<const SkData> imageData = image->refEncodedData();
     if (imageData) {  // Already encoded as something
         if (is_jpeg(imageData->data(), imageData->size())) {
             selectedPrefix = jpgDataPrefix;

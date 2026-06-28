@@ -10,7 +10,7 @@
 
 #include "include/core/SkRect.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkTDArray.h"
+#include "include/private/SkTDArray.h"
 #include "tools/skui/InputState.h"
 #include "tools/skui/Key.h"
 #include "tools/skui/ModifierKey.h"
@@ -58,20 +58,20 @@ public:
 
     virtual bool scaleContentToFit() const { return false; }
 
-    enum BackendType {
-        kNativeGL_BackendType,
-        kANGLE_BackendType,
-        kGraphiteDawnD3D11_BackendType,
-        kGraphiteDawnD3D12_BackendType,
-        kGraphiteDawnMetal_BackendType,
-        kGraphiteDawnOpenGLES_BackendType,
-        kGraphiteDawnVulkan_BackendType,
-        kVulkan_BackendType,
-        kGraphiteVulkan_BackendType,
-        kMetal_BackendType,
-        kGraphiteMetal_BackendType,
-        kDirect3D_BackendType,
-        kRaster_BackendType,
+    enum class BackendType {
+        kNativeGL,
+        kANGLE,
+        kGraphiteDawnD3D11,
+        kGraphiteDawnD3D12,
+        kGraphiteDawnMetal,
+        kGraphiteDawnOpenGLES,
+        kGraphiteDawnVulkan,
+        kVulkan,
+        kGraphiteVulkan,
+        kMetal,
+        kGraphiteMetal,
+        kDirect3D,
+        kRaster,
     };
 
     virtual bool attach(BackendType) = 0;

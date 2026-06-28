@@ -1,5 +1,5 @@
 /*
- * Copyright 2020 Google Inc.
+ * Copyright 2020 Google LLC
  *
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
@@ -7,13 +7,14 @@
 
 #include "include/core/SkPath.h"
 #include "include/core/SkPathBuilder.h"
+#include "include/core/SkPathMeasure.h"
 #include "include/core/SkPathTypes.h"
 #include "include/core/SkPoint.h"
 #include "include/core/SkRRect.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkScalar.h"
-#include "src/base/SkRandom.h"
 #include "src/core/SkPathPriv.h"
+#include "src/core/SkRandom.h"
 #include "tests/Test.h"
 
 #include <cstddef>
@@ -42,11 +43,6 @@ DEF_TEST(pathbuilder, reporter) {
     SkPath p0 = b.snapshot();
     SkPath p1 = b.snapshot();
     SkPath p2 = b.detach();
-
-    // Builders should always precompute the path's bounds, so there is no race condition later
-    REPORTER_ASSERT(reporter, SkPathPriv::HasComputedBounds(p0));
-    REPORTER_ASSERT(reporter, SkPathPriv::HasComputedBounds(p1));
-    REPORTER_ASSERT(reporter, SkPathPriv::HasComputedBounds(p2));
 
     REPORTER_ASSERT(reporter, p0.getBounds() == SkRect::MakeLTRB(10, 10, 30, 20));
     REPORTER_ASSERT(reporter, p0.countPoints() == 4);
@@ -351,6 +347,13 @@ static void test_addPathMode(skiatest::Reporter* reporter, bool explicitMoveTo, 
     REPORTER_ASSERT(reporter, verbs[3] == SkPathVerb::kLine);
 }
 
+static std::optional<SkPoint> get_point(const SkPathBuilder& builder, int index) {
+    if ((unsigned)index < (unsigned)builder.points().size()) {
+        return builder.points()[index];
+    }
+    return std::nullopt;
+}
+
 static void test_extendClosedPath(skiatest::Reporter* reporter) {
     SkPathBuilder p, q;
     p.moveTo(1, 1);
@@ -373,7 +376,7 @@ static void test_extendClosedPath(skiatest::Reporter* reporter) {
     std::optional<SkPoint> pt = p.getLastPt();
     REPORTER_ASSERT(reporter, pt.has_value());
     REPORTER_ASSERT(reporter, pt.value() == SkPoint::Make(2, 3));
-    pt = SkPathPriv::GetPoint(p, 3);
+    pt = get_point(p, 3);
     REPORTER_ASSERT(reporter, pt.has_value());
     REPORTER_ASSERT(reporter, pt == SkPoint::Make(1, 1));
 }
@@ -417,18 +420,18 @@ static void test_addPath_and_injected_moveTo(skiatest::Reporter* reporter) {
     auto test_before_after_lineto = [reporter](SkPathBuilder& path,
                                                SkPoint expectedLastPt,
                                                SkPoint expectedMoveTo) {
-        std::optional<SkPoint> p = SkPathPriv::GetPoint(path, path.countPoints() - 1);
+        std::optional<SkPoint> p = get_point(path, path.countPoints() - 1);
         REPORTER_ASSERT(reporter, p.has_value());
         REPORTER_ASSERT(reporter, p.value() == expectedLastPt);
 
         const SkPoint newLineTo = {1234, 5678};
         path.lineTo(newLineTo);
 
-        p = SkPathPriv::GetPoint(path, path.countPoints() - 2);
+        p = get_point(path, path.countPoints() - 2);
         REPORTER_ASSERT(reporter, p.has_value());
         REPORTER_ASSERT(reporter, p.value() == expectedMoveTo); // this was injected by lineTo()
 
-        p = SkPathPriv::GetPoint(path, path.countPoints() - 1);
+        p = get_point(path, path.countPoints() - 1);
         REPORTER_ASSERT(reporter, p.has_value());
         REPORTER_ASSERT(reporter, p.value() == newLineTo);
     };
@@ -472,17 +475,6 @@ static void test_addPath_convexity(skiatest::Reporter* reporter) {
     auto circle = SkPath::Circle(10, 10, 10);
     REPORTER_ASSERT(reporter, circle.isConvex());
 
-#ifndef SK_HIDE_PATH_EDIT_METHODS
-    auto path_add = [&](bool startWithMove, SkPath::AddPathMode mode) {
-        SkPath path;
-        if (startWithMove) {
-            path.moveTo(0, 0);
-        }
-        path.addPath(circle, mode);
-        return path;
-    };
-#endif
-
     auto builder_add = [&](bool startWithMove, SkPath::AddPathMode mode) {
         SkPathBuilder builder;
         if (startWithMove) {
@@ -505,10 +497,6 @@ static void test_addPath_convexity(skiatest::Reporter* reporter) {
 
     for (auto e : expectations) {
         SkPath path;
-#ifndef SK_HIDE_PATH_EDIT_METHODS
-        path = path_add(e.fStartWithMove, e.fMode);
-        REPORTER_ASSERT(reporter, path.isConvex() == e.fShouldBeConvex);
-#endif
         path = builder_add(e.fStartWithMove, e.fMode);
         REPORTER_ASSERT(reporter, path.isConvex() == e.fShouldBeConvex);
     }
@@ -559,59 +547,22 @@ DEF_TEST(pathbuilder_addpath_crbug_1153516, r) {
     p2.lineTo(262,513); // this should not assert
     SkPoint rectangleStart = {143, 226};
     SkPoint lineEnd = {262, 513};
-    std::optional<SkPoint> actualMoveTo = SkPathPriv::GetPoint(p2, p2.countPoints() - 2);
+    std::optional<SkPoint> actualMoveTo = get_point(p2, p2.countPoints() - 2);
     REPORTER_ASSERT(r, actualMoveTo.has_value());
     REPORTER_ASSERT(r, actualMoveTo.value() == rectangleStart );
-    std::optional<SkPoint> actualLineTo = SkPathPriv::GetPoint(p2, p2.countPoints() - 1);
+    std::optional<SkPoint> actualLineTo = get_point(p2, p2.countPoints() - 1);
     REPORTER_ASSERT(r, actualLineTo.has_value());
     REPORTER_ASSERT(r, actualLineTo.value() == lineEnd);
 
     // Verify adding a closed path to itself
     p1.addPath(p1.snapshot());
     p1.lineTo(262,513);
-    actualMoveTo = SkPathPriv::GetPoint(p1, p1.countPoints() - 2);
+    actualMoveTo = get_point(p1, p1.countPoints() - 2);
     REPORTER_ASSERT(r, actualMoveTo.has_value());
     REPORTER_ASSERT(r, actualMoveTo.value() == rectangleStart );
-    actualLineTo = SkPathPriv::GetPoint(p1, p1.countPoints() - 1);
+    actualLineTo = get_point(p1, p1.countPoints() - 1);
     REPORTER_ASSERT(r, actualLineTo.has_value());
     REPORTER_ASSERT(r, actualLineTo.value() == lineEnd);
-}
-
-/*
- *  If paths were immutable, we would not have to track this, but until that day, we need
- *  to ensure that paths are built correctly/consistently with this field, regardless of
- *  either the classic mutable apis, or via SkPathBuilder (SkPath::Polygon uses builder).
- */
-DEF_TEST(pathbuilder_lastmoveindex, reporter) {
-#ifndef SK_HIDE_PATH_EDIT_METHODS
-    const SkPoint pts[] = {
-        {0, 1}, {2, 3}, {4, 5},
-    };
-    const size_t N = std::size(pts);
-
-    for (int ctrCount = 1; ctrCount < 4; ++ctrCount) {
-        const int lastMoveToIndex = (ctrCount - 1) * N;
-
-        for (bool isClosed : {false, true}) {
-            SkPath a, b;
-
-            SkPathBuilder builder;
-            for (int i = 0; i < ctrCount; ++i) {
-                builder.addPolygon(pts, isClosed);  // new-school way
-                b.addPoly(pts, isClosed);           // old-school way
-            }
-            a = builder.detach();
-
-            // We track the last moveTo verb index, and we invert it if the last verb was a close
-            const int expected = isClosed ? ~lastMoveToIndex : lastMoveToIndex;
-            const int a_last = SkPathPriv::LastMoveToIndex(a);
-            const int b_last = SkPathPriv::LastMoveToIndex(b);
-
-            REPORTER_ASSERT(reporter, a_last == expected);
-            REPORTER_ASSERT(reporter, b_last == expected);
-        }
-    }
-#endif
 }
 
 static void assertIsMoveTo(skiatest::Reporter* reporter, SkPathPriv::RangeIter* iter,
@@ -727,7 +678,7 @@ DEF_TEST(SkPathBuilder_assign, reporter) {
 DEF_TEST(SkPathBuilder_getLastPt, reporter) {
     SkPathBuilder b;
     REPORTER_ASSERT(reporter, b.getLastPt() == std::nullopt);
-    b.setLastPt(10, 10);
+    b.moveTo(10, 10);
     std::optional<SkPoint> pt = b.getLastPt();
     REPORTER_ASSERT(reporter, pt);
     REPORTER_ASSERT(reporter, pt == SkPoint::Make(10, 10));
@@ -832,35 +783,6 @@ DEF_TEST(SkPathBuilder_transform, reporter) {
         b1.transform(matrix);
         REPORTER_ASSERT(reporter, SkPathPriv::ComputeFirstDirection(b1.snapshot()) == SkPathFirstDirection::kUnknown);
     }
-}
-
-DEF_TEST(SkPathBuilder_Path_arcTo, reporter) {
-#ifndef SK_HIDE_PATH_EDIT_METHODS
-    auto check_both_methods = [reporter](const SkRect& r, float start, float sweep) {
-        SkPath path;
-        path.arcTo(r, start, sweep, true);
-
-        SkPathBuilder builder;
-        builder.arcTo(r, start, sweep, true);
-
-        auto bupath = builder.snapshot();
-        REPORTER_ASSERT(reporter, bupath == path);
-    };
-
-    // this specific case was known to fail before
-    const SkRect r = {-18, -18, 18, 18};
-    float start = 375, sweep = 320;
-
-    check_both_methods(r, start, sweep);
-
-    // so now try a lot of other variants
-    SkRandom rand;
-    for (int i = 0; i < 1000; ++i) {
-        start = rand.nextSScalar1() * 1000;
-        sweep = rand.nextSScalar1() * 1000;
-        check_both_methods(r, start, sweep);
-    }
-#endif
 }
 
 DEF_TEST(SkPathBuilder_cleaning, reporter) {
@@ -1063,7 +985,7 @@ DEF_TEST(SkPathBuilder_equality, reporter) {
     check_filltype_eq(a);
 
     // mutate point value, but not verb sequence
-    a.setLastPt(-1, -2);
+    a.setLastPoint({-1, -2});
     REPORTER_ASSERT(reporter, a != b);
     check_filltype_eq(a);
 }
@@ -1093,4 +1015,157 @@ DEF_TEST(SkPathBuilder_dump, reporter) {
         ".lineTo(3, 4)\n";
 
     REPORTER_ASSERT(reporter, str.equals(expected));
+}
+
+DEF_TEST(SkPathBuilder_trailingmove_addpath, reporter) {
+    auto test_with_matrix = [&reporter](const SkMatrix& m) {
+        {
+            // empty src
+            const SkPath src = SkPath();
+            SkPathBuilder b = SkPathBuilder().lineTo(10, 10).moveTo(20, 20);
+
+            const SkPath res = b.addPath(src, m).detach();
+            REPORTER_ASSERT(reporter, !res.isEmpty());
+            REPORTER_ASSERT(reporter, (res.points().back() == SkPoint{20, 20}));
+        }
+
+        {
+            // (implied) moveTo + lineTo
+            const SkPath src = SkPathBuilder().lineTo(100, 100).detach();
+            SkPathBuilder b = SkPathBuilder().lineTo(10, 10).moveTo(20, 20);
+
+            const SkPath res = b.addPath(src, m).detach();
+            REPORTER_ASSERT(reporter, !res.isEmpty());
+            REPORTER_ASSERT(reporter, (res.points().back() != SkPoint{20, 20}));
+        }
+
+        {
+            // moveTo only
+            const SkPath src = SkPathBuilder().moveTo(100, 100).detach();
+            SkPathBuilder b = SkPathBuilder().lineTo(10, 10).moveTo(20, 20);
+
+            const SkPath res = b.addPath(src, m).detach();
+            REPORTER_ASSERT(reporter, !res.isEmpty());
+            REPORTER_ASSERT(reporter, (res.points().back() != SkPoint{20, 20}));
+        }
+    };
+
+    test_with_matrix(SkMatrix::I());
+    // Perspective matrices trigger a different append code path.
+    test_with_matrix(SkMatrix::MakeAll(1,0,0, 0,1,0, .005f,.001f,1));
+}
+
+DEF_TEST(SkPathBuilder_b_463584612, reporter) {
+    SkPathBuilder b;
+#ifdef SK_SUPPORT_LEGACY_PATHBUILDER_SETLASTPT
+    b.setLastPt(0, 0);
+#else
+    b.moveTo(0, 0);
+#endif
+    b.close()
+     .rMoveTo(1, 1);
+
+    SkPathBuilder builder;
+    builder.addPath(b.snapshot(), SkMatrix::I(), SkPath::kExtend_AddPathMode);
+    builder.rMoveTo(3, 4);  // This crashed
+
+    SkPath p = builder.detach();
+    REPORTER_ASSERT(reporter, !p.isEmpty());
+}
+
+DEF_TEST(SkPathBuilder_conic_semantics, reporter) {
+    {
+        // If w is finite and not one, appends kConic_Verb to verb array;
+        // and pt1, pt2 to SkPoint array; and w to conic weights.
+        SkPath p = SkPathBuilder().conicTo({10, 5}, {10, 10}, 0.5f).detach();
+        REPORTER_ASSERT(reporter, !p.isEmpty());
+        REPORTER_ASSERT(reporter, p.verbs().size() == 2u); // moveTo, conicTo
+        REPORTER_ASSERT(reporter, p.points().size() == 3u);
+        REPORTER_ASSERT(reporter, p.conicWeights().size() == 1u);
+        REPORTER_ASSERT(reporter, p.getSegmentMasks() == SkPath::kConic_SegmentMask);
+    }
+
+    {
+        // If w is one, appends kQuad_Verb to verb array, and
+        // pt1, pt2 to SkPoint array.
+        SkPath p = SkPathBuilder().conicTo({10, 5}, {10, 10}, 1).detach();
+        REPORTER_ASSERT(reporter, !p.isEmpty());
+        REPORTER_ASSERT(reporter, p.verbs().size() == 2u); // moveTo, quadTo
+        REPORTER_ASSERT(reporter, p.points().size() == 3u);
+        REPORTER_ASSERT(reporter, p.conicWeights().empty());
+        REPORTER_ASSERT(reporter, p.getSegmentMasks() == SkPath::kQuad_SegmentMask);
+    }
+
+    {
+        // If w is not finite, appends kLine_Verb twice to verb array, and
+        // pt1, pt2 to SkPoint array.
+        SkPath p = SkPathBuilder().conicTo({10, 5}, {10, 10}, SK_FloatInfinity).detach();
+        REPORTER_ASSERT(reporter, !p.isEmpty());
+        REPORTER_ASSERT(reporter, p.verbs().size() == 3u); // moveTo, lineTo, lineTo
+        REPORTER_ASSERT(reporter, p.points().size() == 3u);
+        REPORTER_ASSERT(reporter, p.conicWeights().empty());
+        REPORTER_ASSERT(reporter, p.getSegmentMasks() == SkPath::kLine_SegmentMask);
+    }
+
+    {
+        // If w is 0, appends kLine_Verb once to verb array, and
+        // pt2 to SkPoint array.
+        SkPath p = SkPathBuilder().conicTo({10, 5}, {10, 10}, 0).detach();
+        REPORTER_ASSERT(reporter, !p.isEmpty());
+        REPORTER_ASSERT(reporter, p.verbs().size() == 2u); // moveTo, lineTo
+        REPORTER_ASSERT(reporter, p.points().size() == 2u);
+        REPORTER_ASSERT(reporter, p.conicWeights().empty());
+        REPORTER_ASSERT(reporter, p.getSegmentMasks() == SkPath::kLine_SegmentMask);
+    }
+}
+
+DEF_TEST(SkPathBuilder_b520944501, reporter) {
+    SkPath path = SkPathBuilder(SkPathFillType::kInverseEvenOdd)
+                          .moveTo(0, 0)
+                          .cubicTo(8.51330895e-18f,
+                                   4.80215861e+30f,
+                                   4.80215347e+30f,
+                                   4.73888368e-38f,
+                                   2.36942783e-38f,
+                                   7.54830852e-30f)
+                          .moveTo(4.80215831e+30f, 1.03969141e-21f)
+                          .conicTo(4.80215831e+30f,
+                                   4.73888368e-38f,
+                                   2.40107915e+30f,
+                                   4.73888368e-38f,
+                                   0.707106769f)
+                          .conicTo(2.0779294e-21f,
+                                   4.73888368e-38f,
+                                   2.0779294e-21f,
+                                   1.03969141e-21f,
+                                   0.707106769f)
+                          .conicTo(2.0779294e-21f,
+                                   2.07938282e-21f,
+                                   2.40107915e+30f,
+                                   2.07938282e-21f,
+                                   0.707106769f)
+                          .conicTo(4.80215831e+30f,
+                                   2.07938282e-21f,
+                                   4.80215831e+30f,
+                                   1.03969141e-21f,
+                                   0.707106769f)
+                          .close()
+                          .detach();
+
+    SkMatrix m;
+    m.setAll(0.0f,
+             0.0f,
+             0.0f,
+             0.0f,
+             0.0f,
+             10159839284371128320.0f,
+             36261335138304000.0f,
+             0.0f,
+             -0.0f);
+
+    // This previously caused an issue where one of the conic weights turned to
+    // 0, causing an assert later. We should be avoiding that.
+    SkPath transformed = path.makeTransform(m);
+    SkPathMeasure meas(transformed, false);
+    (void)meas.getLength();
 }

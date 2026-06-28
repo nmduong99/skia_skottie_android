@@ -8,8 +8,8 @@
 #include "src/gpu/graphite/UploadBufferManager.h"
 
 #include "include/gpu/graphite/Recording.h"
-#include "include/private/base/SkAlign.h"
-#include "include/private/base/SkTFitsIn.h"
+#include "include/private/SkAlign.h"
+#include "include/private/SkTFitsIn.h"
 #include "src/gpu/graphite/Buffer.h"
 #include "src/gpu/graphite/Caps.h"
 #include "src/gpu/graphite/CommandBuffer.h"
@@ -53,7 +53,7 @@ std::tuple<void* /*mappedPtr*/, BindBufferInfo> UploadBufferManager::makeBindInf
                 requiredBytes32,
                 BufferType::kXferCpuToGpu,
                 AccessPattern::kHostVisible,
-                std::move(label));
+                label);
         void* bufferMapPtr = buffer ? buffer->map() : nullptr;
         if (!bufferMapPtr) {
             // Unlike [Draw|Static]BufferManager, the UploadManager does not track if any buffer
@@ -84,7 +84,7 @@ std::tuple<void* /*mappedPtr*/, BindBufferInfo> UploadBufferManager::makeBindInf
                 kReusedBufferSize,
                 BufferType::kXferCpuToGpu,
                 AccessPattern::kHostVisible,
-                std::move(label));
+                label);
         fReusedBufferOffset = 0;
         if (!fReusedBuffer || !fReusedBuffer->map()) {
             fReusedBuffer = nullptr;
@@ -122,13 +122,13 @@ void UploadBufferManager::transferToRecording(Recording* recording) {
 void UploadBufferManager::transferToCommandBuffer(CommandBuffer* commandBuffer) {
     for (sk_sp<Buffer>& buffer : fUsedBuffers) {
         buffer->unmap();
-        commandBuffer->trackCommandBufferResource(std::move(buffer));
+        commandBuffer->trackResource(std::move(buffer));
     }
     fUsedBuffers.clear();
 
     if (fReusedBuffer) {
         fReusedBuffer->unmap();
-        commandBuffer->trackCommandBufferResource(std::move(fReusedBuffer));
+        commandBuffer->trackResource(std::move(fReusedBuffer));
     }
 }
 

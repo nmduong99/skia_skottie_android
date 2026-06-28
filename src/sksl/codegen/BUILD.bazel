@@ -59,7 +59,6 @@ skia_cc_library(
     ],
     deps = [
         "//:core",
-        "//src/base",
         "//src/core:core_priv",
         "//src/gpu",
     ],
@@ -82,7 +81,6 @@ skia_cc_library(
     ],
     deps = [
         "//:core",
-        "//src/base",
         "//src/core:core_priv",
     ],
 )
@@ -106,7 +104,6 @@ skia_cc_library(
     deps = [
         ":spirv",
         "//:core",
-        "//src/base",
         "//src/core:core_priv",
         "@spirv_cross",
     ],
@@ -130,7 +127,6 @@ skia_cc_library(
     ],
     deps = [
         "//:core",
-        "//src/base",
         "//src/core:core_priv",
     ],
 )
@@ -141,12 +137,10 @@ skia_cc_library(
         "SkSLSPIRVCodeGenerator.cpp",
         ":codegen_shared_priv",
         "//src/sksl:gpu_hdrs",
-        "//src/utils:shader_utils_srcs",
     ],
     hdrs = [
         "SkSLSPIRVCodeGenerator.h",
         ":codegen_shared_exported",
-        "//src/utils:shader_utils_hdrs",
     ],
     features = ["layering_check"],
     visibility = [
@@ -155,8 +149,8 @@ skia_cc_library(
     ],
     deps = [
         "//:core",
-        "//src/base",
         "//src/core:core_priv",
+        "//src/utils:shader_utils",
     ],
 )
 
@@ -170,6 +164,7 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//src/gpu/graphite/vk:__pkg__",
         "//tools/skslc:__pkg__",
     ],
     deps = [
@@ -191,11 +186,11 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//src/gpu/graphite/dawn:__pkg__",
         "//tools/skslc:__pkg__",
     ],
     deps = [
         "//:core",
-        "//src/base",
         "//src/core:core_priv",
     ],
 )

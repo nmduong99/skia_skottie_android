@@ -8,8 +8,9 @@
 #ifndef GrD3DGpu_DEFINED
 #define GrD3DGpu_DEFINED
 
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkDeque.h"
+#include "include/gpu/ganesh/d3d/GrD3DBackendSurface.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkDeque.h"
 #include "src/gpu/RefCntedCallback.h"
 #include "src/gpu/ganesh/GrGpu.h"
 #include "src/gpu/ganesh/GrRenderTarget.h"
@@ -86,7 +87,7 @@ public:
                                               SkISize dimensions, int numStencilSamples) override;
 
     GrBackendFormat getPreferredStencilFormat(const GrBackendFormat&) override {
-        return GrBackendFormat::MakeDxgi(this->d3dCaps().preferredStencilFormat());
+        return GrBackendFormats::MakeD3D(this->d3dCaps().preferredStencilFormat());
     }
 
     sk_sp<GrAttachment> makeMSAAAttachment(SkISize dimensions,

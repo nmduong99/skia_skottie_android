@@ -11,12 +11,12 @@
 #include "include/core/SkSerialProcs.h"
 #include "include/core/SkStream.h"
 #include "include/encode/SkPngEncoder.h"
-#include "src/base/SkTime.h"
 #include "src/core/SkPicturePriv.h"
 #include "src/core/SkRecord.h"
 #include "src/core/SkRecordCanvas.h"
 #include "src/core/SkRecordDraw.h"
 #include "src/core/SkRecordOpts.h"
+#include "src/core/SkTime.h"
 #include "src/image/SkImage_Base.h"
 #include "tools/flags/CommandLineFlags.h"
 
@@ -197,7 +197,7 @@ int main(int argc, char** argv) {
             sk_sp<SkPicture> dst(r.finishRecordingAsPicture());
             SkFILEWStream ostream(FLAGS_write[0]);
             SkSerialProcs sProcs;
-            sProcs.fImageProc = [](SkImage* img, void*) -> sk_sp<SkData> {
+            sProcs.fImageProc = [](SkImage* img, void*) -> SkSerialReturnType {
                 return SkPngEncoder::Encode(nullptr, img, SkPngEncoder::Options{});
             };
             dst->serialize(&ostream, &sProcs);

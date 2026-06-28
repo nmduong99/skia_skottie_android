@@ -1,5 +1,5 @@
 /*
- * Copyright 2019 Google Inc.
+ * Copyright 2019 Google LLC
  *
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
@@ -18,25 +18,21 @@
 #include "include/core/SkString.h"
 #include "include/core/SkTypeface.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTPin.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTPin.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
 #include "modules/skshaper/include/SkShaper.h"
 #include "modules/skshaper/include/SkShaper_factory.h"
 #include "modules/skunicode/include/SkUnicode.h"
-#include "src/base/SkUTF.h"
 #include "src/core/SkFontPriv.h"
+#include "src/core/SkUTF.h"
 
 #include <algorithm>
 #include <memory>
 #include <numeric>
 #include <optional>
 #include <utility>
-
-#if !defined(SK_DISABLE_LEGACY_SHAPER_FACTORY)
-#include "modules/skshaper/utils/FactoryHelpers.h"
-#endif
 
 class SkPaint;
 
@@ -403,7 +399,7 @@ private:
             // is exactly the same as AE.  E.g. are 'acute' glyphs anchored separately for fonts
             // in which they're distinct?
             fAdvanceBuffer.resize(run.fSize);
-            fFont.getWidths({glyphs, run.fSize}, {fAdvanceBuffer.data(), run.fSize});
+            run.fFont.getWidths({glyphs, run.fSize}, {fAdvanceBuffer.data(), run.fSize});
         }
 
         // In fragmented mode we immediately push the glyphs to fResult,
@@ -742,18 +738,5 @@ SkRect Shaper::Result::computeVisualBounds() const {
 
     return bounds;
 }
-
-#if !defined(SK_DISABLE_LEGACY_SHAPER_FACTORY)
-Shaper::Result Shaper::Shape(const SkString& text, const TextDesc& desc, const SkPoint& point,
-             const sk_sp<SkFontMgr>& fontmgr) {
-    return Shaper::Shape(text, desc, point, fontmgr, SkShapers::BestAvailable());
-}
-
-Shaper::Result Shaper::Shape(const SkString& text, const TextDesc& desc, const SkRect& box,
-             const sk_sp<SkFontMgr>& fontmgr) {
-    return Shaper::Shape(text, desc, box, fontmgr, SkShapers::BestAvailable());
-}
-
-#endif
 
 } // namespace skottie

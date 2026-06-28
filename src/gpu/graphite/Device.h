@@ -14,10 +14,10 @@
 #include "include/core/SkRect.h"
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkSamplingOptions.h"
+#include "include/core/SkSpan.h"
 #include "include/gpu/graphite/Recorder.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkSpan_impl.h"
-#include "src/base/SkEnumBitMask.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkEnumBitMask.h"
 #include "src/core/SkDevice.h"
 #include "src/gpu/graphite/ClipStack.h"
 #include "src/gpu/graphite/DrawOrder.h"
@@ -135,9 +135,10 @@ public:
 
     SkStrikeDeviceInfo strikeDeviceInfo() const override;
 
-    TextureProxy* target();
-    // May be null if target is not sampleable.
-    TextureProxyView readSurfaceView() const;
+    // May not be texturable, but includes the swizzle required when sampling or reading to CPU
+    const TextureProxyView& target() const;
+    bool isTexturable() const;
+
     // Can succeed if target is readable but not sampleable. Assumes 'subset' is contained in bounds
     sk_sp<Image> makeImageCopy(const SkIRect& subset, Budgeted, Mipmapped, SkBackingFit);
 
@@ -252,10 +253,14 @@ public:
     void drawSpecial(SkSpecialImage*, const SkMatrix& localToDevice,
                      const SkSamplingOptions&, const SkPaint&,
                      SkCanvas::SrcRectConstraint) override;
-    void drawCoverageMask(const SkSpecialImage*, const SkMatrix& localToDevice,
+    void drawCoverageMask(const SkSpecialImage*, const SkMatrix& maskToDevice,
                           const SkSamplingOptions&, const SkPaint&) override;
 
     bool drawBlurredRRect(const SkRRect&, const SkPaint&, float deviceSigma) override;
+
+#if defined(GPU_TEST_UTILS)
+    int testingOnly_pendingRenderSteps() const;
+#endif
 
 private:
     class IntersectionTreeSet;
@@ -294,6 +299,13 @@ private:
     // the transform, clip, and DrawOrder (although Device still tracks stencil buffer usage).
     void drawClipShape(const Transform&, const Shape&, const Clip&, DrawOrder);
 
+    std::pair<DrawParams*, Insertion> drawClipShapeImmediate(const Transform&,
+                                                             const Shape&,
+                                                             const Clip&,
+                                                             DrawOrder);
+
+    void updateNextDepthForClipping(PaintersDepth depth);
+
     sktext::gpu::AtlasDrawDelegate atlasDelegate();
     // Handles primitive processing for atlas-based text
     void drawAtlasSubRun(const sktext::gpu::AtlasSubRun*,
@@ -325,8 +337,13 @@ private:
     std::pair<const Renderer*, PathAtlas*> chooseRenderer(const Transform& localToDevice,
                                                           const Geometry&,
                                                           const SkStrokeRec&,
-                                                          const Rect& drawBounds,
-                                                          bool requireMSAA) const;
+                                                          const Rect& drawBounds) const;
+
+    // Ignoring specialized Shape renderers and the selected PathRendererStrategy, choose a
+    // MSAA-requiring tessellation-based renderer for the shape and style.
+    const Renderer* chooseMSAARenderer(const Shape&,
+                                       const SkStrokeRec&,
+                                       const Rect& drawBounds) const;
 
     bool needsFlushBeforeDraw(int numNewRenderSteps, DstReadStrategy);
 
@@ -344,6 +361,7 @@ private:
 
     ClipStack fClip;
 
+    // TODO (thomsmit): remove these when layering is added
     // Tracks accumulated intersections for ordering dependent use of the color and depth attachment
     // (i.e. depth-based clipping, and transparent blending)
     std::unique_ptr<BoundsManager> fColorDepthBoundsManager;
@@ -356,8 +374,6 @@ private:
     // The max depth value sent to the DrawContext, incremented so each draw has a unique value.
     PaintersDepth fCurrentDepth;
 
-    // The DrawContext's target supports MSAA
-    bool fMSAASupported = false;
     // Even when MSAA is supported, small paths may be sent to the atlas for higher quality and to
     // avoid triggering MSAA overhead on a render pass. However, the number of paths is capped
     // per Device flush.

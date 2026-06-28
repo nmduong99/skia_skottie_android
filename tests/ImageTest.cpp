@@ -39,11 +39,11 @@
 #include "include/gpu/ganesh/GrTypes.h"
 #include "include/gpu/ganesh/SkImageGanesh.h"
 #include "include/gpu/ganesh/SkSurfaceGanesh.h"
-#include "include/private/base/SkCPUTypes.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkCPUTypes.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
 #include "include/private/gpu/ganesh/GrImageContext.h"
 #include "include/private/gpu/ganesh/GrTypesPriv.h"
 #include "modules/skcms/skcms.h"
@@ -52,7 +52,6 @@
 #include "src/core/SkColorData.h"
 #include "src/core/SkColorPriv.h"
 #include "src/core/SkColorSpacePriv.h"
-#include "src/core/SkImagePriv.h"
 #include "src/core/SkMemset.h"
 #include "src/gpu/ResourceKey.h"
 #include "src/gpu/ganesh/GrCaps.h"
@@ -66,6 +65,7 @@
 #include "src/gpu/ganesh/image/SkImage_GaneshYUVA.h"
 #include "src/image/SkImageGeneratorPriv.h"
 #include "src/image/SkImage_Base.h"
+#include "src/image/SkImage_Raster.h"
 #include "src/shaders/SkImageShader.h"
 #include "tests/CtsEnforcement.h"
 #include "tests/Test.h"
@@ -237,16 +237,16 @@ DEF_TEST(Image_MakeFromRasterBitmap, reporter) {
         bool            fExpectSameAsMutable;
         bool            fExpectSameAsImmutable;
     } recs[] = {
-        { kIfMutable_SkCopyPixelsMode,  false,  true },
-        { kAlways_SkCopyPixelsMode,     false,  false },
-        { kNever_SkCopyPixelsMode,      true,   true },
+            {SkCopyPixelsMode::kIfMutable, false, true},
+            {SkCopyPixelsMode::kAlways, false, false},
+            {SkCopyPixelsMode::kNever, true, true},
     };
     for (auto rec : recs) {
         SkPixmap pm;
         SkBitmap bm;
         bm.allocN32Pixels(100, 100);
 
-        auto img = SkMakeImageFromRasterBitmap(bm, rec.fCPM);
+        auto img = SkImage_Raster::MakeFromBitmap(bm, rec.fCPM);
         REPORTER_ASSERT(reporter, img->peekPixels(&pm));
         const bool sameMutable = pm.addr32(0, 0) == bm.getAddr32(0, 0);
         REPORTER_ASSERT(reporter, rec.fExpectSameAsMutable == sameMutable);
@@ -255,7 +255,7 @@ DEF_TEST(Image_MakeFromRasterBitmap, reporter) {
         bm.notifyPixelsChanged();   // force a new generation ID
 
         bm.setImmutable();
-        img = SkMakeImageFromRasterBitmap(bm, rec.fCPM);
+        img = SkImage_Raster::MakeFromBitmap(bm, rec.fCPM);
         REPORTER_ASSERT(reporter, img->peekPixels(&pm));
         const bool sameImmutable = pm.addr32(0, 0) == bm.getAddr32(0, 0);
         REPORTER_ASSERT(reporter, rec.fExpectSameAsImmutable == sameImmutable);
@@ -279,7 +279,7 @@ DEF_TEST(Image_Serialize_Encoding_Failure, reporter) {
 
     bool was_called = false;
     SkSerialProcs procs;
-    procs.fImageProc = [](SkImage*, void* called) {
+    procs.fImageProc = [](SkImage*, void* called) -> sk_sp<const SkData> {
         *(bool*)called = true;
         return SkData::MakeEmpty();
     };
@@ -661,7 +661,7 @@ DEF_GANESH_TEST(AbandonedContextImage, reporter, options, CtsEnforcement::kApiLe
     using Factory = sk_gpu_test::GrContextFactory;
     for (int ct = 0; ct < skgpu::kContextTypeCount; ++ct) {
         auto type = static_cast<Factory::ContextType>(ct);
-        std::unique_ptr<Factory> factory(new Factory);
+        auto factory = std::make_unique<Factory>();
         if (!factory->get(type)) {
             continue;
         }
