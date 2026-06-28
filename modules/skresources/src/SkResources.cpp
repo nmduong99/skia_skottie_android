@@ -109,8 +109,11 @@ ImageAsset::FrameData ImageAsset::getFrameData(float t) {
 
 sk_sp<MultiFrameImageAsset> MultiFrameImageAsset::Make(sk_sp<SkData> data, ImageDecodeStrategy strat) {
     if (auto codec = SkCodec::MakeFromData(std::move(data))) {
-        return sk_sp<MultiFrameImageAsset>(new MultiFrameImageAsset(
-                std::make_unique<SkAnimCodecPlayer>(std::move(codec)), strat));
+        auto res = new MultiFrameImageAsset(std::make_unique<SkAnimCodecPlayer>(std::move(codec)),
+                                            strat);
+        auto ret = res->isMultiFrame();
+        SkDEBUGF("is asset multiframe %d\n", ret);
+        return sk_sp<MultiFrameImageAsset>(res);
     }
 
     return nullptr;
@@ -137,7 +140,7 @@ sk_sp<SkImage> MultiFrameImageAsset::generateFrame(float t) {
         SkASSERT(image->isLazyGenerated());
 
         //static constexpr size_t kMaxArea = 2048 * 2048;
-        static constexpr size_t kMaxArea = 512 * 512;
+        static constexpr size_t kMaxArea = 1280 * 1280;
         const auto image_area = SkToSizeT(image->width() * image->height());
         SkDEBUGF("www image width x height =  %d x %d \n", image->width(), image->height());
         if (image_area > kMaxArea) {

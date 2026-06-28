@@ -14,6 +14,7 @@
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColor.h"
 #include "include/core/SkColorSpace.h"
+#include "include/core/SkData.h"
 #include "include/core/SkFontMgr.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkSurface.h"
@@ -36,6 +37,7 @@
 
 #include <jni.h>
 #include <math.h>
+#include <mutex>
 #include <string>
 #include <utility>
 
@@ -48,7 +50,7 @@
 #include <GLES3/gl3.h>
 
 
-#define STENCIL_BUFFER_SIZE 8
+#define STENCIL_BUFFER_SIZE 0
 
 /*#define ATRACE_NAME(name) ScopedTrace ___tracer(name)
 
@@ -144,6 +146,83 @@ struct SkottieAnimation {
     float                     mDuration; //in milliseconds
 };
 
+namespace {
+
+void register_default_codecs_once() {
+    static std::once_flag once;
+    std::call_once(once, []() {
+        SkCodecs::Register(SkPngDecoder::Decoder());
+        SkCodecs::Register(SkGifDecoder::Decoder());
+        SkCodecs::Register(SkJpegDecoder::Decoder());
+    });
+}
+
+sk_sp<skottie::Animation> make_default_animation(SkStream* stream) {
+    register_default_codecs_once();
+
+    sk_sp<SkFontMgr> fontMgr = SkFontMgr_New_Custom_Empty();
+    return skottie::Animation::Builder()
+        // Foundation consumes neutral Lottie JSON. This default provider supports
+        // embedded data URI images/fonts without app-specific resource mapping.
+        .setResourceProvider(skresources::DataURIResourceProviderProxy::Make(
+            nullptr,
+            skresources::ImageDecodeStrategy::kPreDecode,
+            fontMgr))
+        .setTextShapingFactory(sk_make_sp<SkShapers::HarfbuzzFactory>())
+        .make(stream);
+}
+
+} // namespace
+
+extern "C" JNIEXPORT jlong
+JNICALL
+Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation(JNIEnv *env,
+                                                    jobject clazz,
+                                                    jlong runner,
+                                                    jbyteArray jsonBytes) {
+
+    if (!runner || !jsonBytes) {
+        return 0;
+    }
+    SkottieRunner *skottieRunner = reinterpret_cast<SkottieRunner*>(runner);
+
+    jsize bufferSize = env->GetArrayLength(jsonBytes);
+    if (bufferSize <= 0) {
+        return 0;
+    }
+
+    jbyte* buffer = env->GetByteArrayElements(jsonBytes, nullptr);
+    if (!buffer) {
+        return 0;
+    }
+
+    sk_sp<SkData> data = SkData::MakeWithCopy(buffer, bufferSize);
+    env->ReleaseByteArrayElements(jsonBytes, buffer, JNI_ABORT);
+    if (!data) {
+        return 0;
+    }
+
+    std::unique_ptr<SkStream> stream = SkMemoryStream::Make(data);
+    if (!stream) {
+        return 0;
+    }
+
+    SkottieAnimation* skottieAnimation = new SkottieAnimation();
+    skottieAnimation->mRunner = skottieRunner;
+    skottieAnimation->mStream = std::move(stream);
+    skottieAnimation->mAnimation = make_default_animation(skottieAnimation->mStream.get());
+
+    if (!skottieAnimation->mAnimation) {
+        delete skottieAnimation;
+        return 0;
+    }
+
+    skottieAnimation->mTimeBase = 0.0f;
+    skottieAnimation->mDuration = 1000.0f * skottieAnimation->mAnimation->duration();
+
+    return (jlong) skottieAnimation;
+}
+
 extern "C" JNIEXPORT jlong
 JNICALL
 Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation2(JNIEnv *env,
@@ -194,14 +273,15 @@ Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation2(JNIEnv *env,
     skottieAnimation->mAnimation = skottie::Animation::Builder()
         .setResourceProvider(fRs2)
         .make(skottieAnimation->mStream.get());
-    skottieAnimation->mTimeBase  = 0.0f; // force a time reset
-    skottieAnimation->mDuration = 1000 * skottieAnimation->mAnimation->duration();
 
     if (!skottieAnimation->mAnimation) {
         //failed to load Bodymovin animation
         delete skottieAnimation;
         return 0;
     }
+
+    skottieAnimation->mTimeBase  = 0.0f; // force a time reset
+    skottieAnimation->mDuration = 1000.0f * skottieAnimation->mAnimation->duration();
 
     return (jlong) skottieAnimation;
 }
@@ -232,6 +312,9 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
         return false;
     }
     SkottieAnimation* skottieAnimation = reinterpret_cast<SkottieAnimation*>(nativeProxy);
+    if (!skottieAnimation->mAnimation || width <= 0 || height <= 0) {
+        return false;
+    }
 
     auto dContext = skottieAnimation->mRunner->mDContext.get();
 
@@ -243,11 +326,9 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
 
     sksg::InvalidationController ic;
 
-    if (skottieAnimation->mAnimation) {
-        skottieAnimation->mAnimation->seek(progress, &ic);
-        if (!forceDraw && ic.bounds().isEmpty()) {
-            return false;
-        }
+    skottieAnimation->mAnimation->seek(progress, &ic);
+    if (!forceDraw && ic.bounds().isEmpty()) {
+        return false;
     }
 
     SkColorType colorType;
