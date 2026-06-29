@@ -16,6 +16,8 @@
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkData.h"
 #include "include/core/SkFontMgr.h"
+#include "include/core/SkImage.h"
+#include "include/core/SkImageInfo.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkSurface.h"
 #include "include/ports/SkFontMgr_empty.h"
@@ -50,7 +52,7 @@
 #include <GLES3/gl3.h>
 
 
-#define STENCIL_BUFFER_SIZE 0
+#define FOUNDATION_DESTINATION_STENCIL_BITS 0
 
 /*#define ATRACE_NAME(name) ScopedTrace ___tracer(name)
 
@@ -142,8 +144,16 @@ struct SkottieAnimation {
     SkottieRunner *mRunner;
     std::unique_ptr<SkStream> mStream;
     sk_sp<skottie::Animation> mAnimation;
+    sk_sp<SkSurface>          mInternalSurface;
+    sk_sp<SkSurface>          mDestinationSurface;
     long                      mTimeBase;
     float                     mDuration; //in milliseconds
+    int                       mInternalWidth = 0;
+    int                       mInternalHeight = 0;
+    int                       mDestinationWidth = 0;
+    int                       mDestinationHeight = 0;
+    int                       mDestinationFboId = 0;
+    bool                      mDestinationWideColorGamut = false;
 };
 
 namespace {
@@ -170,6 +180,79 @@ sk_sp<skottie::Animation> make_default_animation(SkStream* stream) {
             fontMgr))
         .setTextShapingFactory(sk_make_sp<SkShapers::HarfbuzzFactory>())
         .make(stream);
+}
+
+sk_sp<SkSurface> get_or_create_internal_surface(SkottieAnimation* animation,
+                                                GrDirectContext* dContext,
+                                                int width,
+                                                int height) {
+    if (animation->mInternalSurface &&
+        animation->mInternalWidth == width &&
+        animation->mInternalHeight == height) {
+        return animation->mInternalSurface;
+    }
+
+    animation->mInternalSurface.reset();
+    animation->mInternalWidth = 0;
+    animation->mInternalHeight = 0;
+
+    animation->mInternalSurface = SkSurfaces::RenderTarget(
+            dContext,
+            skgpu::Budgeted::kNo,
+            SkImageInfo::MakeN32Premul(width, height));
+
+    if (animation->mInternalSurface) {
+        animation->mInternalWidth = width;
+        animation->mInternalHeight = height;
+    }
+    return animation->mInternalSurface;
+}
+
+sk_sp<SkSurface> get_or_create_destination_surface(SkottieAnimation* animation,
+                                                   GrDirectContext* dContext,
+                                                   int width,
+                                                   int height,
+                                                   int fboId,
+                                                   bool wideColorGamut) {
+    if (animation->mDestinationSurface &&
+        animation->mDestinationWidth == width &&
+        animation->mDestinationHeight == height &&
+        animation->mDestinationFboId == fboId &&
+        animation->mDestinationWideColorGamut == wideColorGamut) {
+        return animation->mDestinationSurface;
+    }
+
+    animation->mDestinationSurface.reset();
+    animation->mDestinationWidth = 0;
+    animation->mDestinationHeight = 0;
+    animation->mDestinationFboId = 0;
+    animation->mDestinationWideColorGamut = false;
+
+    SkColorType colorType;
+    GrGLFramebufferInfo fboInfo;
+    fboInfo.fFBOID = (GrGLuint) fboId;
+    if (wideColorGamut) {
+        fboInfo.fFormat = GL_RGBA16F;
+        colorType = kRGBA_F16_SkColorType;
+    } else {
+        fboInfo.fFormat = GL_RGBA8;
+        colorType = kRGBA_8888_SkColorType;
+    }
+    fboInfo.fProtected = skgpu::Protected::kNo;
+
+    auto backendRT = GrBackendRenderTargets::MakeGL(
+            width, height, 0, FOUNDATION_DESTINATION_STENCIL_BITS, fboInfo);
+    SkSurfaceProps props(0, kUnknown_SkPixelGeometry);
+    animation->mDestinationSurface = SkSurfaces::WrapBackendRenderTarget(
+            dContext, backendRT, kTopLeft_GrSurfaceOrigin, colorType, nullptr, &props);
+
+    if (animation->mDestinationSurface) {
+        animation->mDestinationWidth = width;
+        animation->mDestinationHeight = height;
+        animation->mDestinationFboId = fboId;
+        animation->mDestinationWideColorGamut = wideColorGamut;
+    }
+    return animation->mDestinationSurface;
 }
 
 } // namespace
@@ -312,7 +395,7 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
         return false;
     }
     SkottieAnimation* skottieAnimation = reinterpret_cast<SkottieAnimation*>(nativeProxy);
-    if (!skottieAnimation->mAnimation || width <= 0 || height <= 0) {
+    if (!skottieAnimation->mAnimation || width <= 0 || height <= 0 || fboId <= 0) {
         return false;
     }
 
@@ -331,41 +414,30 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
         return false;
     }
 
-    SkColorType colorType;
-    // setup surface for fbo0
-    GrGLFramebufferInfo fboInfo;
-    fboInfo.fFBOID = (GrGLuint) fboId;
-    if (wideColorGamut) {
-        fboInfo.fFormat = GL_RGBA16F;
-        colorType = kRGBA_F16_SkColorType;
-    } else {
-        fboInfo.fFormat = GL_RGBA8;
-        colorType = kN32_SkColorType;
-        //LOG_DEBUG("www kRGBA_8888_SkColorType %d\n", colorType);
-    }
-    fboInfo.fProtected = skgpu::Protected::kNo;
+    sk_sp<SkSurface> internalSurface = get_or_create_internal_surface(
+            skottieAnimation, dContext, width, height);
+    if (!internalSurface) return false;
+    sk_sp<SkSurface> destinationSurface = get_or_create_destination_surface(
+            skottieAnimation, dContext, width, height, fboId, wideColorGamut);
+    if (!destinationSurface) return false;
 
-    auto backendRT = GrBackendRenderTargets::MakeGL(width, height, 0, STENCIL_BUFFER_SIZE, fboInfo);
+    auto internalCanvas = internalSurface->getCanvas();
+    internalCanvas->clear(backgroundColor);
 
-    SkSurfaceProps props(0, kUnknown_SkPixelGeometry);
-
-    sk_sp<SkSurface> renderTarget(SkSurfaces::WrapBackendRenderTarget(
-            dContext, backendRT, kTopLeft_GrSurfaceOrigin, colorType, nullptr, &props));
-    //kBottomLeft_GrSurfaceOrigin
-
-    if (!renderTarget) return false;
-    auto canvas = renderTarget->getCanvas();
-    canvas->clear(backgroundColor);
-
-    SkAutoCanvasRestore acr(canvas, true);
+    SkAutoCanvasRestore acr(internalCanvas, true);
     SkRect bounds = SkRect::MakeWH(width, height);
-    skottieAnimation->mAnimation->render(canvas, &bounds);
+    skottieAnimation->mAnimation->render(internalCanvas, &bounds);
 
+    sk_sp<SkImage> frameImage = internalSurface->makeImageSnapshot();
+    if (!frameImage) return false;
 
+    auto destinationCanvas = destinationSurface->getCanvas();
+    destinationCanvas->clear(backgroundColor);
+    destinationCanvas->drawImage(frameImage, 0, 0);
     dContext->flushAndSubmit();
     
     // 🔥 Tránh ảnh hưởng frame sau
-    glUseProgram(0);
+    // glUseProgram(0);
     return true;
 }
 
