@@ -25,6 +25,7 @@
 #include "include/gpu/ganesh/GrBackendSurface.h"
 #include "include/gpu/ganesh/GrContextOptions.h"
 #include "include/gpu/ganesh/GrDirectContext.h"
+#include "include/gpu/ganesh/SkImageGanesh.h"
 #include "include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
 #include "include/gpu/ganesh/gl/GrGLDirectContext.h"
@@ -145,15 +146,10 @@ struct SkottieAnimation {
     std::unique_ptr<SkStream> mStream;
     sk_sp<skottie::Animation> mAnimation;
     sk_sp<SkSurface>          mInternalSurface;
-    sk_sp<SkSurface>          mDestinationSurface;
     long                      mTimeBase;
     float                     mDuration; //in milliseconds
     int                       mInternalWidth = 0;
     int                       mInternalHeight = 0;
-    int                       mDestinationWidth = 0;
-    int                       mDestinationHeight = 0;
-    int                       mDestinationFboId = 0;
-    bool                      mDestinationWideColorGamut = false;
 };
 
 namespace {
@@ -199,60 +195,16 @@ sk_sp<SkSurface> get_or_create_internal_surface(SkottieAnimation* animation,
     animation->mInternalSurface = SkSurfaces::RenderTarget(
             dContext,
             skgpu::Budgeted::kNo,
-            SkImageInfo::MakeN32Premul(width, height));
+            SkImageInfo::MakeN32Premul(width, height),
+            /*sampleCount=*/1,
+            kBottomLeft_GrSurfaceOrigin,
+            /*surfaceProps=*/nullptr);
 
     if (animation->mInternalSurface) {
         animation->mInternalWidth = width;
         animation->mInternalHeight = height;
     }
     return animation->mInternalSurface;
-}
-
-sk_sp<SkSurface> get_or_create_destination_surface(SkottieAnimation* animation,
-                                                   GrDirectContext* dContext,
-                                                   int width,
-                                                   int height,
-                                                   int fboId,
-                                                   bool wideColorGamut) {
-    if (animation->mDestinationSurface &&
-        animation->mDestinationWidth == width &&
-        animation->mDestinationHeight == height &&
-        animation->mDestinationFboId == fboId &&
-        animation->mDestinationWideColorGamut == wideColorGamut) {
-        return animation->mDestinationSurface;
-    }
-
-    animation->mDestinationSurface.reset();
-    animation->mDestinationWidth = 0;
-    animation->mDestinationHeight = 0;
-    animation->mDestinationFboId = 0;
-    animation->mDestinationWideColorGamut = false;
-
-    SkColorType colorType;
-    GrGLFramebufferInfo fboInfo;
-    fboInfo.fFBOID = (GrGLuint) fboId;
-    if (wideColorGamut) {
-        fboInfo.fFormat = GL_RGBA16F;
-        colorType = kRGBA_F16_SkColorType;
-    } else {
-        fboInfo.fFormat = GL_RGBA8;
-        colorType = kRGBA_8888_SkColorType;
-    }
-    fboInfo.fProtected = skgpu::Protected::kNo;
-
-    auto backendRT = GrBackendRenderTargets::MakeGL(
-            width, height, 0, FOUNDATION_DESTINATION_STENCIL_BITS, fboInfo);
-    SkSurfaceProps props(0, kUnknown_SkPixelGeometry);
-    animation->mDestinationSurface = SkSurfaces::WrapBackendRenderTarget(
-            dContext, backendRT, kTopLeft_GrSurfaceOrigin, colorType, nullptr, &props);
-
-    if (animation->mDestinationSurface) {
-        animation->mDestinationWidth = width;
-        animation->mDestinationHeight = height;
-        animation->mDestinationFboId = fboId;
-        animation->mDestinationWideColorGamut = wideColorGamut;
-    }
-    return animation->mDestinationSurface;
 }
 
 } // namespace
@@ -391,55 +343,74 @@ Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo(JNIEnv *env, jclass 
                                                   jint backgroundColor,
                                                   jboolean forceDraw) {
     ATRACE_NAME("SkottieDrawFrame");
-    if (!nativeProxy) {
-        return false;
-    }
-    SkottieAnimation* skottieAnimation = reinterpret_cast<SkottieAnimation*>(nativeProxy);
-    if (!skottieAnimation->mAnimation || width <= 0 || height <= 0 || fboId <= 0) {
-        return false;
-    }
+    if (!nativeProxy) return false;
+    SkottieAnimation* anim = reinterpret_cast<SkottieAnimation*>(nativeProxy);
+    if (!anim->mAnimation || width <= 0 || height <= 0 || fboId <= 0) return false;
 
-    auto dContext = skottieAnimation->mRunner->mDContext.get();
+    auto dContext = anim->mRunner->mDContext.get();
+    if (!dContext) return false;
 
-    if (!dContext) {
-        return false;
-    }
-    // 🔥 Báo Skia GL state đã bị đổi
     dContext->resetContext();
 
     sksg::InvalidationController ic;
+    anim->mAnimation->seek(progress, &ic);
+    if (!forceDraw && ic.bounds().isEmpty()) return false;
 
-    skottieAnimation->mAnimation->seek(progress, &ic);
-    if (!forceDraw && ic.bounds().isEmpty()) {
-        return false;
+    // Step 1: Render into Skia's own managed RenderTarget.
+    // Ganesh allocates this surface with the correct internal state (including stencil
+    // backing when needed for complex Lottie paths). Rendering here avoids the
+    // compatibility mismatch that caused flicker when rendering directly into the
+    // caller-provided Kotlin FBO.
+    sk_sp<SkSurface> internalSurface = get_or_create_internal_surface(anim, dContext, width, height);
+    if (!internalSurface) return false;
+
+    auto* internalCanvas = internalSurface->getCanvas();
+    internalCanvas->clear(SK_ColorTRANSPARENT);
+    {
+        SkAutoCanvasRestore acr(internalCanvas, true);
+        SkRect bounds = SkRect::MakeWH(width, height);
+        anim->mAnimation->render(internalCanvas, &bounds);
     }
 
-    sk_sp<SkSurface> internalSurface = get_or_create_internal_surface(
-            skottieAnimation, dContext, width, height);
-    if (!internalSurface) return false;
-    sk_sp<SkSurface> destinationSurface = get_or_create_destination_surface(
-            skottieAnimation, dContext, width, height, fboId, wideColorGamut);
-    if (!destinationSurface) return false;
+    // Step 2: Flush the internal surface and borrow its texture without a GPU copy.
+    // kFlushRead submits all pending draw ops on the internal surface before exposing
+    // the backing texture. BorrowTextureFrom wraps that texture as an SkImage with
+    // no allocation — the image references the same GPU memory as the internal surface.
+    GrBackendTexture borrowedTex = SkSurfaces::GetBackendTexture(
+            internalSurface.get(), SkSurfaces::BackendHandleAccess::kFlushRead);
+    if (!borrowedTex.isValid()) return false;
 
-    auto internalCanvas = internalSurface->getCanvas();
-    internalCanvas->clear(backgroundColor);
+    // Origin must match the internal surface (kBottomLeft). Mismatching here causes
+    // Skia to skip the Y-flip during the blit, producing an upside-down dest texture.
+    sk_sp<SkImage> texImage = SkImages::BorrowTextureFrom(
+            dContext, borrowedTex, kBottomLeft_GrSurfaceOrigin,
+            kRGBA_8888_SkColorType, kPremul_SkAlphaType, nullptr);
+    if (!texImage) return false;
 
-    SkAutoCanvasRestore acr(internalCanvas, true);
-    SkRect bounds = SkRect::MakeWH(width, height);
-    skottieAnimation->mAnimation->render(internalCanvas, &bounds);
+    // Step 3: Draw the borrowed image into the destination FBO through Ganesh.
+    // Keeping the blit inside Ganesh's command stream means GPU synchronization between
+    // the internal render and this read is handled implicitly by the driver — the FBO
+    // switch triggers a TBDR tile resolve before the sample executes.
+    SkColorType destColorType = wideColorGamut ? kRGBA_F16_SkColorType : kRGBA_8888_SkColorType;
+    GrGLFramebufferInfo destFboInfo;
+    destFboInfo.fFBOID    = (GrGLuint) fboId;
+    destFboInfo.fFormat   = wideColorGamut ? GL_RGBA16F : GL_RGBA8;
+    destFboInfo.fProtected = skgpu::Protected::kNo;
 
-    sk_sp<SkImage> frameImage = internalSurface->makeImageSnapshot();
-    if (!frameImage) return false;
+    auto destBackendRT = GrBackendRenderTargets::MakeGL(
+            width, height, 0, FOUNDATION_DESTINATION_STENCIL_BITS, destFboInfo);
+    SkSurfaceProps props(0, kUnknown_SkPixelGeometry);
+    sk_sp<SkSurface> destSurface = SkSurfaces::WrapBackendRenderTarget(
+            dContext, destBackendRT, kTopLeft_GrSurfaceOrigin, destColorType, nullptr, &props);
+    if (!destSurface) return false;
 
-    auto destinationCanvas = destinationSurface->getCanvas();
-    destinationCanvas->clear(backgroundColor);
-    destinationCanvas->drawImage(frameImage, 0, 0);
+    auto* destCanvas = destSurface->getCanvas();
+    destCanvas->clear(backgroundColor);
+    destCanvas->drawImage(texImage, 0, 0);
     dContext->flushAndSubmit();
-    
-    // 🔥 Tránh ảnh hưởng frame sau
-    // glUseProgram(0);
     return true;
 }
+
 
 extern "C" JNIEXPORT jlong
 JNICALL
