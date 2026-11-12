@@ -1,0 +1,64 @@
+# wmotion Skottie runtime: libskottie_android.so
+#
+# This file is the GN root target of the fork's own build. It is loaded with
+#   gn gen <out> --root-target=//skottie_player/wmotion
+# so nothing in upstream Skia (root BUILD.gn included) has to be edited, and pulling
+# google/skia cannot conflict with it. Use build.py next to this file.
+
+import("//gn/skia.gni")
+
+assert(is_android, "the wmotion Skottie runtime is an Android library")
+
+# GN's default target. Skia's toolchain does not add a "lib" prefix, hence the target name.
+group("default") {
+  deps = [ ":libskottie_android" ]
+}
+
+skia_shared_library("libskottie_android") {
+  output_dir = root_build_dir
+  check_includes = false
+
+  sources = [
+    # Contract v1: com.dw.skottie.gl.SkottieRuntimeNative
+    "../SkottiePlayer/SkottieRuntime.cpp",
+
+    # Legacy surface, unchanged: com.dw.skottie.gl.SkottieNative
+    "../SkottiePlayer/DwImageResourcesProvider.cpp",
+    "../SkottiePlayer/DwImageResourcesProvider.h",
+    "../SkottiePlayer/glSkottie.cpp",
+    "../SkottiePlayer/json11.cpp",
+    "../SkottiePlayer/json11.hpp",
+    "../SkottiePlayer/logger.h",
+  ]
+
+  configs = [ "//:skia_private" ]
+
+  deps = [
+    "//:skia",
+    "//modules/skottie",
+    "//modules/skresources",
+    "//modules/sksg",
+    "//modules/skshaper",
+    "//modules/skunicode",
+  ]
+
+  libs = [
+    "EGL",
+    "GLESv2",
+    "android",
+    "jnigraphics",
+    "log",
+  ]
+
+  inputs = [ "exports.map" ]
+  ldflags = [
+    # Export JNI entry points only; everything else stays local and can be garbage-collected.
+    "-Wl,--version-script=" + rebase_path("exports.map", root_build_dir),
+    "-Wl,--exclude-libs,ALL",
+    "-Wl,--gc-sections",
+
+    # 16 KB page-size devices.
+    "-Wl,-z,max-page-size=16384",
+    "-Wl,-z,common-page-size=16384",
+  ]
+}

@@ -1,0 +1,82 @@
+# wmotion Skottie runtime — build notes
+
+Implements `docs/contracts/skottie-native-runtime.md` (v1) from HDD-Foundation.
+
+## What is here
+
+| Path | Role |
+|---|---|
+| `../SkottiePlayer/SkottieRuntime.cpp` | New JNI class `com.dw.skottie.gl.SkottieRuntimeNative` (22 functions) |
+| `../SkottiePlayer/glSkottie.cpp` | Legacy `com.dw.skottie.gl.SkottieNative` (8 functions), unchanged, linked into the same library |
+| `BUILD.gn` | The fork's own GN root target, `//skottie_player/wmotion:libskottie_android` |
+| `exports.map` | Linker version script: only `Java_*` is exported |
+| `build.py` | Sync (optional), generate, build, strip and check every ABI |
+| `args/<abi>.gn` | The GN arguments used per ABI (written by `build.py`; NDK path omitted) |
+| `SkottieRuntimeNative.kt` | Kotlin declaration, copied verbatim from the contract |
+| `dist/<abi>/libskottie_android.so` | Stripped output (git-ignored) |
+
+Unstripped libraries for symbolization stay in `out/wmotion/<abi>/libskottie_android.so`.
+
+## Why a separate root target
+
+`gn gen <out> --root-target=//skottie_player/wmotion` loads this directory's `BUILD.gn` first
+instead of the root one, so the library is defined without editing any upstream file. Merging
+google/skia therefore cannot conflict with the build definition. It also allows
+`skia_enable_tools = false`; the old `skottie_android` target in root `BUILD.gn` only exists
+inside the tools block.
+
+The older fork edits to root `BUILD.gn` (source list of `skottie_android`) and
+`modules/skresources/src/SkResources.cpp` (debug logging, 1280x1280 decode cap with nearest
+sampling) are left as they were. This build does not need the `BUILD.gn` one.
+
+## Build
+
+    python skottie_player/wmotion/build.py            # arm64-v8a, armeabi-v7a, x86_64
+    python skottie_player/wmotion/build.py --sync     # fresh clone: fetch third_party + ninja first
+
+Requirements: Python 3, `bin/gn`, ninja, Android NDK r28+ (`--ndk` or `ANDROID_NDK_HOME`).
+
+## Recorded build (2026-11-13)
+
+- Skia: milestone 151, fork HEAD `26ae5b827f` + this change, upstream merge base `76941bbcaf`.
+- NDK 28.2.13676358 (clang 19.0.1), host Windows 10 x64, gn 2175, ninja 1.11.1, `ndk_api = 24`.
+
+| ABI | Unstripped | Stripped | gzip -9 | Exported symbols | 16 KB LOAD + RELRO end |
+|---|---:|---:|---:|---:|---|
+| arm64-v8a | 25,653,632 | 17,908,144 | 6,883,661 | 30 | ok |
+| armeabi-v7a | 21,269,896 | 15,103,316 | 6,309,622 | 30 | ok |
+| x86_64 | 24,761,712 | 18,076,856 | 6,974,100 | 30 | ok |
+
+Previous arm64 library: 19.0 MB stripped, 7.3 MB gzip, about 2,237 exported symbols.
+
+Size: `.rodata` is 10.2 MB of the arm64 library and 10.9 MB of that input is ICU's data file
+(`third_party/externals/icu/common/icudtl.dat`), which skunicode needs for line breaking and
+bidi. Code (`.text`) is 6.1 MB. A meaningfully smaller library requires replacing or trimming
+ICU; that was not done here.
+
+## Deviations and notes against the contract
+
+1. **Not run on a device.** The libraries compile, link and pass the packaging checks
+   (alignment, exports, sizes). None of the behavioral acceptance checks 1–15 has been executed,
+   and the device test project (deliverable 5) is not written.
+2. **Build definition location.** The contract allowed editing the `skottie_android` source list
+   in root `BUILD.gn`; the owner asked for a target that never conflicts with upstream, so the
+   target lives here instead and root `BUILD.gn` is not touched by this work.
+3. **Fill color handle.** Skottie's observer does not distinguish fill from stroke, so
+   `nSetLayerFillColor` drives the first color property Skottie reports inside the layer
+   (effects excluded). For a shape with both a stroke and a fill, which one comes first must be
+   confirmed on a device.
+4. **`nSetLayerText` with a font size** scales line height and ascent by the same ratio, so the
+   paragraph keeps its proportions.
+5. **`nMeasureText`** passes ascent 0 (the contract's signature has no ascent). With
+   `kVisualCenter` alignment this should not move the bounds; unverified.
+6. **Direct draw path** is taken for `stencilBits` 8 or 16 (the values Ganesh accepts for a
+   wrapped target); anything else uses the internal surface and blit.
+7. **Missing image assets** bind to an empty live slot instead of failing the layer, so a later
+   `nSetImageBitmap`/`nSetImageTexture` for that id appears without a rebuild. The miss is
+   reported through `nTakeLog(animation)`.
+8. **Duplicate layer names** are detected through a second layer-level transform.
+9. **`nTakeLog(0)`** needs one process-wide log buffer (capped at 64 KB) in addition to the
+   state the contract lists as allowed globals. The font manager is a process-wide immutable
+   singleton.
+10. WebP decoding is now registered alongside PNG/JPEG/GIF.
