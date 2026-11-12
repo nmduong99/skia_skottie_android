@@ -109,11 +109,8 @@ ImageAsset::FrameData ImageAsset::getFrameData(float t) {
 
 sk_sp<MultiFrameImageAsset> MultiFrameImageAsset::Make(sk_sp<SkData> data, ImageDecodeStrategy strat) {
     if (auto codec = SkCodec::MakeFromData(std::move(data))) {
-        auto res = new MultiFrameImageAsset(std::make_unique<SkAnimCodecPlayer>(std::move(codec)),
-                                            strat);
-        auto ret = res->isMultiFrame();
-        SkDEBUGF("is asset multiframe %d\n", ret);
-        return sk_sp<MultiFrameImageAsset>(res);
+        return sk_sp<MultiFrameImageAsset>(new MultiFrameImageAsset(
+                std::make_unique<SkAnimCodecPlayer>(std::move(codec)), strat));
     }
 
     return nullptr;
@@ -139,22 +136,19 @@ sk_sp<SkImage> MultiFrameImageAsset::generateFrame(float t) {
     auto decode = [](sk_sp<SkImage> image) {
         SkASSERT(image->isLazyGenerated());
 
-        //static constexpr size_t kMaxArea = 2048 * 2048;
-        static constexpr size_t kMaxArea = 1280 * 1280;
+        static constexpr size_t kMaxArea = 2048 * 2048;
         const auto image_area = SkToSizeT(image->width() * image->height());
-        SkDEBUGF("www image width x height =  %d x %d \n", image->width(), image->height());
+
         if (image_area > kMaxArea) {
             // When the image is too large, decode and scale down to a reasonable size.
             const auto scale = std::sqrt(static_cast<float>(kMaxArea) / image_area);
             const auto info  = SkImageInfo::MakeN32Premul(scale * image->width(),
                                                           scale * image->height());
-            SkDEBUGF("www image is too large, scale factor %.2f\n", scale);
-
             SkBitmap bm;
             if (bm.tryAllocPixels(info, info.minRowBytes()) &&
                     image->scalePixels(bm.pixmap(),
-                                       SkSamplingOptions(SkFilterMode::kNearest,
-                                                         SkMipmapMode::kNone),
+                                       SkSamplingOptions(SkFilterMode::kLinear,
+                                                         SkMipmapMode::kNearest),
                                        SkImage::kDisallow_CachingHint)) {
                 image = bm.asImage();
             }
@@ -162,7 +156,6 @@ sk_sp<SkImage> MultiFrameImageAsset::generateFrame(float t) {
             // When the image size is OK, just force-decode.
             image = image->makeRasterImage(nullptr);
         }
-        SkDEBUGF("www image width x height =  %d x %d \n", image->width(), image->height());
 
         return image;
     };

@@ -25,9 +25,12 @@ google/skia therefore cannot conflict with the build definition. It also allows
 `skia_enable_tools = false`; the old `skottie_android` target in root `BUILD.gn` only exists
 inside the tools block.
 
-The older fork edits to root `BUILD.gn` (source list of `skottie_android`) and
-`modules/skresources/src/SkResources.cpp` (debug logging, 1280x1280 decode cap with nearest
-sampling) are left as they were. This build does not need the `BUILD.gn` one.
+The fork carries no change to upstream files: `git diff <merge-base> -- . ':!skottie_player'`
+is empty. Everything the fork owns is under `skottie_player/`. Earlier edits to root `BUILD.gn`,
+`.gitignore` and `modules/skresources/src/SkResources.cpp` were reverted on 2026-11-13; as a
+result data-URI images on the legacy path use upstream's decode cap again (2048x2048, linear)
+instead of the fork's 1280x1280 with nearest sampling. Bound image size on the app side and pass
+a Bitmap through `nSetImageBitmap` instead.
 
 ## Build
 
@@ -38,14 +41,14 @@ Requirements: Python 3, `bin/gn`, ninja, Android NDK r28+ (`--ndk` or `ANDROID_N
 
 ## Recorded build (2026-11-13)
 
-- Skia: milestone 151, fork HEAD `26ae5b827f` + this change, upstream merge base `76941bbcaf`.
+- Skia: milestone 151, fork `main` at the commit containing this file, upstream merge base `76941bbcaf`.
 - NDK 28.2.13676358 (clang 19.0.1), host Windows 10 x64, gn 2175, ninja 1.11.1, `ndk_api = 24`.
 
 | ABI | Unstripped | Stripped | gzip -9 | Exported symbols | 16 KB LOAD + RELRO end |
 |---|---:|---:|---:|---:|---|
-| arm64-v8a | 25,653,632 | 17,908,144 | 6,883,661 | 30 | ok |
-| armeabi-v7a | 21,269,896 | 15,103,316 | 6,309,622 | 30 | ok |
-| x86_64 | 24,761,712 | 18,076,856 | 6,974,100 | 30 | ok |
+| arm64-v8a | 25,653,536 | 17,908,128 | 6,883,668 | 30 | ok |
+| armeabi-v7a | 21,269,896 | 15,103,316 | 6,309,625 | 30 | ok |
+| x86_64 | 24,761,712 | 18,076,856 | 6,974,128 | 30 | ok |
 
 Previous arm64 library: 19.0 MB stripped, 7.3 MB gzip, about 2,237 exported symbols.
 
