@@ -44,9 +44,33 @@ it and keeps what `nTakeLog` has always returned: one line per message, Skottie 
 `error: ...`/`warning: ...` without the JSON fragment, formatted lines cut at 511 bytes, nothing
 added once 64 KB are held. Do not change that presentation to suit the host.
 
-Known defect, present before the extraction and deliberately preserved: `nMeasureText` reports
-`lineCount` 1 for any text, because it shapes without `kFragmentGlyphs` and Skottie then returns
-one fragment for the whole text. Fixing it changes an Android result and needs an owner decision.
+## Text lines: audited behavior (2026-11-17)
+
+Read from `modules/skottie/src/text/TextShaper.cpp` at m151, compared with upstream `main` on
+2026-11-17 (same code in every part named here), and measured with the host tool.
+
+- **`nMeasureText` line count is always 1.** It shapes with flags 0. In that mode
+  (`commitConsolidatedRun`) Skottie puts every glyph into one fragment with line index 0; line
+  indices exist only with `Shaper::Flags::kFragmentGlyphs`. This is upstream's design since the
+  max-lines change of 2022 ("kFragmentGlyphs is always enabled for cases where line index
+  tracking is relevant"), not a Skottie bug: the defect is deriving a count from the fragments
+  without that flag. Preserved as found. Proposed fix: pass `kFragmentGlyphs` in
+  `wmotion_core/TextMeasure.cpp`. Measured over 160 cases (10 texts, 4 boxes, both resize modes,
+  two alignments): bounds, scale and missing glyphs are identical with and without the flag,
+  and the count becomes the real one (1 to 17). It changes one Android result, so it waits for
+  the owner. The foundation has no caller of `nMeasureText` yet.
+- **Only `\r` breaks a line.** `\n` is shaped as an ordinary character: it draws the font's
+  missing-glyph box on the same line and Skottie logs "Missing 1 glyphs for ...". The
+  foundation's compiler converts `\n` to `\r`; `nSetLayerText` and `nMeasureText` pass text
+  through unchanged. A caller that hands them text from an Android text field must convert first.
+- **Shrink-to-fit searches for height, not for a line count.** `kDownscaleToFit` first shapes at
+  full size; if the wrapped text does not fit the box it searches (up to 16 steps) for the
+  largest scale whose wrapped text fits. Wrapping is redone at every step, so shrunk text can
+  use more lines than expected, and one unbreakable word wider than the box shrinks everything
+  until that word fits. A trailing `\r` counts as an empty last line and moves the vertical
+  centering. Without a resize policy, text simply overflows the box.
+- None of this differs between Android and the host: both run the same shaper with HarfBuzz and
+  ICU. It is how Skottie lays out box text, not a cost of the Android build.
 
 ## Evidence and gaps
 

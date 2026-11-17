@@ -50,3 +50,14 @@ Append-only meaningful-work history. Not a default preread and not current-state
   `nMeasureText` line count is always 1 (preserved, owner decision pending); measure and render
   bounds agree within a pixel; the four compiler documents load with no Skottie log entries.
 - Not done: device comparison, hand-over to the foundation, merge and push.
+
+## 2026-11-17: text line audit and hand-over folder
+
+- Owner: AC-19 waits for the Debian server; host frames look close to the Android build; commit
+  identity `Duong Nguyen <nmd99.uet@gmail.com>` confirmed; hand-over through a folder in this
+  repository.
+- Audited text line behavior against m151 and upstream `main`: line count needs
+  `kFragmentGlyphs` (one-flag fix measured on 160 cases, no other value changes, not applied);
+  only `\r` breaks a line, `\n` draws a missing-glyph box; shrink-to-fit re-wraps.
+- Added `skottie_player/wskottie_render_tool/handoff/` with `HANDOFF.md`; executable copied
+  there, git-ignored.

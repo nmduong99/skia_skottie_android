@@ -34,11 +34,12 @@ picture pixels can be told apart. AC-16 passed through Skottie's log for both fi
 
 | Item | Impact | Next evidence |
 |---|---|---|
-| AC-19 clean environment | Portability to the Debian server is unproven | Run `wmotion-render version` and the runner there, or with `--clean-image` |
+| AC-19 clean environment, deferred by the owner | Portability to the Debian server is unproven | Run `wmotion-render version` and the runner there once it is set up |
 | Device comparison (T12) | Host pixels are not device proof | Owner renders the sample on SM-S908E/SM-A115F at the same time and size |
 | Android device checks 1–15 after the core extraction | Extraction verified by build, exports and source review only | Foundation device run with the rebuilt libraries |
-| `lineCount` always 1 in `measure`/`nMeasureText` | Callers cannot count lines | Owner decision on changing the Android result |
+| `lineCount` always 1 in `measure`/`nMeasureText` | Callers cannot count lines | Owner decision on a one-flag fix measured to change nothing else |
 | Font fixture version vs the phone's font | Small text differences possible | Compare with the device's own font file if it matters |
-| Not handed over | Foundation has no executable yet | Owner chooses the output root; send the hand-back list of the contract |
+| Hand-over point exists, unused so far | `handoff/HANDOFF.md` plus the executable in `handoff/linux-x64/cpu/` (not committed) | Foundation agent runs a job through `WMOTION_RENDER` |
+| `\n` in text draws a missing-glyph box; only `\r` breaks a line | Text passed to `nSetLayerText`/`nMeasureText` or written by hand can show a box | Caller converts; see the [text line audit](../../modules/native-runtime.md#text-lines-audited-behavior-2026-11-17) |
 
 Newer upstream and GPU are later phases, not missing v1 requirements.
