@@ -39,6 +39,7 @@
 #include <GLES2/gl2.h>
 #include <GLES3/gl3.h>
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <utility>
@@ -79,6 +80,34 @@ sk_sp<SkSurface> wrap_target(GrDirectContext* context, int fbo, int width, int h
                                                kRGBA_8888_SkColorType, nullptr, &props);
 }
 
+// Ganesh draws strokes and some paths instanced and leaves a divisor of 1 on the vertex
+// attributes it used, on the default vertex array when it had no reason to bind its own. A
+// caller that draws next with plain ES 2 style attribute pointers never sets a divisor, so all
+// its vertices would read the first element. On leaving nDraw this binds vertex array 0 and
+// sets the divisor of every attribute index to 0, where the context has those features, then
+// tells Ganesh its cached vertex state is stale. Other GL state is the caller's to set.
+class VertexStateRestore {
+public:
+    explicit VertexStateRestore(Engine* engine) : fEngine(engine) {}
+
+    ~VertexStateRestore() {
+        const GrGLInterface* gl = fEngine ? fEngine->fInterface.get() : nullptr;
+        if (!gl || !fEngine->fContext) return;
+        if (gl->fFunctions.fBindVertexArray) {
+            gl->fFunctions.fBindVertexArray(0);
+        }
+        if (gl->fFunctions.fVertexAttribDivisor) {
+            for (int index = 0; index < fEngine->fMaxVertexAttribs; ++index) {
+                gl->fFunctions.fVertexAttribDivisor(static_cast<GrGLuint>(index), 0);
+            }
+        }
+        fEngine->fContext->resetContext(kVertex_GrGLBackendState);
+    }
+
+private:
+    Engine* const fEngine;
+};
+
 }  // namespace
 
 extern "C" {
@@ -95,13 +124,19 @@ JNIEXPORT jlong JNICALL RT(nCreateEngine)(JNIEnv*, jobject) {
     }
     GrContextOptions options;
     options.fDisableDistanceFieldPaths = true;
-    sk_sp<GrDirectContext> context = GrDirectContexts::MakeGL(std::move(interface), options);
+    sk_sp<GrDirectContext> context = GrDirectContexts::MakeGL(interface, options);
     if (!context) {
         global_log()->add("nCreateEngine: GrDirectContext creation failed");
         return 0;
     }
     auto* engine = new Engine();
     engine->fContext = std::move(context);
+    if (interface->fFunctions.fVertexAttribDivisor && interface->fFunctions.fGetIntegerv) {
+        GrGLint count = 0;
+        interface->fFunctions.fGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &count);
+        engine->fMaxVertexAttribs = std::min(std::max(static_cast<int>(count), 0), 64);
+    }
+    engine->fInterface = std::move(interface);
     return reinterpret_cast<jlong>(engine);
 }
 
@@ -112,6 +147,7 @@ JNIEXPORT void JNICALL RT(nDeleteEngine)(JNIEnv*, jobject, jlong handle) {
         engine->fContext->releaseResourcesAndAbandonContext();
         engine->fContext.reset();
     }
+    engine->fInterface.reset();
     engine->unref();
 }
 
@@ -122,6 +158,7 @@ JNIEXPORT void JNICALL RT(nAbandonEngine)(JNIEnv*, jobject, jlong handle) {
         engine->fContext->abandonContext();
         engine->fContext.reset();
     }
+    engine->fInterface.reset();
     engine->unref();
 }
 
@@ -310,6 +347,8 @@ JNIEXPORT jboolean JNICALL RT(nDraw)(JNIEnv*, jobject, jlong handle, jint target
 
     // The caller's GL state is unknown.
     context->resetContext();
+    // Whatever happens below, hand vertex attribute state back clean.
+    const VertexStateRestore restoreVertexState(animation->fEngine.get());
 
     animation->fAnimation->seekFrameTime(timeSeconds);
 

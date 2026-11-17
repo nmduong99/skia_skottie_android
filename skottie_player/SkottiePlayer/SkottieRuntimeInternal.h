@@ -9,6 +9,7 @@
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkSurface.h"
 #include "include/gpu/ganesh/GrDirectContext.h"
+#include "include/gpu/ganesh/gl/GrGLInterface.h"
 #include "include/core/SkTypes.h"
 #include "modules/skottie/include/Skottie.h"
 #include "skottie_player/wmotion_core/LayerObserver.h"
@@ -53,7 +54,9 @@ jstring to_jstring(JNIEnv* env, const std::string& utf8);
 // Ref-counted so that animations keep the (possibly already released) engine record alive:
 // deleting an engine before its animations is a caller error that must not crash.
 struct Engine final : public SkRefCnt {
-    sk_sp<GrDirectContext> fContext;  // null once deleted or abandoned
+    sk_sp<GrDirectContext>     fContext;    // null once deleted or abandoned
+    sk_sp<const GrGLInterface> fInterface;  // the GL entry points fContext uses; null with it
+    int                        fMaxVertexAttribs = 0;
 };
 
 struct Animation {

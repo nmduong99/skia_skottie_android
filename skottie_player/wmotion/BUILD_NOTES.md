@@ -93,3 +93,11 @@ ICU; that was not done here.
 13. **Sources** (2026-11-17): the runtime is split into `SkottieRuntime.cpp`,
     `SkottieRuntimeEdits.cpp`, `SkottieRuntimeJni.cpp` and the JNI-free `../wmotion_core/`, which
     the Linux host tool `../wskottie_render_tool/` compiles as well. Exported names are unchanged.
+14. **GL vertex state after `nDraw`** (2026-11-17): on every return after its first GL call,
+    `nDraw` leaves vertex array object 0 bound and a divisor of 0 on every vertex attribute index
+    (`glVertexAttribDivisor`), on contexts that have vertex array objects and instancing. Ganesh
+    draws strokes and some paths instanced and used to leave a divisor of 1 behind, which blanks
+    a caller's next ES 2 style draw. Enabled attribute arrays, bound buffers, program, blend,
+    scissor and all other state remain whatever Skia left; the caller sets those. Ganesh's
+    cached vertex state is invalidated at the same point. The legacy `SkottieNative` surface
+    (`glSkottie.cpp`) is unchanged and gives no such guarantee.
