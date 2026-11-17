@@ -67,6 +67,8 @@ JNIEXPORT jboolean JNICALL RT(nSetLayerText)(JNIEnv* env, jobject, jlong handle,
     auto value = layer->fText->get();
     std::string utf8;
     if (text && to_utf8(env, text, &utf8)) {
+        // Text from an Android text field carries "\n"; Skottie only breaks lines on "\r".
+        utf8 = wmotion::NormalizeLineBreaks(utf8);
         value.fText.set(utf8.data(), utf8.size());
     }
     if (!std::isnan(fontSize) && fontSize > 0) {

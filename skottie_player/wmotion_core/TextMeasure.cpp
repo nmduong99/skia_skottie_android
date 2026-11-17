@@ -11,6 +11,22 @@
 
 namespace wmotion {
 
+std::string NormalizeLineBreaks(const std::string& text) {
+    std::string out;
+    out.reserve(text.size());
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (text[i] == '\r') {
+            out.push_back('\r');
+            if (i + 1 < text.size() && text[i + 1] == '\n') ++i;
+        } else if (text[i] == '\n') {
+            out.push_back('\r');
+        } else {
+            out.push_back(text[i]);
+        }
+    }
+    return out;
+}
+
 TextMeasureResult MeasureText(const sk_sp<SkTypeface>& typeface,
                               const TextMeasureRequest& request) {
     static constexpr SkTextUtils::Align kAligns[] = {
@@ -40,13 +56,15 @@ TextMeasureResult MeasureText(const sk_sp<SkTypeface>& typeface,
             skottie::Shaper::Direction::kLTR,
             skottie::Shaper::Capitalization::kNone,
             /*fMaxLines=*/0,
-            /*fFlags=*/0,
+            // Line indices exist only when glyphs are fragmented; the bounds are the same.
+            /*fFlags=*/skottie::Shaper::Flags::kFragmentGlyphs,
             /*fLocale=*/nullptr,
             /*fFontFamily=*/nullptr,
     };
-    const auto result = skottie::Shaper::Shape(
-            SkString(request.fText.data(), request.fText.size()), desc, box, FontManager(),
-            sk_make_sp<SkShapers::HarfbuzzFactory>());
+    const std::string text = NormalizeLineBreaks(request.fText);
+    const auto result = skottie::Shaper::Shape(SkString(text.data(), text.size()), desc, box,
+                                               FontManager(),
+                                               sk_make_sp<SkShapers::HarfbuzzFactory>());
     const SkRect bounds = result.computeVisualBounds();
     uint32_t lines = 0;
     for (const auto& fragment : result.fFragments) {

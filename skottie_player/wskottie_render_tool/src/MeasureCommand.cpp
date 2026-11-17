@@ -13,27 +13,6 @@
 
 namespace wmr {
 
-namespace {
-
-// "\n", "\r\n" and "\r" all mean the paragraph break Lottie writes as "\r".
-std::string lottie_line_breaks(const std::string& text) {
-    std::string out;
-    out.reserve(text.size());
-    for (size_t i = 0; i < text.size(); ++i) {
-        if (text[i] == '\r') {
-            out.push_back('\r');
-            if (i + 1 < text.size() && text[i + 1] == '\n') ++i;
-        } else if (text[i] == '\n') {
-            out.push_back('\r');
-        } else {
-            out.push_back(text[i]);
-        }
-    }
-    return out;
-}
-
-}  // namespace
-
 int RunVersion() {
     const std::string text = VersionJson();
     fwrite(text.data(), 1, text.size(), stdout);
@@ -63,7 +42,7 @@ int RunMeasure(const std::string& jobPath, const std::string& outputDirectory) {
         json.memberBoolean("ok", typeface != nullptr);
         if (typeface) {
             wmotion::TextMeasureRequest request;
-            request.fText = lottie_line_breaks(item.fText);
+            request.fText = item.fText;   // the shared code normalizes line breaks
             request.fFontSize = item.fFontSize;
             request.fLineHeight = item.fLineHeight;
             request.fBoxWidth = item.fBoxWidth;

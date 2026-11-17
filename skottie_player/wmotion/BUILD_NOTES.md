@@ -83,3 +83,13 @@ ICU; that was not done here.
    state the contract lists as allowed globals. The font manager is a process-wide immutable
    singleton.
 10. WebP decoding is now registered alongside PNG/JPEG/GIF.
+11. **`nMeasureText` line count** (2026-11-17) is the real number of lines. Until then it was
+    always 1, because the text was shaped without `Shaper::Flags::kFragmentGlyphs` and Skottie
+    keeps line indices only in that mode. Bounds, scale and missing glyphs did not change
+    (measured on 160 cases with the host tool).
+12. **Line breaks in `nSetLayerText` and `nMeasureText`** (2026-11-17): `\n` and `\r\n` in the
+    text are turned into `\r`, the only character Skottie breaks a line on. Before, a `\n` was
+    drawn as a missing-glyph box on the same line. Text inside a document is not touched.
+13. **Sources** (2026-11-17): the runtime is split into `SkottieRuntime.cpp`,
+    `SkottieRuntimeEdits.cpp`, `SkottieRuntimeJni.cpp` and the JNI-free `../wmotion_core/`, which
+    the Linux host tool `../wskottie_render_tool/` compiles as well. Exported names are unchanged.

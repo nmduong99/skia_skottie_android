@@ -66,8 +66,29 @@ def rule_strict_job(ctx):
     return "%d invalid jobs end with exit 2 and a report" % len(cases)
 
 
+def rule_text_lines(ctx):
+    cases = [("one line", "Áo thun", 1), ("newline", "Dòng một\nDòng hai\nDòng ba", 3),
+             ("carriage return", "Dòng một\rDòng hai", 2), ("both", "Dòng một\r\nDòng hai", 2),
+             ("wrapped", "Giày thể thao nữ đế êm, thoáng khí", 2)]
+    job = {"contract": 1, "fonts": [h.font_entry("probe-font")], "items": [
+        {"id": label, "fontName": "probe-font", "text": text, "fontSize": 84, "lineHeight": 100.8,
+         "boxWidth": 960, "boxHeight": 600, "align": 2, "resize": 0}
+        for label, text, _ in cases]}
+    out = ctx.ws.out("rule-lines")
+    code, _, err = ctx.tool.run("measure", "--job", ctx.ws.job(job), "--out", out)
+    expect(code == 0, "measure exited %d: %s" % (code, err.strip()))
+    items = {i["id"]: i for i in h.read_json(os.path.join(out, "measure.json"))["items"]}
+    for label, _, lines in cases:
+        item = items[label]
+        expect(item["lineCount"] == lines, "%s: lineCount %r, expected %d" % (
+            label, item["lineCount"], lines))
+        expect(item["missingGlyphs"] == 0, "%s: %d missing glyphs" % (label, item["missingGlyphs"]))
+    return "line counts 1, 3, 2, 2, 2 for plain, newline, carriage return, both and wrapped text"
+
+
 RULES = [
     ("Output directory", rule_output_directory),
     ("Limits", rule_limits),
     ("Strict job", rule_strict_job),
+    ("Text lines", rule_text_lines),
 ]

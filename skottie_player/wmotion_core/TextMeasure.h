@@ -12,8 +12,13 @@
 
 namespace wmotion {
 
+// Lottie writes a paragraph break as "\r", and that is the only character Skottie breaks a line
+// on: a "\n" would be drawn as a missing glyph. Returns |text| with "\r\n" and "\n" turned
+// into "\r". Apply it to any text that comes from a caller rather than from a document.
+std::string NormalizeLineBreaks(const std::string& text);
+
 struct TextMeasureRequest {
-    std::string fText;         // UTF-8
+    std::string fText;         // UTF-8; line breaks are normalized by MeasureText
     float       fFontSize = 0;
     float       fLineHeight = 0;
     float       fBoxWidth = 0;
