@@ -1,0 +1,72 @@
+# Architectural decisions
+
+ADRs explain durable direction. Current state and evidence remain in state docs. Supersede decisions
+explicitly instead of rewriting their rationale. Owner means the repository owner/user.
+
+## ADR-001: Project-owned agent harness
+
+- Date/status: 2026-11-17, accepted through the user's docs-harness request and supplied templates.
+- Decision: additive `AGENTS.md` and versionable project docs; three mandatory prereads; focused
+  module/feature routes; current state replaces old facts; session history is append-only.
+- Preserve template core semantics: ADR-backed constraints, complete build-unit coverage,
+  practical 500-line authored-source rule, explicit evidence and complete public boundaries.
+- Provenance is hash-pinned because the supplied templates are unversioned. Do not modify them
+  during materialization. External inputs use byte-preserved snapshots, not assumed committed refs.
+- Consequence: agent docs are shared project policy once committed, not private ignored notes.
+  No source split/refactor is authorized by the documentation bootstrap.
+- Revisit: routing misses required information, duplicate authority, or an explicit template upgrade.
+
+## ADR-002: Nested overlay and independent GN roots
+
+- Date/status: 2026-11-17, **accepted explicitly by owner**.
+- Context: repository follows upstream Skia. Baseline `a46b40d2b3` already restores upstream files
+  and gives Android an independent GN root.
+- Decision: keep `skottie_player/`; place host at `skottie_player/wskottie_render_tool/` with its
+  own GN root. Preserve Android paths. Do not edit upstream root `BUILD.gn` for the host.
+- Alternatives: top-level host folder has similar isolation but violates the current placement
+  clause; full overlay rename has churn without useful sync benefit; separate repo is premature.
+- Consequence: `wmotion-render` is still the public executable name. Internal GN label may be
+  `wmotion_render`; shared JNI-free semantics are extracted only as required, under the overlay.
+- Verify: upstream path diff plus product builds. Revisit if upstream adopts a colliding path or
+  products acquire independent repository/release ownership.
+
+## ADR-003: CPU reference before upstream upgrade and GPU
+
+- Date/status: 2026-11-17, **accepted explicitly by owner after discussing Debian/K620 and newer Skia**.
+- Decision sequence: host CPU on m151 → upgrade the Android/host pair on an isolated branch/worktree
+  to a selected new SHA → evaluate GPU. Keep `a46b40d2b3` as the m151 Android reference.
+- Context: source base is June 2026; upstream web inspection shows m160 in November. A moving
+  `main` is not a reproducible pin. Host outputs must remain meaningful against Android output.
+- CPU provides a headless acceptance path and preserves v1's no-GL packaging contract. GPU may
+  help but needs end-to-end measurement including readback and PNG/report cost on the actual host.
+- Consequence: do not fetch/merge newer Skia during host-v1 implementation. Pinned third-party
+  bootstrap is allowed within an authorized build task. Later upgrade changes the contract baseline
+  and requires new capability/visual/ABI evidence and coordinated foundation artifacts.
+- Optional GPU target must not add GL dependencies to the CPU executable; future CLI/report changes
+  require an explicit contract revision. No guarantee of CPU/GPU/device pixel identity is made.
+- Verify: [host gates](features/host-render-tool/ACCEPTANCE.md) and [sync runbook](delivery/UPSTREAM_SYNC.md).
+  Revisit when those gates pass or an owner-approved prerequisite makes m151 work infeasible.
+
+## ADR-004: Output-folder delivery
+
+- Date/status: 2026-11-17, owner accepted Linux and folder-based delivery; layout details are
+  documented producer recommendations, not a new external API.
+- Decision: keep Android `.so`, unstripped symbols and Linux host executable in distinct
+  platform/ABI locations; record exact source/configuration and hashes. Preserve current Android
+  staging paths and assemble bundles from them. Never share a mutable `out/` between worktrees.
+- Recommended consumer discovery: `WMOTION_RENDER`; no executable checked into foundation.
+- CI/publishing automation is deferred. The final output root is caller-selected. Determine Debian
+  version/glibc floor before delivery and test it; this session's Mint host is not Debian evidence.
+- Verify: manifest/hash/linkage/clean-environment checks. Revisit with actual CI/release requirements.
+
+## ADR-005: Preserve native boundaries and lifecycle
+
+- Date/status: 2026-11-17, accepted input-contract obligations and supplied Android/core harness rules.
+- Decision: preserve JNI surface/behavior and caller-owned GL context semantics. Shared extraction
+  moves JNI-free resource/text/observer responsibilities, keeping platform adapters separate.
+- Resources outlive animations; texture/context invalidation is explicit. New/changed UI work
+  does not wait for IO/GL completion, and asynchronous results retain their initiating identity.
+- Consequence: 30 exported JNI names at the selected baseline are a comparison set, not alone a
+  behavioral proof. Legacy blocking/mixed JNI surfaces remain documented risks until separately fixed.
+- Verify: source contract, ABI set comparison, targeted lifecycle/visual evidence. Revisit only with
+  a versioned boundary change; never silently change Android to simplify host code.

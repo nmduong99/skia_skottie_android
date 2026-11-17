@@ -1,0 +1,55 @@
+{
+  "contract": 1,
+  "fonts": [
+    {
+      "name": "probe-font",
+      "file": "fonts/NotoSerif-Regular.ttf"
+    }
+  ],
+  "items": [
+    {
+      "id": "title-short",
+      "fontName": "probe-font",
+      "text": "Áo thun cổ tròn",
+      "fontSize": 84,
+      "lineHeight": 100.8,
+      "boxWidth": 960,
+      "boxHeight": 220,
+      "align": 2,
+      "resize": 2
+    },
+    {
+      "id": "title-long",
+      "fontName": "probe-font",
+      "text": "Nước hoa hồng dưỡng ẩm chiết xuất trà xanh\ncho da nhạy cảm",
+      "fontSize": 84,
+      "lineHeight": 100.8,
+      "boxWidth": 960,
+      "boxHeight": 220,
+      "align": 2,
+      "resize": 2
+    },
+    {
+      "id": "price",
+      "fontName": "probe-font",
+      "text": "Chỉ 1.290.000₫",
+      "fontSize": 64,
+      "lineHeight": 76.8,
+      "boxWidth": 520,
+      "boxHeight": 100,
+      "align": 2,
+      "resize": 2
+    },
+    {
+      "id": "no-such-font",
+      "fontName": "missing",
+      "text": "x",
+      "fontSize": 40,
+      "lineHeight": 48,
+      "boxWidth": 200,
+      "boxHeight": 60,
+      "align": 0,
+      "resize": 0
+    }
+  ]
+}

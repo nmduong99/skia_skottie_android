@@ -1,0 +1,144 @@
+{
+  "template_source": "mobile-agent-doc-templates (user-supplied docs/agents/templates)",
+  "template_version": "unversioned local snapshot; selected-template SHA-256 62c416005197e3dc810f1c8dad78bf7a3fda8a92af55a16391a531c6c73f705e",
+  "profiles": [
+    "android"
+  ],
+  "extension": "Native GN/C++ producer and proposed Linux host tool; no iOS profile",
+  "materialized_on": "2026-11-17",
+  "project_docs_owner": "repository owner; agent-maintained versionable source files",
+  "selected_templates": [
+    {
+      "path": "BOOTSTRAP_PROMPT.md",
+      "sha256": "dda899745c027cacafbcc2dc365f3231e2df5ffbbb44221ed32cbef6537c30cf"
+    },
+    {
+      "path": "README.md",
+      "sha256": "2fddac5292fe14d2285c8fca26d8c0b3c852d48375636b2f44ab75b3d70530c5"
+    },
+    {
+      "path": "REPOSITORY_SETUP.md",
+      "sha256": "461fc56de380878afc1811aa58c32c348c0dc54fe67d902ced101f49a5a215e6"
+    },
+    {
+      "path": "TEMPLATE_CATALOG.md",
+      "sha256": "9fca774318cecf2d53cd818e2a09e0ad5eb3a87243959fe036e6c8ea3ef3b4b4"
+    },
+    {
+      "path": "core/AGENT_CONTRACT.md",
+      "sha256": "e99234cbcc60884bbd4d45d016172e6690d8b47e89e5f2237331fd135e1481c4"
+    },
+    {
+      "path": "core/ARCHITECTURE.md",
+      "sha256": "f12180f5402f657f17e1fddfb530e76b513488ad369240377741bccacf36e788"
+    },
+    {
+      "path": "core/CONSTRAINTS.md",
+      "sha256": "314817e726379b9f48d1262932b84448bdfb13520bf6960e32537119701d82d6"
+    },
+    {
+      "path": "core/DECISIONS.md",
+      "sha256": "2466182392606754a9a4be6b1a195f8133f61b7a1177f6e6f5f03255fb4f5f5a"
+    },
+    {
+      "path": "core/DOC_ROUTING.md",
+      "sha256": "33f4e5078f50f7015db4bda535e3f099b8b65fdceb99e7fee5300e5059a86ca0"
+    },
+    {
+      "path": "core/MODULE_BOUNDARIES.md",
+      "sha256": "f7bc17e1590a9d55417e522a6e386c9ee98e8df787ea2abb8f03e1e43dca4394"
+    },
+    {
+      "path": "core/README.md",
+      "sha256": "934bea9de70d780315820488408b5762500b9d20d629d7694f3ecc77d66a5177"
+    },
+    {
+      "path": "core/REQUIREMENTS.md",
+      "sha256": "ad82589bef0a45b76e24da0acd56de77887972e5e3b9ff884faeb6ab58232e5a"
+    },
+    {
+      "path": "core/SESSION_LOG.md",
+      "sha256": "4da04d533566ab53947f1ef6356a3ec23fd2f24cd3f0f6a7fe1d1d276075a01b"
+    },
+    {
+      "path": "core/STATE_SNAPSHOT.md",
+      "sha256": "1be3f882a9b04160509351507b7a559f79a336b27553c1e9d7c98f2b4f63546b"
+    },
+    {
+      "path": "core/contracts/_INTEGRATION_CONTRACT.md",
+      "sha256": "ea4c1f3a2e4bb2cb994c6b9fff8ee65e8bb875d99e06edc355e2a85ab8376991"
+    },
+    {
+      "path": "core/delivery/_RUNBOOK.md",
+      "sha256": "0d3e5b952feea85341c7a92d5819f9a5dcdc7674fae71bb84183be9fcb6597aa"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/ACCEPTANCE.md",
+      "sha256": "45457fa6edf3905a341bc52784fec53e7698dd0d7a7146eca780cb7d09c20793"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/ARCHITECTURE.md",
+      "sha256": "cd47f5ce694fd48b0b0bcf9dc24a3ac240098d343726ed49da2db7d033e27853"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/CONSTRAINTS.md",
+      "sha256": "8f3ee6dce877fd5b37a0bc086f6ee23a2a4db9a82b8003c1e500f7c27537777d"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/DECISIONS.md",
+      "sha256": "59dafaa71967fa97d426aec11417330acd861ab3e8a90c1cf558e81ed6021fbb"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/MODULE_BOUNDARIES.md",
+      "sha256": "dc01d84af3bb9763f5657e865df16827a263c64574c374004c20dc13e2bd099d"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/README.md",
+      "sha256": "d3b9b03b5a977b1ae8d6ab7b7dd7d3d27966610b780d51f7f32d33146bd28fda"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/REQUIREMENTS.md",
+      "sha256": "2a5612d5d868d427057d52cc0c486e819d60eddf6db29c05f3679c84d5024fe7"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/ROADMAP.md",
+      "sha256": "2316e8af75bb8ee4da1b3ddb3b5af887eacafff25c918321e0cf09c828db9d3d"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/STATE.md",
+      "sha256": "031d70fe8092820220aa5390f57ddf7c5fb48f931550887ca54166667bb8f853"
+    },
+    {
+      "path": "core/features/_FEATURE_PACKAGE/TASKS.md",
+      "sha256": "f5fe7489c143f419a2c209e5307c26863096756faa203994fcda45fc5e6f3638"
+    },
+    {
+      "path": "core/modules/_MODULE_TEMPLATE.md",
+      "sha256": "1a9b91023d783443edb1713b74454db04517c4e95cf5ba236ba665a1e5a11a93"
+    },
+    {
+      "path": "profiles/android/BOOTSTRAP_CHECKLIST.md",
+      "sha256": "a618a611893547bdbc937da6d6c900f12ee7337461a835b50820c9e24e58ec4d"
+    },
+    {
+      "path": "profiles/android/BUILD_TOOLING.md",
+      "sha256": "fe513d64c9bb0d1ebefcfda37809461be352a459604e80ccaa38e4ee4c55541e"
+    },
+    {
+      "path": "profiles/android/BUILD_UNIT_GUIDE.md",
+      "sha256": "854bbbccf8d56ffbcee2f61f4e6b50b7104ef27842ab91c21f5cd8676db0c695"
+    },
+    {
+      "path": "profiles/android/CONCURRENCY_LIFECYCLE.md",
+      "sha256": "308d24da9fa5d0c228a0008ba00f38f188b071d28bd1425eaa43bbd7256ca78e"
+    },
+    {
+      "path": "profiles/android/PROFILE.md",
+      "sha256": "1a2f59717154c6f61e434817a269a37a7aaf237f4d37a16f1e7284d13b93e54b"
+    },
+    {
+      "path": "profiles/android/SECURITY_PRIVACY.md",
+      "sha256": "6c4e52022bec7219af93d8abac4f3420bb0ab948b478d1c85e12669dfe20e776"
+    }
+  ]
+}

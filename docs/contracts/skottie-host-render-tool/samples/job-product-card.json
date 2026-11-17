@@ -1,0 +1,30 @@
+{
+  "contract": 1,
+  "document": "wmotion-product-card.json",
+  "fonts": [
+    {
+      "name": "probe-font",
+      "file": "fonts/NotoSerif-Regular.ttf"
+    }
+  ],
+  "images": [
+    {
+      "assetId": "square",
+      "file": "images/square.png"
+    }
+  ],
+  "frames": {
+    "count": 12
+  },
+  "scale": 0.25,
+  "background": "#FF000000",
+  "outputs": {
+    "frames": true,
+    "sheet": {
+      "columns": 4,
+      "maxEdge": 1568,
+      "labels": true
+    },
+    "layers": true
+  }
+}

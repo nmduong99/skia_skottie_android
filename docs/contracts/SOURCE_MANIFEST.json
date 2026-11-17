@@ -1,0 +1,78 @@
+{
+  "source_repository": "https://github.com/HDD-OS/editor-foundation",
+  "source_local_path": "/home/dw/DevSpace/RND/editor-foundation",
+  "source_head": "23aeed502d9c79e9ce090e9ef8456733be5bedfc",
+  "source_worktree": "dirty; host contract renamed/edited, samples untracked; hashes identify captured bytes, not HEAD alone",
+  "captured_on": "2026-11-17",
+  "authority": "Read-only input snapshot; owner-approved changes must reconcile with source contract. Not approval of proposed host implementation.",
+  "files": [
+    {
+      "path": "skottie-host-render-tool/README.md",
+      "sha256": "5b75abe9fee52b79faff9c6f2e9356ddc86c27810918bc7e9a76f4c2cd0d74f1"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/fonts/README.md",
+      "sha256": "5de2f8f3141105a4ecfc45f5884cc0ca82ebcbadf95e479960c75d48105078f8"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/images/landscape.png",
+      "sha256": "f0c804a3ee510ca397c4b97cab60aefe2a94f8466faa696f71d8d64ce8fe77e3"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/images/portrait.png",
+      "sha256": "ea7246ae21508d2941320331958411de1a313454ff69ff4afa59731d867bbc42"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/images/square.png",
+      "sha256": "fe073866c9dc15e926899f52fb8c277c185a8b2117dc257657b3af59f17c3665"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/job-collection.json",
+      "sha256": "32e73321f411188fe07fb837415d578288b12e142c94843e4386c5e2a03ed3c6"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/job-film-fashion-numbers.json",
+      "sha256": "6eb336971aa1787ebf37eee0da8355765919804176363a28fcfd52048983bc08"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/job-film-fashion.json",
+      "sha256": "d771774870e567d0895906fa68fce961890c5e497916f3162decc9a764e23496"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/job-measure.json",
+      "sha256": "2435b2bbbc2c7d11fbc849fdced445cabdcb68e7166ce06b915a4824d6b02b0c"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/job-product-card.json",
+      "sha256": "892f9a984bc2e403ff22de71944d36bc8ff5ee55f92daff30b93082c3fc02505"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/job-product-launch.json",
+      "sha256": "3a02542de258e0521acb9173fc6cd0d23c36e1ac98ff4208e557df582fdeed5a"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/wmotion-collection.json",
+      "sha256": "53c274fd2f0e254d9a6ecc1126588038b9aaa1ad508b8c986ca39aa5fb68e118"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/wmotion-film-fashion.json",
+      "sha256": "0e4f28d52479a1a80dfe2c8e90aed1a4790c66348874a17cf4987294f24f1df8"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/wmotion-product-card.json",
+      "sha256": "f77712e1dc8eff8d1e5e7e04b7de29b52bf5c0c16096c03156d5085192c82e23"
+    },
+    {
+      "path": "skottie-host-render-tool/samples/wmotion-product-launch.json",
+      "sha256": "12d2bcc69af6784c1e0e9ba9948c2d492920db4c0bebc9d48eee20eb41e106d2"
+    },
+    {
+      "path": "skottie-native-runtime.md",
+      "sha256": "3125518993a590f9518202f866806746685e1469736e1270a13c871ac77590e8"
+    },
+    {
+      "path": "samples/skottie-native-runtime-sample.json",
+      "sha256": "9a4acfe397a2e9f2a3410c76c0b6b404ad394367bab683026992ab076f43ca51"
+    }
+  ]
+}
