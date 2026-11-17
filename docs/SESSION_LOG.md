@@ -71,3 +71,12 @@ Append-only meaningful-work history. Not a default preread and not current-state
   `title-long` now reports 3 lines.
 - `handoff/` holds the new executable and the three Android libraries (not committed, not
   device-verified).
+
+## 2026-11-17: foundation hand-off H1, GL vertex state
+
+- Foundation reported a black preview on SM-A566B after a trimmed stroke: Ganesh left a vertex
+  attribute divisor of 1. Confirmed in `GrGLVertexArray.cpp` (divisor set per attribute, on the
+  default vertex array when Ganesh binds none of its own).
+- `1b5ae1fa6a`: `nDraw` binds vertex array 0 and zeroes all divisors on return, then invalidates
+  Ganesh's vertex state. Three ABIs build, 30 exports; host acceptance unchanged (23 passed).
+- Device check not run in the fork (no harness); libraries staged in `handoff/android/`.

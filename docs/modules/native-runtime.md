@@ -32,6 +32,11 @@ deviations at the selected commit. Read [snapshot reconciliation](../contracts/R
 | Lifecycle | Caller owns GL context; resources outlive animations; delete/abandon are distinct |
 | Failures | 0/false and `nTakeLog`; ordinary errors do not throw Java exceptions |
 
+`nDraw` leaves vertex array object 0 bound and every vertex attribute divisor at 0 on return
+(contexts with those features), because Ganesh's instanced draws otherwise blank a caller's next
+ES 2 style draw. It restores nothing else. Requested by the foundation's hand-off H1; details in
+`wmotion/BUILD_NOTES.md` item 14. Not verified on a device.
+
 Resource mutations are serialized by the caller with construction/drawing. Image slots are live;
 borrowed textures remain caller-owned. Typeface lookup is registered `fName`, data URI, then none.
 Custom-empty FreeType + HarfBuzz + ICU is the selected baseline configuration, with no system fallback.

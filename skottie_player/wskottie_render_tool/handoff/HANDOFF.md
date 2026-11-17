@@ -66,20 +66,40 @@ export WMOTION_RENDER=/home/dw/DevSpace/RND/skia_skottie_android/skottie_player/
   any comparison with a phone. CPU and GL output can differ in blur and edge treatment.
 - [`../acceptance-results.txt`](../acceptance-results.txt): 23 checks passed, check 19 not run.
 
-## Android libraries from the same commit
+## Android libraries
 
-`android/<abi>/libskottie_android.so` (arm64-v8a, armeabi-v7a, x86_64; stripped, not committed)
-are built from the same commit as the executable, with NDK 28.2.13676358. Compared with the
-library bundled in `:wskottie` (`a46b40d2b3`) they export the same 30 JNI names and differ in two
-results: `nMeasureText` returns the real line count, and `nSetLayerText`/`nMeasureText` treat
-`\n` as a line break. **They have never run on a device.** Replacing the bundled libraries is
-the owner's decision, after the Android contract's device checks.
+`android/<abi>/libskottie_android.so` (arm64-v8a, armeabi-v7a, x86_64; stripped, not committed),
+built from commit `1b5ae1fa6a1d` of branch `host-render-tool` with NDK 28.2.13676358. The host
+executable above is from `cbad77aa3c`; the one commit between them touches only Android files.
 
 | ABI | SHA-256 |
 |---|---|
-| arm64-v8a | `d2757afb03b384c9db8be6b661c7ba21e70a32bbaddce89cc4db18e5c279a2d1` |
-| armeabi-v7a | `107cbdc7a2c4641fa304fe1ff6bf5fa390863b28c81fc93a3b448ba33b7d6749` |
-| x86_64 | `d979e38e89093f9ec9636dfcfaec855b3a1b86d589031ad2d76ebcdc72b6e74b` |
+| arm64-v8a | `c5d404bcf8917c836ce896bb704573b9f60e6a39d46815ad8c8afb1105d8779d` |
+| armeabi-v7a | `55a1240434c9967c00eca6f5e0bd805e68e72808105b42209af7a5d2d7d08751` |
+| x86_64 | `bdc34a3a1218d8d3d51688a9a3dc5e8e30a950fa9ca24448049fe0d64c2c1420` |
+
+Compared with the library bundled in `:wskottie` (`a46b40d2b3`) they export the same 30 JNI
+names with the same signatures and differ in three behaviors:
+
+1. `nMeasureText` returns the real line count (was always 1).
+2. `nSetLayerText` and `nMeasureText` treat `\n` and `\r\n` as a line break (a `\n` used to
+   draw a missing-glyph box).
+3. **Hand-off H1, GL vertex state.** On every return after its first GL call, `nDraw` leaves
+   vertex array object 0 bound and a divisor of 0 on every vertex attribute index up to
+   `GL_MAX_VERTEX_ATTRIBS` (capped at 64), where the context has vertex array objects and
+   instancing. It uses the `GrGLInterface` the engine's context was made with, so it does
+   nothing on a context without those functions. Afterwards it calls
+   `resetContext(kVertex_GrGLBackendState)`, so Ganesh does not trust its cached vertex state;
+   the full `resetContext()` at the start of every `nDraw` is still there. Enabled attribute
+   arrays, buffers, program, blend, scissor and everything else are left as Skia left them.
+   The legacy `SkottieNative` surface is unchanged.
+
+**None of this has run on a device.** H1's check 2 (divisor 0 and vertex array binding 0 after
+drawing a trimmed stroke) was not run in the fork: it has no app or GL test harness of its own,
+so the foundation's GPU bench has to confirm it. Checks 1 and 3 were run: three ABIs build and
+export the 30 baseline names, and the acceptance runner passes what it passed before (23, check
+19 not run). `wmotion-demo`'s `pieces/underline.json` loads in the host tool with no log entry
+and draws. Keep the consumer-side divisor reset until the new library has run on a device.
 
 Rebuild: `python3 skottie_player/wmotion/build.py --ndk <NDK>` with `bin/` and
 `third_party/ninja/` on PATH; output in `skottie_player/wmotion/dist/<abi>/`.

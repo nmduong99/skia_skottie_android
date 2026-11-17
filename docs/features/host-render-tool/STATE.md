@@ -41,6 +41,6 @@ picture pixels can be told apart. AC-16 passed through Skottie's log for both fi
 | Font fixture version vs the phone's font | Small text differences possible | Compare with the device's own font file if it matters |
 | Hand-over point exists, unused so far | `handoff/HANDOFF.md` plus the executable and Android libraries under `handoff/` (not committed) | Foundation agent runs a job through `WMOTION_RENDER` |
 | `\n` in a document's own text draws a missing-glyph box | Hand-written Lottie must use `\r`; the text calls and `measure` now convert | [Text line audit](../../modules/native-runtime.md#text-lines-audited-behavior-2026-11-17) |
-| Rebuilt Android libraries change two results (line count, `\n`) and are unverified on a device | The app keeps the old behavior until the foundation takes them | Device checks, then owner replaces the bundled libraries from `handoff/android/` |
+| Rebuilt Android libraries change three behaviors (line count, `\n`, vertex state after `nDraw`) and are unverified on a device | The app keeps the old behavior until the foundation takes them | Device checks, then owner replaces the bundled libraries from `handoff/android/` |
 
 Newer upstream and GPU are later phases, not missing v1 requirements.

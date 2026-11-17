@@ -48,7 +48,7 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 | G2 | The captured host contract still describes SkResources debug edits and `wmotion_host/` | Reconciliation in [contracts/README.md](contracts/README.md) and the producer notes; snapshot stays unchanged |
 | G4 | Android behavioral checks 1–15 have never run, and the runtime was reorganized since | Device run; build and export equality are not behavior evidence |
 | G6 | The host executable needs glibc 2.38 and was only run on this Mint machine | Run it on the owner's Debian server or a clean container (AC-19) |
-| G8 | Rebuilt Android libraries differ from the bundled ones in two results (real line count; `\n` accepted as a line break), owner-approved, never run on a device | Device checks before the foundation replaces its bundled libraries |
+| G8 | Rebuilt Android libraries (`1b5ae1fa6a`) differ from the bundled ones in three behaviors (real line count; `\n` accepted as a line break; vertex array 0 and divisor 0 after `nDraw`, foundation hand-off H1), never run on a device | Device checks before the foundation replaces its bundled libraries |
 | G9 | The font fixture (Noto Serif 2.004) may differ from the phone's system font | Compare with the device font if text differences matter |
 | G10 | Branch `host-render-tool` is local and unmerged; the machine has no git email configured, commits were made with the identity of earlier history | Owner reviews, merges and pushes |
 
