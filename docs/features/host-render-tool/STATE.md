@@ -1,38 +1,44 @@
 # Host tool current state
 
-- Last verified: 2026-11-17; source/document review only.
-- Overall state: **not started (implementation); documentation ready**.
+- Last verified: 2026-11-17, by building and running on the agent's Mint 22.3 machine.
+- Overall state: **implemented on branch `host-render-tool`; producer checks 22 of 23 passed,
+  one not run; not delivered to the foundation side; no device comparison**.
 - Accepted sequence: CPU m151 reference → paired Skia upgrade → GPU evaluation.
-- Selected reference: `a46b40d2b3`, now the working HEAD (owner fast-forward, 2026-11-17).
-- Build prerequisites present on this machine and probe-built; details in
-  [STATE_SNAPSHOT.md](../../STATE_SNAPSHOT.md#verification-baseline). No tool source exists yet.
+- Build recorded in [HOST_TOOL_NOTES.md](../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md):
+  commit `02f556b08c`, executable SHA-256 `c7b8202b…0a73ba`, needs glibc 2.38.
 
-## Implemented and accepted
+## Implemented
 
-- Agent harness, captured contracts/samples with checksums, accepted directory/phase decisions.
-- `skottie_player/wskottie_render_tool/README.md` establishes source ownership. It is the only
-  file in the new tool folder; no executable, GN target, args or build script exists there.
+- `wmotion_core/`: shared resources, observer, text measurement, builder and log seam; the
+  Android runtime compiles it and exports the same 30 names as before.
+- `wmotion-render`: `version`, `render` (report, frames, sheets, numbers) and `measure`.
+- Own GN root, tracked arguments, `build.py`, acceptance runner with fixtures and pinned font.
+- Notes, sample outputs and the supported-features inventory in the tool folder.
 
-## Planned implementation
+## Evidence
 
-- Shared JNI-free core extraction from existing Android runtime, with behavior preservation.
-- Linux CPU executable `wmotion-render`, reports/frames/sheets/measure, acceptance runner,
-  source-backed supported-features inventory and delivery bundle.
-- Native library and host artifacts will go into output folders; exact packaging root is a caller
-  choice. CI is deferred. Detailed pending work: [TASKS.md](TASKS.md).
+[acceptance-results.txt](../../../skottie_player/wskottie_render_tool/acceptance-results.txt),
+from the build above:
 
-## Gates and risks
+| Checks | Result |
+|---|---|
+| AC-01 to AC-18 | Passed |
+| AC-19 Packaging | **Not run.** `ldd` lists only the C/C++ runtime; no clean-container run (no docker/podman here) and no run on the Debian server |
+| AC-20 Android untouched | Passed for build and exported names on three ABIs. Android behavior on a device is not covered |
+| Three rule cases (output directory, limits, strict job) | Passed |
 
-All host checks AC-01 through AC-20 in [ACCEPTANCE.md](ACCEPTANCE.md) are **not run**. Device
-comparison is owner evidence, pending. No actual `HOST_TOOL_NOTES.md` or supported-features output
-has been generated; do not substitute a planning document for those deliverables.
+AC-08 covers one worker; the tool has no worker threads. AC-14 uses a flat magenta picture so
+picture pixels can be told apart. AC-16 passed through Skottie's log for both fixtures.
 
-| Risk | Impact | Next evidence |
+## Open gates and risks
+
+| Item | Impact | Next evidence |
 |---|---|---|
-| Structured logging vs Android string log | Sharing as-is loses required host diagnostics | Design adapter/sink boundary preserving Android behavior |
-| Resources/text/observer in 954-line JNI unit | Host cannot compile that Android translation unit | Cohesive extraction and parity checks |
-| Font fixture not yet copied | Sample jobs cannot pass as supplied | Local OFL NotoSerif v2.004 identified (snapshot G5); copy with checksum; no system fallback |
-| Debian target not characterized | glibc/driver portability unknown | Determine exact distro and clean-environment execution |
-| CPU and Android GL can differ in filtering | Host reference is not device proof | Report known deviations and owner image comparison |
+| AC-19 clean environment | Portability to the Debian server is unproven | Run `wmotion-render version` and the runner there, or with `--clean-image` |
+| Device comparison (T12) | Host pixels are not device proof | Owner renders the sample on SM-S908E/SM-A115F at the same time and size |
+| Android device checks 1–15 after the core extraction | Extraction verified by build, exports and source review only | Foundation device run with the rebuilt libraries |
+| `lineCount` always 1 in `measure`/`nMeasureText` | Callers cannot count lines | Owner decision on changing the Android result |
+| Font fixture version vs the phone's font | Small text differences possible | Compare with the device's own font file if it matters |
+| Not handed over | Foundation has no executable yet | Owner chooses the output root; send the hand-back list of the contract |
 
-Newer upstream and GPU are later phases, not missing v1 implementation requirements.
+Newer upstream and GPU are later phases, not missing v1 requirements.

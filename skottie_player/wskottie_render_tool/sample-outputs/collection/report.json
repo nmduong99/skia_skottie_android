@@ -1,0 +1,65 @@
+{
+  "contract": 1,
+  "tool": {"forkCommit": "02f556b08c4abf389cd5bab37ff1585aad67ddbf", "skiaMilestone": 151, "backend": "cpu"},
+  "ok": true,
+  "error": null,
+  "document": {"file": "wmotion-collection.json", "bytes": 57077, "width": 1080, "height": 1920, "frameRate": 30.0, "inPointSeconds": 0.0, "durationSeconds": 13.6333, "frameCount": 409},
+  "output": {"width": 270, "height": 480, "scale": 0.25, "background": "#FF000000"},
+  "log": [],
+  "fonts": [
+    {"name": "probe-font", "source": "registered"}
+  ],
+  "images": [
+    {"assetId": "portrait", "declaredWidth": 768, "declaredHeight": 1024, "source": "registered", "width": 384, "height": 512},
+    {"assetId": "landscape", "declaredWidth": 1024, "declaredHeight": 576, "source": "registered", "width": 512, "height": 288},
+    {"assetId": "square", "declaredWidth": 1000, "declaredHeight": 1000, "source": "registered", "width": 500, "height": 500}
+  ],
+  "unusedFonts": [],
+  "unusedImages": [],
+  "layers": [
+    {"name": "action-text#clip", "kinds": "TOC"},
+    {"name": "action-text", "kinds": "TOX"},
+    {"name": "badge-text#clip", "kinds": "TOC"},
+    {"name": "badge-text", "kinds": "TOX"},
+    {"name": "price-text#clip", "kinds": "TOC"},
+    {"name": "price-text", "kinds": "TOX"},
+    {"name": "title#clip", "kinds": "TOC"},
+    {"name": "title", "kinds": "TOX"},
+    {"name": "label-text#clip", "kinds": "TOC"},
+    {"name": "label-text", "kinds": "TOX"},
+    {"name": "badge", "kinds": "TOC"},
+    {"name": "price", "kinds": "TOC"},
+    {"name": "product-2#clip", "kinds": "TOC"},
+    {"name": "product-2", "kinds": "TO"},
+    {"name": "product-1#clip", "kinds": "TOC"},
+    {"name": "product-1", "kinds": "TO"},
+    {"name": "product#clip", "kinds": "TOC"},
+    {"name": "product", "kinds": "TO"},
+    {"name": "ink", "kinds": "TOC"},
+    {"name": "background", "kinds": "TOC"}
+  ],
+  "frames": [
+    {"index": 0, "frame": 0, "timeSeconds": 0.0, "file": "frames/0000.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": null},
+    {"index": 1, "frame": 27, "timeSeconds": 0.9, "file": "frames/0001.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0127, "changedFraction": 0.0217}},
+    {"index": 2, "frame": 54, "timeSeconds": 1.8, "file": "frames/0002.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0007, "changedFraction": 0.0029}},
+    {"index": 3, "frame": 82, "timeSeconds": 2.7333, "file": "frames/0003.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.1761, "changedFraction": 0.281}},
+    {"index": 4, "frame": 109, "timeSeconds": 3.6333, "file": "frames/0004.png", "coverage": 0.9948, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.1101, "changedFraction": 0.2946}},
+    {"index": 5, "frame": 136, "timeSeconds": 4.5333, "file": "frames/0005.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0168, "changedFraction": 0.0942}},
+    {"index": 6, "frame": 163, "timeSeconds": 5.4333, "file": "frames/0006.png", "coverage": 0.9952, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0879, "changedFraction": 0.3422}},
+    {"index": 7, "frame": 190, "timeSeconds": 6.3333, "file": "frames/0007.png", "coverage": 0.9969, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0015, "changedFraction": 0.0235}},
+    {"index": 8, "frame": 218, "timeSeconds": 7.2667, "file": "frames/0008.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0722, "changedFraction": 0.2037}},
+    {"index": 9, "frame": 245, "timeSeconds": 8.1667, "file": "frames/0009.png", "coverage": 0.9912, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.1261, "changedFraction": 0.3772}},
+    {"index": 10, "frame": 272, "timeSeconds": 9.0667, "file": "frames/0010.png", "coverage": 0.9953, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0166, "changedFraction": 0.0613}},
+    {"index": 11, "frame": 299, "timeSeconds": 9.9667, "file": "frames/0011.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0088, "changedFraction": 0.0624}},
+    {"index": 12, "frame": 326, "timeSeconds": 10.8667, "file": "frames/0012.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.028, "changedFraction": 0.1317}},
+    {"index": 13, "frame": 354, "timeSeconds": 11.8, "file": "frames/0013.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0157, "changedFraction": 0.0804}},
+    {"index": 14, "frame": 381, "timeSeconds": 12.7, "file": "frames/0014.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.1109, "changedFraction": 0.373}},
+    {"index": 15, "frame": 408, "timeSeconds": 13.6, "file": "frames/0015.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.203, "changedFraction": 0.5424}}
+  ],
+  "loop": {"meanDiff": 0.0, "changedFraction": 0.0},
+  "sheets": [
+    "sheet-01.png",
+    "sheet-02.png"
+  ],
+  "timings": {"loadMs": 3.5, "renderMs": 183.7, "totalMs": 187.4}
+}

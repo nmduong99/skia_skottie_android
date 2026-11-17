@@ -3,7 +3,7 @@
 Acceptance owner: repository owner. Producer runs host/build checks; owner supplies device comparison.
 Definition: captured [contract v1 acceptance table](../../contracts/skottie-host-render-tool/README.md#acceptance-checks).
 Summaries below preserve check IDs; full source-contract conditions and thresholds still apply.
-Current evidence belongs in [STATE.md](STATE.md): **none of these checks has run**.
+Current evidence belongs in [STATE.md](STATE.md).
 
 | ID | Check | Required evidence |
 |---|---|---|

@@ -1,0 +1,46 @@
+{
+  "contract": 1,
+  "tool": {"forkCommit": "02f556b08c4abf389cd5bab37ff1585aad67ddbf", "skiaMilestone": 151, "backend": "cpu"},
+  "ok": true,
+  "error": null,
+  "document": {"file": "wmotion-product-card.json", "bytes": 5309, "width": 1080, "height": 1920, "frameRate": 30.0, "inPointSeconds": 0.0, "durationSeconds": 3.0, "frameCount": 90},
+  "output": {"width": 270, "height": 480, "scale": 0.25, "background": "#FF000000"},
+  "log": [],
+  "fonts": [
+    {"name": "probe-font", "source": "registered"}
+  ],
+  "images": [
+    {"assetId": "square", "declaredWidth": 1000, "declaredHeight": 1000, "source": "registered", "width": 500, "height": 500}
+  ],
+  "unusedFonts": [],
+  "unusedImages": [],
+  "layers": [
+    {"name": "badge-text", "kinds": "TOX"},
+    {"name": "price-text", "kinds": "TOX"},
+    {"name": "title", "kinds": "TOX"},
+    {"name": "badge", "kinds": "TOC"},
+    {"name": "price", "kinds": "TOC"},
+    {"name": "product", "kinds": "TO"},
+    {"name": "card", "kinds": "TOC"},
+    {"name": "background", "kinds": "TOC"}
+  ],
+  "frames": [
+    {"index": 0, "frame": 0, "timeSeconds": 0.0, "file": "frames/0000.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": null},
+    {"index": 1, "frame": 8, "timeSeconds": 0.2667, "file": "frames/0001.png", "coverage": 1.0, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0222, "changedFraction": 0.4406}},
+    {"index": 2, "frame": 16, "timeSeconds": 0.5333, "file": "frames/0002.png", "coverage": 0.994, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.1094, "changedFraction": 0.4712}},
+    {"index": 3, "frame": 24, "timeSeconds": 0.8, "file": "frames/0003.png", "coverage": 0.9949, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0635, "changedFraction": 0.2543}},
+    {"index": 4, "frame": 32, "timeSeconds": 1.0667, "file": "frames/0004.png", "coverage": 0.995, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0074, "changedFraction": 0.0348}},
+    {"index": 5, "frame": 40, "timeSeconds": 1.3333, "file": "frames/0005.png", "coverage": 0.9949, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0007, "changedFraction": 0.0046}},
+    {"index": 6, "frame": 49, "timeSeconds": 1.6333, "file": "frames/0006.png", "coverage": 0.9949, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0, "changedFraction": 0.0}},
+    {"index": 7, "frame": 57, "timeSeconds": 1.9, "file": "frames/0007.png", "coverage": 0.9949, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0, "changedFraction": 0.0}},
+    {"index": 8, "frame": 65, "timeSeconds": 2.1667, "file": "frames/0008.png", "coverage": 0.9949, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0, "changedFraction": 0.0}},
+    {"index": 9, "frame": 73, "timeSeconds": 2.4333, "file": "frames/0009.png", "coverage": 0.9949, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0, "changedFraction": 0.0}},
+    {"index": 10, "frame": 81, "timeSeconds": 2.7, "file": "frames/0010.png", "coverage": 0.9949, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0, "changedFraction": 0.0}},
+    {"index": 11, "frame": 89, "timeSeconds": 2.9667, "file": "frames/0011.png", "coverage": 0.9949, "bounds": [0, 0, 1080, 1920], "prev": {"meanDiff": 0.0, "changedFraction": 0.0}}
+  ],
+  "loop": {"meanDiff": 0.1127, "changedFraction": 0.4451},
+  "sheets": [
+    "sheet-01.png"
+  ],
+  "timings": {"loadMs": 2.4, "renderMs": 140.4, "totalMs": 143.1}
+}

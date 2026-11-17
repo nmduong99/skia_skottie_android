@@ -4,7 +4,7 @@ Goal: let foundation agents inspect actual Skottie output while authoring motion
 hand-written Lottie, using contact sheets and numerical/diagnostic reports.
 
 Owner: repository owner; producer: native fork; consumer: foundation agents/tests.
-Direction accepted 2026-11-17; implementation not started. Current facts: [STATE.md](STATE.md).
+Implemented 2026-11-17 on branch `host-render-tool`. Current facts: [STATE.md](STATE.md).
 
 | Task | Read |
 |---|---|

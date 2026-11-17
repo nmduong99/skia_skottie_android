@@ -36,3 +36,17 @@ Append-only meaningful-work history. Not a default preread and not current-state
   line and 64 KB caps. Three contract/source differences recorded as snapshot risk G7.
 - Foundation audit: no font file in that repository; `nDraw` uses 8 stencil bits and a transparent
   clear in player/export. Owner: build on this Mint machine, Debian server later.
+
+## 2026-11-17: host render tool implemented
+
+- Branch `host-render-tool` created from `a46b40d2b3`; docs harness committed first.
+- Extracted `wmotion_core` from `SkottieRuntime.cpp` and split the Android runtime into three
+  units. Android rebuilt on Linux for three ABIs: same 30 exports and args as the baseline build
+  made the same day.
+- Implemented `wmotion-render` (version, render, measure) with its own GN root, tracked args,
+  `build.py`, acceptance runner, fixtures and pinned OFL font. Clean build from `02f556b08c`:
+  22 checks passed, AC-19 not run (no container runtime; Debian server not available).
+- Findings: contract sketch sets a font manager the device does not (tool follows the device);
+  `nMeasureText` line count is always 1 (preserved, owner decision pending); measure and render
+  bounds agree within a pixel; the four compiler documents load with no Skottie log entries.
+- Not done: device comparison, hand-over to the foundation, merge and push.

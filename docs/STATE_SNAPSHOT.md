@@ -5,17 +5,15 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Verified: 2026-11-17, source/configuration inspection plus one host toolchain probe build
-  (below). No tool executable, Android or Gradle build.
-- Working HEAD: `a46b40d2b35052b850b9aea55ca9f383d8cc8d1e`, branch `main`, equal to `origin/main`
-  after the owner's fast-forward pull on 2026-11-17.
-- Accepted host-v1 native baseline: `a46b40d2b3`, Skia m151, matching the foundation's Android
-  library. Its `wmotion/` target and `SkottieRuntime.cpp` are present in the working tree.
-- Verified upstream ancestor: `76941bbcaf48f2927878038412a6a69db0f45449` (2026-06-28).
-  At `a46b40d2b3`, the diff outside `skottie_player/` against that ancestor is empty.
-  That statement does not apply to working HEAD or to the newly added harness files.
-- Docs are repository-owner-controlled, intended for version control, committed on branch `host-render-tool`.
-  The user-supplied `docs/agents/templates/` was already untracked and is preserved.
+- Verified: 2026-11-17, by building and running the Android library and the host tool on the
+  agent's Mint 22.3 machine. No Gradle build, no device.
+- Working branch: `host-render-tool`, local only, on top of `main` = `origin/main` =
+  `a46b40d2b35052b850b9aea55ca9f383d8cc8d1e`. Nothing was pushed. See `git log` for its commits.
+- Android reference: `a46b40d2b3`, Skia m151, the library bundled by the foundation. The branch
+  changes how that library's sources are organized (shared `wmotion_core`), not its exports.
+- Verified upstream ancestor: `76941bbcaf48f2927878038412a6a69db0f45449` (2026-06-28). On the
+  branch, the diff against it outside `skottie_player/`, `docs/` and `AGENTS.md` is empty.
+- Docs are repository-owner-controlled and committed on the branch, templates included.
 - Template source: local `mobile-agent-doc-templates` snapshot; selected profile: Android,
   extended for native GN/C++ and Linux host tooling, no iOS profile. Materialized 2026-11-17.
   Exact selected-template hashes: [agents/PROVENANCE.json](agents/PROVENANCE.json).
@@ -26,8 +24,8 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 | Track | Current truth | Next gate |
 |---|---|---|
-| Android native runtime v1 | Implemented at `a46b40d2b3`; prior build notes report packaging checks, device checks pending | Incorporate baseline before native work; preserve ABI and behavior |
-| Host CPU render tool | Documentation and source-folder entry only; no executable/build target | [Feature state](features/host-render-tool/STATE.md) |
+| Android native runtime v1 | Sources split and sharing `wmotion_core` on the branch; three ABIs build on Linux with the same 30 exports; device checks pending | Device run with the rebuilt libraries before the foundation takes them |
+| Host CPU render tool | Implemented on the branch; 22 of 23 producer checks passed, AC-19 clean-environment run not done; not handed over | [Feature state](features/host-render-tool/STATE.md) |
 | Newer Skia | Owner accepted upgrade **after** host CPU m151 | Paired Android/host validation on separate branch/worktree |
 | GPU host evaluation | Owner accepted evaluation **after** paired upgrade | Benchmark actual Debian/K620 environment; separate CPU artifact |
 | Android demo/wrapper project | Four Gradle modules present; build health not established | Narrow build/device evidence if changed |
@@ -36,8 +34,9 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 - Upstream owns Skia engine, modules, dependencies and toolchains. The fork owns additive
   `skottie_player/`, `docs/` and `AGENTS.md`; check for upstream path collisions on each sync.
-- Android build root at the selected baseline: `//skottie_player/wmotion`.
-- Accepted future host root: `//skottie_player/wskottie_render_tool`; executable `wmotion-render`.
+- Android build root: `//skottie_player/wmotion`. Host build root:
+  `//skottie_player/wskottie_render_tool`, executable `wmotion-render`. Both compile
+  `//skottie_player/wmotion_core`.
 - Deliver Android libraries and host binary into platform/ABI-separated output folders. CI is
   future work; build outputs must be isolated per worktree.
 - Durable rationale: [DECISIONS.md](DECISIONS.md); detailed layout: [proposal](proposals/OVERLAY_LAYOUT.md).
@@ -46,29 +45,27 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 | ID | Fact / impact | Next evidence |
 |---|---|---|
-| G2 | Host contract still contains stale SkResources debug-patch wording | Use [contract reconciliation](contracts/README.md), preserve original snapshot |
-| G3 | Android logger drops JSON detail and caps text; host requires structured complete build log | Review extraction before coding; preserve Android-visible behavior |
-| G4 | Android behavioral checks 1–15 are pending in producer notes | Device acceptance is not implied by packaging |
-| G5 | Sample font not yet in fixtures. Foundation ships none (demo reads the phone's `/system/fonts`). Local OFL `NotoSerif-Regular.ttf` v2.004, SHA-256 `9d7583b7dc9e812afd32a14280c5cac3160012efe50c8d08938f4fea266ff67f`, covers the samples' Vietnamese and `₫` | Copy into tool fixtures with checksum; note that the device's font version may differ |
-| G6 | Host portability untested. Owner: build on this Mint machine (glibc 2.39); the Debian server is a later migration, believed to be the latest release | Run `ldd --version` and the binary on that server; no container runtime is installed here for AC-19 |
-| G7 | Contract pseudo-code differs from Android source: it sets a font manager on the builder (Android does not); `nMeasureText` passes ascent 0 while documents carry 75; layer list order/completeness comes from observer visit order | Share Android's builder call; check with fixtures (AC-13/18); record deviations in producer notes |
+| G2 | The captured host contract still describes SkResources debug edits and `wmotion_host/` | Reconciliation in [contracts/README.md](contracts/README.md) and the producer notes; snapshot stays unchanged |
+| G4 | Android behavioral checks 1–15 have never run, and the runtime was reorganized since | Device run; build and export equality are not behavior evidence |
+| G6 | The host executable needs glibc 2.38 and was only run on this Mint machine | Run it on the owner's Debian server or a clean container (AC-19) |
+| G8 | `nMeasureText` and `measure` report `lineCount` 1 for any text (defect that predates the extraction) | Owner decision; fixing it changes an Android result |
+| G9 | The font fixture (Noto Serif 2.004) may differ from the phone's system font | Compare with the device font if text differences matter |
+| G10 | Branch `host-render-tool` is local and unmerged; the machine has no git email configured, commits were made with the identity of earlier history | Owner reviews, merges and pushes |
 
 ## Verification baseline
 
-Source inspection verified refs, diff isolation, build-unit inventory and source-size inventory.
-Documentation validation passed: 37 Markdown files (links/anchors/whitespace), 17 snapshot hashes,
-33 selected-template hashes, contract JSON and all 20 host acceptance IDs. Entry/routing and
-ADR references were reviewed; `git diff --check` passed (new files are also checked separately).
-No renderer, APK, device, performance, glibc or GPU acceptance is claimed.
+On 2026-11-17, this machine (Mint 22.3, glibc 2.39, 12 cores; Ubuntu clang 18.1.3 for the host,
+NDK 28.2.13676358 for Android; gn 2175, ninja 1.12.1):
 
-Host toolchain probe, 2026-11-17, this machine: `tools/git-sync-deps` (emsdk skipped) and
-`bin/fetch-ninja` populated pinned dependencies; gn 2175, ninja 1.12.1, Ubuntu clang 18.1.3.
-A throwaway CPU config in `out/wskottie_render_tool/probe-linux-x64` (official build, no
-Ganesh/GL/fontconfig, vendored FreeType/HarfBuzz/ICU/codecs, PNG encode on) built `skia`,
-`skottie`, `skresources`, `skshaper`, `skunicode` static libraries: 1543 steps, 268 s, 12 cores.
-This proves the compiler and args compile the engine; it is not the tool's committed args or target.
-`skia_use_system_expat` is not a GN arg at this revision. Foundation audit: player/export call
-`nDraw` with 8 stencil bits (direct path) and a transparent clear by default.
+- Android library built for three ABIs before and after the extraction: identical exported-name
+  sets (30), identical `args.gn`, 16 KB alignment reported ok by the build script.
+- Host tool built from commit `02f556b08c`; acceptance runner: 22 passed, 0 failed, 1 not run
+  (AC-19). Details and limits: [feature state](features/host-render-tool/STATE.md).
+- Foundation audit (read-only): its player and export call `nDraw` with 8 stencil bits and a
+  transparent clear; it ships no font file.
+
+Not claimed: device behavior or performance, clean-container or Debian execution, GPU, Gradle
+build health, visual equality between the host and a phone.
 
 The agent environment reports Mint 22.3 and P1000/UHD630; `nvidia-smi` could not reach a driver.
 The owner describes a Debian/K620 target machine. These are separate evidence contexts.

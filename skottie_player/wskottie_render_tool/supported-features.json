@@ -1,0 +1,2247 @@
+{
+  "skiaMilestone": 151,
+  "sourceRoot": "modules/skottie/src",
+  "entries": [
+    {
+      "category": "layer-type",
+      "name": "Precomposition layer",
+      "key": "ty: 0",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:334",
+      "note": "gLayerBuildInfo -> attachPrecompLayer. Needs `refId` to an asset with `layers`. Layer transform also applies to its effects."
+    },
+    {
+      "category": "layer-type",
+      "name": "Solid layer",
+      "key": "ty: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/SolidLayer.cpp:29",
+      "note": "Needs `sw`, `sh` (non-zero) and `sc` as '#RRGGBB'; alpha is forced opaque. Anything else logs error 'Could not parse solid layer.' and the layer draws nothing (verified with `sc: \"red\"`)."
+    },
+    {
+      "category": "layer-type",
+      "name": "Image layer",
+      "key": "ty: 2",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/FootageLayer.cpp:196",
+      "note": "attachFootageLayer; pixels come from the ResourceProvider (see asset category). Missing `refId` logs 'Layer missing refId.'; unknown id logs \"Asset not found: '%s'.\""
+    },
+    {
+      "category": "layer-type",
+      "name": "Null layer",
+      "key": "ty: 3",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/NullLayer.cpp",
+      "note": "No content; exists for parenting (transform chain)."
+    },
+    {
+      "category": "layer-type",
+      "name": "Shape layer",
+      "key": "ty: 4",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:386",
+      "note": "Reads `shapes`. See shape and fill-stroke categories."
+    },
+    {
+      "category": "layer-type",
+      "name": "Text layer",
+      "key": "ty: 5",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/TextLayer.cpp:389",
+      "note": "Reads `t.d`, `t.a`, `t.m`, `t.p`. Missing `t.d` logs error 'Invalid text layer.' See text category."
+    },
+    {
+      "category": "layer-type",
+      "name": "Audio layer",
+      "key": "ty: 6",
+      "support": "partial",
+      "logged": true,
+      "source": "modules/skottie/src/layers/AudioLayer.cpp:56",
+      "note": "Never draws. Skottie only forwards seek times to ResourceProvider::loadAudioAsset; when the provider returns no track it logs warning \"Could not load audio asset '%s'.\" This project's provider has no audio support, so that warning always appears. Verified with wmotion-render."
+    },
+    {
+      "category": "layer-type",
+      "name": "Placeholder video layer",
+      "key": "ty: 7",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:334",
+      "note": "Table entry is nullptr: the layer builds no content and nothing is logged. Its transform still exists for parenting. Verified with wmotion-render."
+    },
+    {
+      "category": "layer-type",
+      "name": "Image sequence layer",
+      "key": "ty: 8",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:334",
+      "note": "Table entry is nullptr: no content, no log."
+    },
+    {
+      "category": "layer-type",
+      "name": "Video layer",
+      "key": "ty: 9",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:334",
+      "note": "Dispatched to attachFootageLayer, same as an image. Frames only change if the ResourceProvider returns a multi-frame ImageAsset; this project's provider returns single still images, so a video layer shows one static frame or nothing."
+    },
+    {
+      "category": "layer-type",
+      "name": "Placeholder still layer",
+      "key": "ty: 10",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:334",
+      "note": "Table entry is nullptr: no content, no log."
+    },
+    {
+      "category": "layer-type",
+      "name": "Guide layer",
+      "key": "ty: 11",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:334",
+      "note": "Table entry is nullptr: no content, no log."
+    },
+    {
+      "category": "layer-type",
+      "name": "Adjustment layer",
+      "key": "ty: 12",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:334",
+      "note": "Table entry is nullptr: no content, no log; its effects are not applied to layers below (attachEffects returns early on empty content). Verified with wmotion-render."
+    },
+    {
+      "category": "layer-type",
+      "name": "Camera layer",
+      "key": "ty: 13",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Camera.cpp:124",
+      "note": "Uses `ks` plus `pe` (zoom). One-node vs two-node is decided by the presence of `ks.a` (point of interest). Applies to layers with `ddd: 1` in the same composition."
+    },
+    {
+      "category": "layer-type",
+      "name": "Additional camera layers",
+      "key": "ty: 13 (second and later)",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/Composition.cpp:78",
+      "note": "Only the first camera in the layer array is used. Others log warning 'Ignoring duplicate camera layer.' Verified with wmotion-render."
+    },
+    {
+      "category": "layer-type",
+      "name": "Light layer",
+      "key": "ty: 14",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:334",
+      "note": "Table entry is nullptr: no content, no log. Verified with wmotion-render."
+    },
+    {
+      "category": "layer-type",
+      "name": "Unknown or missing layer type",
+      "key": "ty: 15+ / absent / non-integer",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:352",
+      "note": "Type outside the 15-entry table leaves the builder null: no content, no log (verified with `ty: 99`)."
+    },
+    {
+      "category": "layer-type",
+      "name": "Hidden flag",
+      "key": "hd: true",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:539",
+      "note": "Only a JSON boolean is honoured (skjson::BoolValue). `hd: 1` is ignored and the layer is drawn. A hidden layer can still serve as a matte source or parent. Verified with wmotion-render."
+    },
+    {
+      "category": "layer-type",
+      "name": "Legacy matte-source flag",
+      "key": "td: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:545",
+      "note": "Hides the layer from normal drawing; only consulted when `hd` is absent. Accepts number or boolean."
+    },
+    {
+      "category": "layer-type",
+      "name": "3D layer flag",
+      "key": "ddd: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:356",
+      "note": "Switches the layer (and its whole parent chain) to the 3D transform adapter and roots it on the composition camera. Layers are still painted in array order: there is no depth sorting (Composition.cpp:118)."
+    },
+    {
+      "category": "layer-type",
+      "name": "Layer parenting",
+      "key": "parent: <ind>",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:397",
+      "note": "Parent is looked up by `ind`. A `parent` that matches no layer is ignored without a log. Only the transform is inherited, not opacity."
+    },
+    {
+      "category": "layer-type",
+      "name": "Auto-orient",
+      "key": "ao: 1",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/Transform.cpp:39",
+      "note": "Works for 2D layers with a regular (non-separated) animated position: rotation follows the motion tangent. Not applied to 3D layers (Transform.cpp:199 'TODO: auto_orient') nor to separated-dimension positions (Vec2KeyframeAnimator.cpp:288)."
+    },
+    {
+      "category": "layer-type",
+      "name": "Collapse transformations / continuous rasterization",
+      "key": "cl / ct",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp",
+      "note": "Neither key is read anywhere in modules/skottie/src (grep). Precomps always render through their own w/h clip."
+    },
+    {
+      "category": "layer-type",
+      "name": "Motion blur flag",
+      "key": "mb: true",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp",
+      "note": "Key is never read (grep); no motion blur is produced inside Skottie."
+    },
+    {
+      "category": "shape",
+      "name": "Group",
+      "key": "ty: \"gr\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:111",
+      "note": "Reads `it`; nested groups supported. A `bm` on the group is applied to the group draw."
+    },
+    {
+      "category": "shape",
+      "name": "Rectangle",
+      "key": "ty: \"rc\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Rectangle.cpp:34",
+      "note": "Animatable `s`, `p`, `r` (corner radius). `d: 3` reverses direction."
+    },
+    {
+      "category": "shape",
+      "name": "Ellipse",
+      "key": "ty: \"el\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Ellipse.cpp:34",
+      "note": "Animatable `s`, `p`. `d: 3` reverses direction."
+    },
+    {
+      "category": "shape",
+      "name": "Polystar",
+      "key": "ty: \"sr\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/layers/shapelayer/Polystar.cpp:68",
+      "note": "`sy: 1` star, `sy: 2` polygon; animatable `pt`, `p`, `r`, `ir`, `or`. Inner/outer roundness `is`/`os` are bound but never used ('TODO: inner/outer \"roundness\"?'): corners are always sharp."
+    },
+    {
+      "category": "shape",
+      "name": "Polystar with unknown star type",
+      "key": "ty: \"sr\", sy not 1 or 2",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/layers/shapelayer/Polystar.cpp:110",
+      "note": "Logs error 'Unknown polystar type.' and adds no geometry. Missing `sy` hits this too. Verified with wmotion-render."
+    },
+    {
+      "category": "shape",
+      "name": "Path",
+      "key": "ty: \"sh\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:169",
+      "note": "Reads `ks` with `v`, `i`, `o`, `c`; `i`/`o` are optional. Every keyframe must have the same vertex count as the first one, otherwise the whole property fails with error 'Could not parse keyframed property.'"
+    },
+    {
+      "category": "shape",
+      "name": "Group transform",
+      "key": "ty: \"tr\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:356",
+      "note": "2D `a`, `p`, `s`, `r`, `sk`, `sa`, plus `o` opacity."
+    },
+    {
+      "category": "shape",
+      "name": "Trim paths",
+      "key": "ty: \"tm\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/TrimPaths.cpp:37",
+      "note": "Animatable `s`, `e` (percent), `o` (degrees). `m: 1` simultaneous, `m: 2` individually."
+    },
+    {
+      "category": "shape",
+      "name": "Round corners",
+      "key": "ty: \"rd\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/RoundCorners.cpp:32",
+      "note": "Animatable `r`."
+    },
+    {
+      "category": "shape",
+      "name": "Repeater",
+      "key": "ty: \"rp\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Repeater.cpp:139",
+      "note": "Animatable `c`, `o`; `m: 1` below, otherwise above; `tr.a`, `tr.p`, `tr.s`, `tr.r`, `tr.so`, `tr.eo`. Without a `tr` object the repeater is skipped."
+    },
+    {
+      "category": "shape",
+      "name": "Merge paths",
+      "key": "ty: \"mm\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/MergePaths.cpp:41",
+      "note": "`mm` 1 merge, 2 add/union, 3 subtract, 4 intersect, 5 exclude/XOR. Out-of-range values (including 0) fall to XOR. Paints above the merge in the same group are suppressed."
+    },
+    {
+      "category": "shape",
+      "name": "Pucker and bloat",
+      "key": "ty: \"pb\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/PuckerBloat.cpp:150",
+      "note": "Animatable `a` (percent)."
+    },
+    {
+      "category": "shape",
+      "name": "Offset paths",
+      "key": "ty: \"op\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/OffsetPaths.cpp:40",
+      "note": "Animatable `a`, `ml`; `lj` 1 miter, 2 round, 3 bevel."
+    },
+    {
+      "category": "shape",
+      "name": "Zig zag",
+      "key": "ty: \"zz\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:111",
+      "note": "Not in gShapeInfo. Logs error 'Unknown shape.'; the item is skipped and the rest of the group still draws. Verified with wmotion-render."
+    },
+    {
+      "category": "shape",
+      "name": "Twist",
+      "key": "ty: \"tw\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:111",
+      "note": "Not in gShapeInfo. Logs error 'Unknown shape.' Verified with wmotion-render."
+    },
+    {
+      "category": "shape",
+      "name": "No-style paint",
+      "key": "ty: \"no\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:111",
+      "note": "Not in gShapeInfo. Logs error 'Unknown shape.' Verified with wmotion-render."
+    },
+    {
+      "category": "shape",
+      "name": "Any other or missing shape type",
+      "key": "ty: <not listed> / absent",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:216",
+      "note": "The table holds exactly: el, fl, gf, gr, gs, mm, op, pb, rc, rd, rp, sh, sr, st, tm, tr. Anything else, or an item without a string `ty`, logs error 'Unknown shape.' Verified with wmotion-render."
+    },
+    {
+      "category": "shape",
+      "name": "Hidden shape item",
+      "key": "hd: true (on a shape item)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:220",
+      "note": "Unlike the layer-level flag, a number is accepted here too."
+    },
+    {
+      "category": "shape",
+      "name": "Effects on a shape group",
+      "key": "ef (inside a shape group)",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:282",
+      "note": "The group branch only reads `it`; `ef` is never looked at. Verified with wmotion-render."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Solid fill",
+      "key": "ty: \"fl\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:165",
+      "note": "Animatable `c` ([r,g,b] or [r,g,b,a], floats 0..1, clamped) and `o`. Always antialiased."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Solid stroke",
+      "key": "ty: \"st\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:173",
+      "note": "Animatable `c`, `o`, `w`."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Gradient fill",
+      "key": "ty: \"gf\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:250",
+      "note": "Needs `g.p` (colour stop count) and `g.k`; animatable `s`, `e`, `o`."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Gradient stroke",
+      "key": "ty: \"gs\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:259",
+      "note": "Gradient plus the stroke keys `w`, `lc`, `lj`, `ml`, `d`."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Linear gradient",
+      "key": "t: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:50",
+      "note": "Also the default when `t` is absent."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Radial gradient",
+      "key": "t: 2",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:50",
+      "note": "Any `t` other than 1 is treated as radial. Radius is the distance from `s` to `e`."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Radial gradient highlight",
+      "key": "h (length), a (angle)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:104",
+      "note": "Moves the focal point; `h` is clamped just inside -100..100."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Gradient colour and opacity stops",
+      "key": "g.p, g.k",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:144",
+      "note": "`g.k` holds `p` records of (t,r,g,b) followed by any number of (t,a) opacity records; the two lists are merged."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Malformed gradient",
+      "key": "g absent / g.p absent / g.k length mismatch",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:42",
+      "note": "Missing `g` or `g.p` returns a null paint: the shape is not drawn and nothing reaches the Logger. A wrong `g.k` length only prints through SkDebugf and leaves the gradient without stops. Verified with wmotion-render."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Fill rule",
+      "key": "r: 1 / r: 2",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:156",
+      "note": "1 non-zero, 2 even-odd, default 1. Any other value, including 0, becomes even-odd (verified with `r: 0`)."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Stroke dashes",
+      "key": "d: [{v}, ..., {v}]",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:186",
+      "note": "Positional: all entries but the last are dash/gap lengths, the last is the offset; each `v` is animatable. The `n` names are not read. An array with fewer than 2 entries is ignored."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Line cap",
+      "key": "lc: 1 / 2 / 3",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:67",
+      "note": "1 butt, 2 round, 3 square; out of range becomes square."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Line join",
+      "key": "lj: 1 / 2 / 3",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:58",
+      "note": "1 miter, 2 round, 3 bevel; out of range becomes bevel."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Miter limit",
+      "key": "ml",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:56",
+      "note": "Read once as a plain number (default 4). An animated miter limit (`ml2` or an object in `ml`) is not read."
+    },
+    {
+      "category": "fill-stroke",
+      "name": "Blend mode on a fill, stroke or group",
+      "key": "bm (on shape item)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:255",
+      "note": "Same table as layer blend modes."
+    },
+    {
+      "category": "mask-mode",
+      "name": "Add",
+      "key": "mode: \"a\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:61",
+      "note": ""
+    },
+    {
+      "category": "mask-mode",
+      "name": "Subtract",
+      "key": "mode: \"s\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:61",
+      "note": ""
+    },
+    {
+      "category": "mask-mode",
+      "name": "Intersect",
+      "key": "mode: \"i\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:61",
+      "note": ""
+    },
+    {
+      "category": "mask-mode",
+      "name": "Difference",
+      "key": "mode: \"f\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:61",
+      "note": "Implemented as XOR."
+    },
+    {
+      "category": "mask-mode",
+      "name": "None",
+      "key": "mode: \"n\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:181",
+      "note": "The mask is skipped, as intended. This is the mode to use for a mask that only carries a text path."
+    },
+    {
+      "category": "mask-mode",
+      "name": "Lighten",
+      "key": "mode: \"l\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/Layer.cpp:188",
+      "note": "Logs warning \"Unsupported mask mode: 'l'.\" and skips that mask. Verified with wmotion-render."
+    },
+    {
+      "category": "mask-mode",
+      "name": "Darken",
+      "key": "mode: \"d\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/Layer.cpp:188",
+      "note": "Logs warning \"Unsupported mask mode: 'd'.\" and skips that mask. Verified with wmotion-render."
+    },
+    {
+      "category": "mask-mode",
+      "name": "Missing or malformed mode",
+      "key": "mode absent / not one character",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/Layer.cpp:176",
+      "note": "Logs error 'Invalid mask mode.' Any other single character logs \"Unsupported mask mode: '%c'.\""
+    },
+    {
+      "category": "mask-mode",
+      "name": "Mask path",
+      "key": "pt",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:192",
+      "note": "Animatable. A path that fails to parse logs error 'Could not parse mask path.'"
+    },
+    {
+      "category": "mask-mode",
+      "name": "Mask opacity",
+      "key": "o",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:94",
+      "note": "Animatable, percent."
+    },
+    {
+      "category": "mask-mode",
+      "name": "Mask feather",
+      "key": "f",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:96",
+      "note": "Animatable [x, y]; approximated with a blur of sigma = feather x 0.38."
+    },
+    {
+      "category": "mask-mode",
+      "name": "Mask inverted",
+      "key": "inv: true",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:200",
+      "note": ""
+    },
+    {
+      "category": "mask-mode",
+      "name": "Mask expansion",
+      "key": "x",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp:82",
+      "note": "MaskAdapter binds only `o` and `f`; `x` is never read, so the mask keeps its drawn outline."
+    },
+    {
+      "category": "track-matte",
+      "name": "Alpha matte",
+      "key": "tt: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:553",
+      "note": ""
+    },
+    {
+      "category": "track-matte",
+      "name": "Alpha inverted matte",
+      "key": "tt: 2",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:553",
+      "note": ""
+    },
+    {
+      "category": "track-matte",
+      "name": "Luma matte",
+      "key": "tt: 3",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:553",
+      "note": ""
+    },
+    {
+      "category": "track-matte",
+      "name": "Luma inverted matte",
+      "key": "tt: 4",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:553",
+      "note": ""
+    },
+    {
+      "category": "track-matte",
+      "name": "Unknown matte mode",
+      "key": "tt: 5+",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/Layer.cpp:576",
+      "note": "Logs error 'Unknown track matte mode: %zu\\n'; the layer is drawn unmatted. Verified with wmotion-render."
+    },
+    {
+      "category": "track-matte",
+      "name": "Matte parent",
+      "key": "tp: <ind>",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:562",
+      "note": "Matte source is the layer whose `ind` equals `tp`. Without `tp` the previous layer in the array is used. The source is hidden only if it carries `td: 1` or `hd: true`; blend modes are not applied to the matte source."
+    },
+    {
+      "category": "blend-mode",
+      "name": "Normal",
+      "key": "bm: 0",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": "Default; no blender attached."
+    },
+    {
+      "category": "blend-mode",
+      "name": "Multiply",
+      "key": "bm: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Screen",
+      "key": "bm: 2",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Overlay",
+      "key": "bm: 3",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Darken",
+      "key": "bm: 4",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Lighten",
+      "key": "bm: 5",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Color dodge",
+      "key": "bm: 6",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Color burn",
+      "key": "bm: 7",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Hard light",
+      "key": "bm: 8",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Soft light",
+      "key": "bm: 9",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Difference",
+      "key": "bm: 10",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Exclusion",
+      "key": "bm: 11",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Hue",
+      "key": "bm: 12",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Saturation",
+      "key": "bm: 13",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Color",
+      "key": "bm: 14",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Luminosity",
+      "key": "bm: 15",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": ""
+    },
+    {
+      "category": "blend-mode",
+      "name": "Add",
+      "key": "bm: 16",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "note": "Maps to SkBlendMode::kPlus."
+    },
+    {
+      "category": "blend-mode",
+      "name": "Hard mix",
+      "key": "bm: 17",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/BlendModes.cpp:28",
+      "note": "Custom runtime-effect blender. Renders without a log (verified)."
+    },
+    {
+      "category": "blend-mode",
+      "name": "Any higher mode",
+      "key": "bm: 18+",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/BlendModes.cpp:92",
+      "note": "Logs warning 'Unsupported blend mode %zu\\n' and draws with normal blending. Verified with wmotion-render."
+    },
+    {
+      "category": "effect",
+      "name": "Effect lookup by match name",
+      "key": "ef[].mn",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/Effects.cpp:73",
+      "note": "Effects are identified by `mn` against the 29-entry table. Effect parameters are positional: the Nth entry of the effect's own `ef` array, read from its `v`; parameter names are ignored."
+    },
+    {
+      "category": "effect",
+      "name": "Legacy numeric effect type fallback",
+      "key": "ef[].ty: 20 / 21 / 23 / 25 / 26 / 29",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/Effects.cpp:89",
+      "note": "Used only when `mn` is absent or not in the table: 20 tint, 21 fill, 23 tritone, 25 drop shadow, 26 radial wipe, 29 gaussian blur. No other `ty` is recognised."
+    },
+    {
+      "category": "effect",
+      "name": "Unsupported effect",
+      "key": "mn not in table and ty not in fallback",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Logs warning 'Unsupported layer effect: %s' with the match name, or '(unknown)' when `mn` is absent; the effect is skipped. Verified with wmotion-render."
+    },
+    {
+      "category": "effect",
+      "name": "Effect enabled flag",
+      "key": "ef[].en: 0",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/effects/Effects.cpp:114",
+      "note": "`en` is never read: an effect marked disabled is still applied (verified: output with `en: 0` is identical to `en: 1`)."
+    },
+    {
+      "category": "effect",
+      "name": "Effect without parameter array",
+      "key": "ef[] entry lacking `ef`",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/effects/Effects.cpp:126",
+      "note": "A recognised effect whose own `ef` array is missing is skipped without a log. Verified with wmotion-render."
+    },
+    {
+      "category": "effect",
+      "name": "SkSL effects enabled in this build",
+      "key": "SK_ENABLE_SKOTTIE_SKSLEFFECT",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/SkSLEffect.cpp:56",
+      "note": "Defined by modules/skottie/BUILD.gn public_config, so both SkSL entries below are compiled in."
+    },
+    {
+      "category": "effect",
+      "name": "Black & White",
+      "key": "mn: \"ADBE Black&White\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/BlackAndWhiteEffect.cpp:91",
+      "note": "Reds, yellows, greens, cyans, blues, magentas (params 0-5). Tint and tint colour (6, 7) are a TODO and ignored."
+    },
+    {
+      "category": "effect",
+      "name": "Brightness & Contrast",
+      "key": "mn: \"ADBE Brightness & Contrast 2\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/BrightnessContrastEffect.cpp:156",
+      "note": "Brightness, contrast, use-legacy (params 0-2)."
+    },
+    {
+      "category": "effect",
+      "name": "Bulge",
+      "key": "mn: \"ADBE Bulge\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/BulgeEffect.cpp:193",
+      "note": "Horizontal radius, vertical radius, centre, height (0-3). Taper, antialiasing and pinning (4-6) are not read."
+    },
+    {
+      "category": "effect",
+      "name": "Corner Pin",
+      "key": "mn: \"ADBE Corner Pin\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/CornerPinEffect.cpp:48",
+      "note": "Four corner points (0-3)."
+    },
+    {
+      "category": "effect",
+      "name": "Displacement Map",
+      "key": "mn: \"ADBE Displacement Map\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/DisplacementMapEffect.cpp:258",
+      "note": "Map layer, selectors, max displacement, map/edge behaviour, expand output (0-7). Hue, lightness and saturation selectors are not implemented ('TODO: RGB->HSL stage')."
+    },
+    {
+      "category": "effect",
+      "name": "Drop Shadow",
+      "key": "mn: \"ADBE Drop Shadow\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/DropShadowEffect.cpp:39",
+      "note": "Colour, opacity, direction, distance, softness, shadow-only (0-5)."
+    },
+    {
+      "category": "effect",
+      "name": "Levels",
+      "key": "mn: \"ADBE Easy Levels2\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/LevelsEffect.cpp:132",
+      "note": "Channel, input black/white, gamma, output black/white, clip flags (0, 2-8)."
+    },
+    {
+      "category": "effect",
+      "name": "Fill",
+      "key": "mn: \"ADBE Fill\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/FillEffect.cpp:51",
+      "note": "Only colour (2) and opacity (6). Fill mask, all masks, invert and feather (0, 1, 3-5) are not read."
+    },
+    {
+      "category": "effect",
+      "name": "Fractal Noise",
+      "key": "mn: \"ADBE Fractal Noise\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/FractalNoiseEffect.cpp:392",
+      "note": "Fractal/noise type, transform, complexity, sub settings, evolution are read. Source marks invert, contrast, brightness and opacity as TODO, and perspective offset (13) and blending mode (30) are not read."
+    },
+    {
+      "category": "effect",
+      "name": "Gaussian Blur",
+      "key": "mn: \"ADBE Gaussian Blur 2\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/GaussianBlurEffect.cpp:51",
+      "note": "Blurriness, dimensions (1 both, 2 horizontal, 3 vertical), repeat edge pixels (0-2)."
+    },
+    {
+      "category": "effect",
+      "name": "Transform",
+      "key": "mn: \"ADBE Geometry2\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/TransformEffect.cpp:82",
+      "note": "Anchor, position, uniform scale, scale height/width, skew, skew axis, rotation, opacity (0-8). Shutter angle and sampling (9-11) are not read."
+    },
+    {
+      "category": "effect",
+      "name": "Hue/Saturation",
+      "key": "mn: \"ADBE HUE SATURATION\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/HueSaturationEffect.cpp:136",
+      "note": "Master hue, saturation, lightness only, and only when channel control is Master (1); other channels produce no filter. Colorize (5-8) is a TODO."
+    },
+    {
+      "category": "effect",
+      "name": "Invert",
+      "key": "mn: \"ADBE Invert\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/InvertEffect.cpp:49",
+      "note": "Channel selector (RGB, R, G, B, HLS, H, L, S, YIQ, Y, I, Q, A). Only param 0 is bound; blend-with-original is not read."
+    },
+    {
+      "category": "effect",
+      "name": "Linear Wipe",
+      "key": "mn: \"ADBE Linear Wipe\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/LinearWipeEffect.cpp:55",
+      "note": "Completion, angle, feather (0-2)."
+    },
+    {
+      "category": "effect",
+      "name": "Directional Blur",
+      "key": "mn: \"ADBE Motion Blur\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/DirectionalBlur.cpp:39",
+      "note": "Direction, blur length (0-1)."
+    },
+    {
+      "category": "effect",
+      "name": "Levels (Individual Controls)",
+      "key": "mn: \"ADBE Pro Levels2\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/LevelsEffect.cpp:198",
+      "note": "Per-channel RGB/R/G/B/A in/out/gamma plus clip flags."
+    },
+    {
+      "category": "effect",
+      "name": "Radial Wipe",
+      "key": "mn: \"ADBE Radial Wipe\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/RadialWipeEffect.cpp:102",
+      "note": "Completion, start angle, centre, wipe direction (0-3). Feather (4) is bound but disabled ('TODO: this feature is disabled ATM')."
+    },
+    {
+      "category": "effect",
+      "name": "Gradient Ramp",
+      "key": "mn: \"ADBE Ramp\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/GradientEffect.cpp:122",
+      "note": "Start/end point and colour, ramp shape (0-4). Scatter and blend-with-original (5, 6) are bound but unused ('TODO: blend, scatter')."
+    },
+    {
+      "category": "effect",
+      "name": "Sharpen",
+      "key": "mn: \"ADBE Sharpen\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/SharpenEffect.cpp:41",
+      "note": "Amount (0)."
+    },
+    {
+      "category": "effect",
+      "name": "Shift Channels",
+      "key": "mn: \"ADBE Shift Channels\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/ShiftChannelsEffect.cpp:88",
+      "note": "Sources alpha, red, green, blue, luminance, full on, full off work. Hue, lightness and saturation sources are TODO and yield zero."
+    },
+    {
+      "category": "effect",
+      "name": "Threshold",
+      "key": "mn: \"ADBE Threshold2\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/ThresholdEffect.cpp:61",
+      "note": "Level (0)."
+    },
+    {
+      "category": "effect",
+      "name": "Motion Tile",
+      "key": "mn: \"ADBE Tile\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/MotionTileEffect.cpp:208",
+      "note": "Tile centre, tile width/height, output width/height, mirror edges, phase, horizontal phase shift (0-7)."
+    },
+    {
+      "category": "effect",
+      "name": "Tint",
+      "key": "mn: \"ADBE Tint\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/TintEffect.cpp:49",
+      "note": "Map black to, map white to, amount (0-2)."
+    },
+    {
+      "category": "effect",
+      "name": "Tritone",
+      "key": "mn: \"ADBE Tritone\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/TritoneEffect.cpp:50",
+      "note": "Highlights, midtones, shadows, blend with original (0-3)."
+    },
+    {
+      "category": "effect",
+      "name": "Venetian Blinds",
+      "key": "mn: \"ADBE Venetian Blinds\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/VenetianBlindsEffect.cpp:54",
+      "note": "Completion, direction, width, feather (0-3)."
+    },
+    {
+      "category": "effect",
+      "name": "CC Sphere",
+      "key": "mn: \"CC Sphere\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/SphereEffect.cpp:122",
+      "note": "Rotation, radius, offset, render mode, light and shading values. 'metal' and 'reflective' parameters are ignored (source TODO)."
+    },
+    {
+      "category": "effect",
+      "name": "CC Toner",
+      "key": "mn: \"CC Toner\"",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/CCTonerEffect.cpp:44",
+      "note": "Tone mode and five colours (0-5). Blend with original (6) is declared but not bound."
+    },
+    {
+      "category": "effect",
+      "name": "SkSL colour filter (Skottie extension)",
+      "key": "mn: \"SkSL Color Filter\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/SkSLEffect.cpp:292",
+      "note": "Param 0 carries the shader text in `sh`; later params are uniforms by `nm`. A compile failure logs error 'Failed to parse SkSL shader: %s'."
+    },
+    {
+      "category": "effect",
+      "name": "SkSL shader (Skottie extension)",
+      "key": "mn: \"SkSL Shader\"",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/effects/SkSLEffect.cpp:281",
+      "note": "As above; child params with `ty: 99` bind the layer content, `ty: 98` an image asset."
+    },
+    {
+      "category": "effect",
+      "name": "Glow",
+      "key": "mn: \"ADBE Glo2\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Glo2' and is skipped. Verified with wmotion-render."
+    },
+    {
+      "category": "effect",
+      "name": "Fast Box Blur",
+      "key": "mn: \"ADBE Box Blur2\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Box Blur2' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Radial Blur",
+      "key": "mn: \"ADBE Radial Blur\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Radial Blur' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Camera Lens Blur",
+      "key": "mn: \"ADBE Camera Lens Blur\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Camera Lens Blur' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Stroke",
+      "key": "mn: \"ADBE Stroke\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Stroke' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Roughen Edges",
+      "key": "mn: \"ADBE Roughen Edges\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Roughen Edges' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Turbulent Displace",
+      "key": "mn: \"ADBE Turbulent Displace\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Turbulent Displace' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Wave Warp",
+      "key": "mn: \"ADBE Wave Warp\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Wave Warp' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Twirl",
+      "key": "mn: \"ADBE Twirl\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Twirl' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Ripple",
+      "key": "mn: \"ADBE Ripple\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Ripple' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Spherize",
+      "key": "mn: \"ADBE Spherize\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Spherize' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Mesh Warp",
+      "key": "mn: \"ADBE MESH WARP\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE MESH WARP' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Puppet",
+      "key": "mn: \"ADBE FreePin3\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE FreePin3' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Simple Choker",
+      "key": "mn: \"ADBE Simple Choker\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Simple Choker' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Matte Choker",
+      "key": "mn: \"ADBE Matte Choker\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Matte Choker' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Set Matte",
+      "key": "mn: \"ADBE Set Matte3\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Set Matte3' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Offset",
+      "key": "mn: \"ADBE Offset\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Offset' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Mosaic",
+      "key": "mn: \"ADBE Mosaic\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Mosaic' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Posterize",
+      "key": "mn: \"ADBE Posterize\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Posterize' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Noise",
+      "key": "mn: \"ADBE Noise\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Noise' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Curves",
+      "key": "mn: \"ADBE CurvesCustom\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE CurvesCustom' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Color Balance (HLS)",
+      "key": "mn: \"ADBE Color Balance (HLS)\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Color Balance (HLS)' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Exposure",
+      "key": "mn: \"ADBE Exposure2\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Exposure2' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "4-Color Gradient",
+      "key": "mn: \"ADBE 4ColorGradient\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE 4ColorGradient' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same."
+    },
+    {
+      "category": "effect",
+      "name": "Expression controls (slider, colour, point, ...)",
+      "key": "mn: \"ADBE Slider Control\"",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:40",
+      "note": "Not in gBuilderInfo (lines 42-70), so it logs warning 'Unsupported layer effect: ADBE Slider Control' and is skipped. Match name is the commonly exported one; any name outside the table behaves the same. Harmless on its own, but expressions that read such controls are not evaluated either."
+    },
+    {
+      "category": "layer-style",
+      "name": "Stroke",
+      "key": "sy[].ty: 0",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:153",
+      "note": "Table entry is nullptr. Logs warning 'Unsupported layer style.' Verified with wmotion-render."
+    },
+    {
+      "category": "layer-style",
+      "name": "Drop shadow",
+      "key": "sy[].ty: 1",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/ShadowStyles.cpp:44",
+      "note": "Only `c`, `o`, `a`, `s`, `d` are bound (colour, opacity, angle, size, distance). Every other key of the style (spread/choke, noise, blend mode, knock-out) is ignored."
+    },
+    {
+      "category": "layer-style",
+      "name": "Inner shadow",
+      "key": "sy[].ty: 2",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/ShadowStyles.cpp:44",
+      "note": "Same five keys as drop shadow; everything else ignored."
+    },
+    {
+      "category": "layer-style",
+      "name": "Outer glow",
+      "key": "sy[].ty: 3",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/GlowStyles.cpp:43",
+      "note": "Only `c`, `o`, `s`, `ch` are used (colour, opacity, size, choke/spread). Range, jitter, noise and blend mode are ignored."
+    },
+    {
+      "category": "layer-style",
+      "name": "Inner glow",
+      "key": "sy[].ty: 4",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/GlowStyles.cpp:43",
+      "note": "`c`, `o`, `s`, `ch` plus `sr` (1 edge, 2 centre). Range, jitter, noise and blend mode are ignored."
+    },
+    {
+      "category": "layer-style",
+      "name": "Bevel and emboss",
+      "key": "sy[].ty: 5",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:153",
+      "note": "Beyond the 5-entry table. Logs warning 'Unsupported layer style.' Verified with wmotion-render."
+    },
+    {
+      "category": "layer-style",
+      "name": "Satin",
+      "key": "sy[].ty: 6",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:153",
+      "note": "Beyond the table. Logs warning 'Unsupported layer style.'"
+    },
+    {
+      "category": "layer-style",
+      "name": "Color overlay",
+      "key": "sy[].ty: 7",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:153",
+      "note": "Beyond the table. Logs warning 'Unsupported layer style.'"
+    },
+    {
+      "category": "layer-style",
+      "name": "Gradient overlay",
+      "key": "sy[].ty: 8",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:153",
+      "note": "Beyond the table. Logs warning 'Unsupported layer style.' Verified with wmotion-render."
+    },
+    {
+      "category": "layer-style",
+      "name": "Any other or missing style type",
+      "key": "sy[].ty: 9+ / absent",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/effects/Effects.cpp:172",
+      "note": "Logs warning 'Unsupported layer style.'"
+    },
+    {
+      "category": "text",
+      "name": "Font declaration",
+      "key": "fonts.list[]: fName, fFamily, fStyle, fPath, ascent",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/TextLayer.cpp:182",
+      "note": "`fName`, `fFamily` (non-empty) and `fStyle` are required, else error 'Invalid font.' Text documents refer to the font by `fName` through `f`. `ascent` positions the first baseline."
+    },
+    {
+      "category": "text",
+      "name": "Font loaded through the ResourceProvider",
+      "key": "fName / fPath -> loadTypeface",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/TextLayer.cpp:265",
+      "note": "First choice: ResourceProvider::loadTypeface(fName, fPath). In this project that means a font registered under `fName` in the job, or a data URI in `fPath`."
+    },
+    {
+      "category": "text",
+      "name": "System font fallback by family and style",
+      "key": "fFamily / fStyle -> SkFontMgr",
+      "support": "partial",
+      "logged": true,
+      "source": "modules/skottie/src/layers/TextLayer.cpp:275",
+      "note": "Skottie can match fFamily/fStyle through an SkFontMgr, but this project's builder (skottie_player/wmotion_core/AnimationBuilder.cpp) sets none. An unregistered font logs error 'Could not load typeface for %s|%s because no SkFontMgr provided.' and later warning \"Missing %zu glyphs for '%s'.\"; no glyphs are drawn. Verified with wmotion-render."
+    },
+    {
+      "category": "text",
+      "name": "Unknown font name in a text document",
+      "key": "t.d.k[].s.f not in fonts.list",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/text/TextValue.cpp:48",
+      "note": "Logs error 'Unknown font: \"%s\".' followed by 'Could not parse keyframed property.'; the layer shows no text. Verified with wmotion-render."
+    },
+    {
+      "category": "text",
+      "name": "Variable font axes",
+      "key": "fonts.list[].fVariation: {\"wght\": 700, ...}",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/TextLayer.cpp:116",
+      "note": "Four-character axis tags with numeric values, applied to the resolved typeface."
+    },
+    {
+      "category": "text",
+      "name": "Glyph-path fonts",
+      "key": "chars[] (ch, fFamily, style, w, data.shapes)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/TextLayer.cpp:311",
+      "note": "Builds a custom typeface from static paths. Used only for fonts that could not be resolved natively (kPreferEmbeddedFonts is not set here), unless a composition glyph is present. `ch` must be a single code point up to U+FFFF; errors log 'Invalid glyph.' or 'Font not found (%s, %s).'"
+    },
+    {
+      "category": "text",
+      "name": "Composition glyphs",
+      "key": "chars[].data: {refId, ip, op, ks} with t: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/Font.cpp:157",
+      "note": "A glyph drawn by a precomposition: `data` follows the precomp layer format and is recognised by a non-zero `ip` or `op`. Any glyph marked `t: 1` makes embedded fonts take priority over native ones."
+    },
+    {
+      "category": "text",
+      "name": "Point text",
+      "key": "t.d.k[].s without sz",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:107",
+      "note": "Baseline-anchored; line breaks only at explicit newlines. `f`, `t`, `s`, `lh` are all required or the document fails to parse."
+    },
+    {
+      "category": "text",
+      "name": "Box (paragraph) text",
+      "key": "sz: [w, h], ps: [x, y]",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:69",
+      "note": "Wraps inside the box. `m: 0/1` can force point/paragraph mode."
+    },
+    {
+      "category": "text",
+      "name": "Justification left, right, center",
+      "key": "j: 0 / 1 / 2",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:60",
+      "note": ""
+    },
+    {
+      "category": "text",
+      "name": "Justify modes",
+      "key": "j: 3 / 4 / 5 / 6",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/text/TextValue.cpp:65",
+      "note": "The value is clamped to the 3-entry table, so every justify variant renders as centered text with no log (verified: `j: 3` output equals `j: 2`)."
+    },
+    {
+      "category": "text",
+      "name": "Text direction",
+      "key": "d: 0 / 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:84",
+      "note": "0 left-to-right, 1 right-to-left."
+    },
+    {
+      "category": "text",
+      "name": "Auto-resize (Skottie extension)",
+      "key": "rs: 0 / 1 / 2 (legacy sk_rs)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:91",
+      "note": "0 none, 1 scale to fit, 2 downscale to fit the box; `mf` / `xf` bound the font size."
+    },
+    {
+      "category": "text",
+      "name": "Vertical alignment (Skottie extension)",
+      "key": "vj: 0..5 (legacy sk_vj)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:133",
+      "note": "0-2 top/center/bottom, 3-5 visual top/center/bottom. An unknown value logs warning \"Ignoring unknown 'vj' value: %zu\"."
+    },
+    {
+      "category": "text",
+      "name": "Maximum line count (Skottie extension)",
+      "key": "xl",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:104",
+      "note": "Used together with auto-resize."
+    },
+    {
+      "category": "text",
+      "name": "Line height and baseline shift",
+      "key": "lh, ls",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:41",
+      "note": ""
+    },
+    {
+      "category": "text",
+      "name": "Tracking on the text document",
+      "key": "t.d.k[].s.tr",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/text/TextValue.cpp:32",
+      "note": "`tr` is not read by the document parser. Tracking only works through a text animator (`t.a[].a.t`). Verified with wmotion-render."
+    },
+    {
+      "category": "text",
+      "name": "All caps",
+      "key": "ca: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:122",
+      "note": ""
+    },
+    {
+      "category": "text",
+      "name": "Small caps and other caps values",
+      "key": "ca: 2 / 3",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/text/TextValue.cpp:126",
+      "note": "Clamped to the 2-entry table, so they render as full uppercase with no log (verified: `ca: 2` output equals `ca: 1`)."
+    },
+    {
+      "category": "text",
+      "name": "Text fill and stroke",
+      "key": "fc, sc, sw, of, lj",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:190",
+      "note": "`fc`/`sc` colour arrays, `sw` width, `of` true draws stroke over fill, `lj` 1/2/3 join."
+    },
+    {
+      "category": "text",
+      "name": "Text decorations (underline, strikethrough)",
+      "key": "(no key)",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/text/TextValue.cpp",
+      "note": "The document parser reads no decoration key."
+    },
+    {
+      "category": "text",
+      "name": "Text document keyframes",
+      "key": "t.d.k with several entries",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/TextKeyframeAnimator.cpp:39",
+      "note": "Switches between whole documents at each keyframe time; never interpolated."
+    },
+    {
+      "category": "text",
+      "name": "Text animator properties",
+      "key": "t.a[].a: p, s, r, rx, ry, o, fc, sc, fo, so, sw, t, ls, bl",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextAnimator.cpp:200",
+      "note": "Position, scale, rotation, opacity, fill/stroke colour, fill/stroke opacity, stroke width, tracking, line spacing, blur."
+    },
+    {
+      "category": "text",
+      "name": "Text animator anchor, skew, HSB",
+      "key": "t.a[].a: a, sk, sa, fh, fs, fb",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/text/TextAnimator.cpp:200",
+      "note": "Not bound, so they have no effect and nothing is logged (verified for `sk` and `a`)."
+    },
+    {
+      "category": "text",
+      "name": "Range selector",
+      "key": "t.a[].s with t: 0",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/RangeSelector.cpp:227",
+      "note": "Animatable `s`, `e`, `o`, `a`, `ne`, `xe`, and `sm` (square shape only)."
+    },
+    {
+      "category": "text",
+      "name": "Range selector shapes",
+      "key": "sh: 1..6",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/RangeSelector.cpp:266",
+      "note": "Square, ramp up, ramp down, triangle, round, smooth. Other values log warning \"Ignoring unknown range selector shape '%d'\" and use square."
+    },
+    {
+      "category": "text",
+      "name": "Range selector units",
+      "key": "r: 1 / 2",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/RangeSelector.cpp:250",
+      "note": "Percentage or index. Other values log warning \"Ignoring unknown range selector units '%d'\"."
+    },
+    {
+      "category": "text",
+      "name": "Range selector based-on",
+      "key": "b: 1..4",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/RangeSelector.cpp:255",
+      "note": "Characters, characters excluding spaces, words, lines. Other values log warning \"Ignoring unknown range selector domain '%d'\"."
+    },
+    {
+      "category": "text",
+      "name": "Range selector randomize order",
+      "key": "rn: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/RangeSelector.cpp:276",
+      "note": ""
+    },
+    {
+      "category": "text",
+      "name": "Range selector modes other than add",
+      "key": "m: 2+",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/text/RangeSelector.cpp:262",
+      "note": "Only `m: 1` (add) exists. Others log warning \"Ignoring unknown range selector mode '%d'\" and behave as add. Verified with wmotion-render."
+    },
+    {
+      "category": "text",
+      "name": "Expression and wiggly selectors",
+      "key": "t.a[].s with t: 1 (or other)",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/text/RangeSelector.cpp:243",
+      "note": "Logs warning \"Ignoring unsupported selector type '%d'\". The animator is kept without a selector, which means it applies to all characters at full strength. Verified with wmotion-render."
+    },
+    {
+      "category": "text",
+      "name": "Anchor point grouping and alignment",
+      "key": "t.m.g: 1..4, t.m.a",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextAdapter.cpp:352",
+      "note": "Character, word, line, all; out-of-range is clamped."
+    },
+    {
+      "category": "text",
+      "name": "Per-character 3D",
+      "key": "t.a[].a.rx / ry, 3-component p",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/text/TextAdapter.cpp:991",
+      "note": "X/Y rotation and Z position are always applied per glyph as a 4x4 matrix; no enabling flag is read. Perspective only appears when the layer itself is 3D under a camera. Not checked visually."
+    },
+    {
+      "category": "text",
+      "name": "Text on path",
+      "key": "t.p: m, f, l, p, r",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/text/TextAdapter.cpp:414",
+      "note": "`m` indexes `masksProperties`; first/last margin, perpendicular and reverse are animatable. Force alignment `a` is a TODO. The referenced mask still clips the layer unless its mode is \"n\"."
+    },
+    {
+      "category": "text",
+      "name": "Complex text shaping",
+      "key": "(builder setting)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextShaper.cpp",
+      "note": "This project installs the HarfBuzz shaping factory (wmotion_core/AnimationBuilder.cpp); Skottie's own default would be the primitive shaper."
+    },
+    {
+      "category": "time",
+      "name": "Composition timing",
+      "key": "fr, ip, op, w, h",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Skottie.cpp:401",
+      "note": "All required to be sane; otherwise error 'Invalid animation params (size: [...], frame rate: ..., in-point: ..., out-point: ...)' and no animation. Out point is exclusive."
+    },
+    {
+      "category": "time",
+      "name": "Layer in and out points",
+      "key": "ip, op",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:280",
+      "note": "Layer is visible for ip <= t < op. Transform animators keep running while invisible so children still follow."
+    },
+    {
+      "category": "time",
+      "name": "Time remapping",
+      "key": "tm (on a precomp layer)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/PrecompLayer.cpp:183",
+      "note": "Animatable value in seconds, multiplied by the frame rate. When present it replaces `st`/`sr`."
+    },
+    {
+      "category": "time",
+      "name": "Start time",
+      "key": "st",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/PrecompLayer.cpp:187",
+      "note": "Read on precomp layers only, where it offsets the nested animation. Other layer types do not read it; their keyframe times are used as written."
+    },
+    {
+      "category": "time",
+      "name": "Time stretch",
+      "key": "sr",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/layers/PrecompLayer.cpp:188",
+      "note": "Honoured on precomp layers only (nested time is divided by `sr`). Ignored on shape, text, solid, image and null layers (verified: a shape layer with `sr: 2` renders the same as `sr: 1`)."
+    },
+    {
+      "category": "precomp",
+      "name": "Nested precompositions",
+      "key": "ty: 0 with refId -> assets[].layers",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/PrecompLayer.cpp:208",
+      "note": "Any depth. A reference cycle logs error \"Asset cycle detected for: '%s'\"."
+    },
+    {
+      "category": "precomp",
+      "name": "Missing precomp reference",
+      "key": "refId absent / not in assets",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/Composition.cpp:31",
+      "note": "Logs error 'Layer missing refId.' or \"Asset not found: '%s'.\"; the layer draws nothing. Verified with wmotion-render."
+    },
+    {
+      "category": "precomp",
+      "name": "Layer size clipping",
+      "key": "w, h (on a layer)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Layer.cpp:471",
+      "note": "Any layer carrying both `w` and `h` is clipped to that rectangle, antialiased. For precomps this is the usual composition bounds clip."
+    },
+    {
+      "category": "precomp",
+      "name": "Root composition clipping",
+      "key": "top-level w, h",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Skottie.cpp:493",
+      "note": "Animation::render clips to the composition size unless the caller passes kDisableTopLevelClipping."
+    },
+    {
+      "category": "precomp",
+      "name": "External precomp interception",
+      "key": "PrecompInterceptor",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/layers/PrecompLayer.cpp:103",
+      "note": "Hook exists in Skottie, but this project installs no interceptor, so every precomp comes from `assets`."
+    },
+    {
+      "category": "slot",
+      "name": "Slot substitution at load",
+      "key": "top-level slots.<id>.p + sid on a property",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/Animator.cpp:61",
+      "note": "Any animatable property object carrying `sid` takes its value/keyframes from `slots[sid].p` (verified with a fill colour)."
+    },
+    {
+      "category": "slot",
+      "name": "Color slot",
+      "key": "sid on a colour property",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/VectorKeyframeAnimator.cpp:317",
+      "note": "Tracked in SlotManager (setColorSlot)."
+    },
+    {
+      "category": "slot",
+      "name": "Scalar slot",
+      "key": "sid on a scalar property",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/ScalarKeyframeAnimator.cpp:124",
+      "note": "Tracked in SlotManager (setScalarSlot)."
+    },
+    {
+      "category": "slot",
+      "name": "Vec2 slot",
+      "key": "sid on a 2D property",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/Vec2KeyframeAnimator.cpp:277",
+      "note": "Tracked in SlotManager (setVec2Slot)."
+    },
+    {
+      "category": "slot",
+      "name": "Image slot",
+      "key": "sid on an image asset",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/FootageLayer.cpp:100",
+      "note": "Asset fields are taken from `slots[sid].p`; tracked in SlotManager (setImageSlot)."
+    },
+    {
+      "category": "slot",
+      "name": "Text slot",
+      "key": "sid on t.d",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Skottie.cpp:258",
+      "note": "Tracked in SlotManager (setTextSlot)."
+    },
+    {
+      "category": "slot",
+      "name": "Slots of other property types",
+      "key": "sid on a path, gradient or 3D vector property",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/SlotManager.cpp:180",
+      "note": "Load-time substitution still happens, but SlotManager has no setter for these types, so they cannot be changed afterwards."
+    },
+    {
+      "category": "slot",
+      "name": "Unresolved slot id",
+      "key": "sid without slots / sid not in slots",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/animator/Animator.cpp:64",
+      "note": "Logs warning 'Slotid found but no slots were found in the json. Using default values.' or \"Specified slotID not found in 'slots'. Using default values.\" and keeps the property's own value. For image assets the text ends in 'Using default asset.' Verified with wmotion-render."
+    },
+    {
+      "category": "slot",
+      "name": "Changing slots at run time",
+      "key": "SlotManager API",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/SlotManager.cpp:54",
+      "note": "Skottie exposes Animation::Builder::getSlotManager(), but nothing under skottie_player/wmotion_core or the render tool calls it; slots only act as load-time defaults here."
+    },
+    {
+      "category": "marker",
+      "name": "Composition markers",
+      "key": "markers[]: cm, tm, dr",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Skottie.cpp:195",
+      "note": "Markers are only forwarded to a MarkerObserver and never affect rendering. This project installs no observer, so they are skipped before any validation (verified: no log even for a malformed marker). With an observer, a bad entry would log warning 'Ignoring unexpected marker.'"
+    },
+    {
+      "category": "marker",
+      "name": "Layer markers",
+      "key": "(per-layer marker keys)",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Layer.cpp",
+      "note": "No layer-level marker key is read (grep)."
+    },
+    {
+      "category": "expression",
+      "name": "Property expressions",
+      "key": "x on any property",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/animator/Animator.cpp:83",
+      "note": "Evaluated only through an ExpressionManager, and this project installs none. Each such property logs warning 'Expression encountered but ExpressionManager not provided.' and falls back to its `k` value or keyframes. Verified with wmotion-render."
+    },
+    {
+      "category": "transform",
+      "name": "2D transform",
+      "key": "ks: a, p, s, r",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Transform.cpp:114",
+      "note": "All animatable. When `r` is absent, `rz` is used as the 2D rotation."
+    },
+    {
+      "category": "transform",
+      "name": "Skew",
+      "key": "ks: sk, sa",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Transform.cpp:50",
+      "note": "Skew angle is clamped to +/-85 degrees."
+    },
+    {
+      "category": "transform",
+      "name": "Opacity",
+      "key": "ks.o",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Skottie.cpp:114",
+      "note": "Animatable, percent. Not inherited from parents."
+    },
+    {
+      "category": "transform",
+      "name": "Separated position",
+      "key": "ks.p: {s: true, x: {...}, y: {...}, z: {...}}",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/Vec2KeyframeAnimator.cpp:282",
+      "note": "Each component is its own scalar property. `z` is read for 3D layers only. No auto-orient with this form."
+    },
+    {
+      "category": "transform",
+      "name": "Top-level split position keys",
+      "key": "ks.px / ks.py / ks.pz",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Transform.cpp:117",
+      "note": "Not read; only `ks.p` is. A transform written with px/py and no `p` stays at position 0,0."
+    },
+    {
+      "category": "transform",
+      "name": "3D transform",
+      "key": "ddd: 1 with ks: a, p, s (3 components), rx, ry, rz, or",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Transform.cpp:148",
+      "note": "Orientation and axis rotations are summed. Skew is not part of the 3D adapter."
+    },
+    {
+      "category": "transform",
+      "name": "3D position motion paths",
+      "key": "ti / to on a 3D layer position",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/animator/VectorKeyframeAnimator.cpp:251",
+      "note": "3D properties use the generic vector animator, which ignores spatial tangents: motion is a straight line between keyframes (verified: identical output with and without ti/to)."
+    },
+    {
+      "category": "transform",
+      "name": "Default 3D camera",
+      "key": "top-level ddd: 1 without a camera layer",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Composition.cpp:89",
+      "note": "A default camera (zoom 879.13) is created when the composition has `ddd: 1`."
+    },
+    {
+      "category": "asset",
+      "name": "Image asset",
+      "key": "assets[]: id, w, h, u, p",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/FootageLayer.cpp:116",
+      "note": "`id`, `u` and `p` must all be strings or the layer is dropped without a log. Loading is delegated to ResourceProvider::loadImageAsset(u, p, id); the image is fitted to the asset `w` x `h`."
+    },
+    {
+      "category": "asset",
+      "name": "Image lookup in this project",
+      "key": "job images / data URI in p",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/layers/FootageLayer.cpp:128",
+      "note": "wmotion_core/Resources.cpp: an image registered under the asset `id` wins, then a data URI through DataURIResourceProviderProxy. Otherwise the tool (not Skottie) logs \"missing image: asset id '%s' is not registered and has no embedded data\" and the layer stays empty (verified)."
+    },
+    {
+      "category": "asset",
+      "name": "Embedded flag",
+      "key": "assets[].e",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/layers/FootageLayer.cpp:116",
+      "note": "Never read by Skottie; whether `p` is a data URI is decided by the resource provider from the string itself."
+    },
+    {
+      "category": "asset",
+      "name": "Multi-frame images and sequences",
+      "key": "animated image asset / ty: 8",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/layers/FootageLayer.cpp:156",
+      "note": "Skottie asks the ImageAsset for a frame at (t - ip) / fr when the asset reports isMultiFrame(). This project's assets are single still images, and layer type 8 is not dispatched at all."
+    },
+    {
+      "category": "asset",
+      "name": "Audio asset",
+      "key": "assets[]: id, u, p (referenced by ty: 6)",
+      "support": "partial",
+      "logged": true,
+      "source": "modules/skottie/src/layers/AudioLayer.cpp:67",
+      "note": "Delegated to ResourceProvider::loadAudioAsset; with no track it logs warning \"Could not load audio asset '%s'.\" (always, in this project)."
+    },
+    {
+      "category": "asset",
+      "name": "Precomposition asset",
+      "key": "assets[]: id, layers",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Skottie.cpp:183",
+      "note": "Assets are indexed by `id`; later duplicates replace earlier ones."
+    },
+    {
+      "category": "other",
+      "name": "Static and keyframed properties",
+      "key": "{a: 0, k: value} / {a: 1, k: [keyframes]}",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/Animator.cpp:96",
+      "note": "`a` may be omitted. Failures log error 'Could not parse (explicit) static property.' or 'Could not parse keyframed property.' and the property keeps its default."
+    },
+    {
+      "category": "other",
+      "name": "Hold keyframes",
+      "key": "h: 1",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/KeyframeAnimator.cpp:203",
+      "note": ""
+    },
+    {
+      "category": "other",
+      "name": "Bezier easing",
+      "key": "i: {x, y}, o: {x, y}",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/KeyframeAnimator.cpp:207",
+      "note": "Linear when either is missing."
+    },
+    {
+      "category": "other",
+      "name": "Per-dimension easing",
+      "key": "i.x / i.y / o.x / o.y as arrays",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/SkottieJson.cpp:28",
+      "note": "Arrays are accepted but only the first element is used, so all components of a value share one easing curve."
+    },
+    {
+      "category": "other",
+      "name": "Spatial tangents on 2D properties",
+      "key": "ti, to",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/Vec2KeyframeAnimator.cpp:245",
+      "note": "Curved motion paths for 2D positions and other 2D values."
+    },
+    {
+      "category": "other",
+      "name": "Legacy end-value keyframes",
+      "key": "e (with s)",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/animator/KeyframeAnimator.cpp:133",
+      "note": "The last keyframe may omit `s` and inherit the previous `e`."
+    },
+    {
+      "category": "other",
+      "name": "Keyframe ordering",
+      "key": "t must not decrease",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/animator/KeyframeAnimator.cpp:168",
+      "note": "A keyframe earlier than its predecessor rejects the whole property with error 'Could not parse keyframed property.' Verified with wmotion-render."
+    },
+    {
+      "category": "other",
+      "name": "Path morphing with changing vertex count",
+      "key": "sh keyframes of different lengths",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/animator/ShapeKeyframeAnimator.cpp:85",
+      "note": "All path keyframes must match the first one's vertex count; otherwise error 'Could not parse keyframed property.' and no path."
+    },
+    {
+      "category": "other",
+      "name": "Names and identifiers",
+      "key": "nm, mn, ln, cl",
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/Skottie.cpp:292",
+      "note": "`nm` is used (property-observer context, layer info, external precomp lookup). `ln` and `cl` are never read, and `mn` matters only on effects."
+    },
+    {
+      "category": "other",
+      "name": "Layer paint order",
+      "key": "position in layers[]",
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/Composition.cpp:144",
+      "note": "First layer in the array is on top. Not affected by 3D depth."
+    },
+    {
+      "category": "other",
+      "name": "Unparseable or invalid file",
+      "key": "malformed JSON / bad root params",
+      "support": "none",
+      "logged": true,
+      "source": "modules/skottie/src/Skottie.cpp:384",
+      "note": "Logs error 'Failed to parse JSON input.' or 'Invalid animation params (...)'; an animation with no drawable root logs 'Could not parse animation.'"
+    },
+    {
+      "category": "other",
+      "name": "Unknown JSON keys in general",
+      "key": "(any key not listed here)",
+      "support": "none",
+      "logged": false,
+      "source": "modules/skottie/src/Skottie.cpp",
+      "note": "Skottie reads keys it knows and ignores the rest without logging; only the dispatch points listed in this inventory report anything."
+    }
+  ]
+}
