@@ -11,8 +11,8 @@ development machine. This folder is the hand-over point of the host render tool
 | Path | `skottie_player/wskottie_render_tool/handoff/linux-x64/cpu/wmotion-render` in this repository |
 | Absolute path on the owner's machine | `/home/dw/DevSpace/RND/skia_skottie_android/skottie_player/wskottie_render_tool/handoff/linux-x64/cpu/wmotion-render` |
 | Platform | Linux x86_64, CPU only, needs glibc 2.38 or newer, no display or GPU |
-| Built from | branch `host-render-tool`, commit `02f556b08c4abf389cd5bab37ff1585aad67ddbf` (Skia m151) |
-| SHA-256 | `c7b8202b2b60ab63fe5df859a4d1ea6c70e4c4f3e1c9c9983b86d869e80a73ba` |
+| Built from | branch `host-render-tool`, commit `cbad77aa3cfb6b333a6b1a6c15456c70177da279` (Skia m151) |
+| SHA-256 | `235149a8877368d3da48e429b60dcc06eca52a12b47ae56ee80fbdc1f981598a` |
 | Build facts | `linux-x64/cpu/build-info.json` next to it |
 
 The executable is not committed (it is 19 MB and reproducible). If the file is missing, build it
@@ -52,18 +52,37 @@ export WMOTION_RENDER=/home/dw/DevSpace/RND/skia_skottie_android/skottie_player/
 
 ## Known limits of this build
 
-- **Lines in text.** Only `\r` breaks a line in Skottie. A `\n` inside a text value is drawn as
-  a missing-glyph box on the same line, and Skottie logs "Missing 1 glyphs for …". `measure`
-  converts `\n` and `\r\n` to `\r` for you; a document's text and the Android `nSetLayerText`
-  and `nMeasureText` do not. The compiler already writes `\r`.
-- **`lineCount` in `measure.json` is always 1** (same defect as Android `nMeasureText`). Bounds,
-  `scale` and `missingGlyphs` are correct. Do not build checks on `lineCount` until this is fixed.
+- **Lines in text.** Only `\r` breaks a line in Skottie. A `\n` inside a document's text is
+  drawn as a missing-glyph box on the same line, and Skottie logs "Missing 1 glyphs for …". The
+  compiler already writes `\r`; hand-written Lottie must too. `measure` and, in the libraries
+  below, `nSetLayerText` and `nMeasureText` accept `\n` and `\r\n` and convert them.
+- **`lineCount` in `measure.json` is the real number of lines** in this build. An executable
+  built before commit `cbad77aa3c`, and the Android library bundled in `:wskottie` today, always
+  answer 1.
 - **Shrink-to-fit (`rs: 2`) re-wraps.** Skottie picks the largest size whose wrapped text fits
   the box height, so a text that needs shrinking can end up on more lines than at full size, and
   a single word wider than the box shrinks the whole text until that word fits.
 - **Not checked yet:** a run on a clean machine or the Debian server (contract check 19), and
   any comparison with a phone. CPU and GL output can differ in blur and edge treatment.
-- [`../acceptance-results.txt`](../acceptance-results.txt): 22 checks passed, check 19 not run.
+- [`../acceptance-results.txt`](../acceptance-results.txt): 23 checks passed, check 19 not run.
+
+## Android libraries from the same commit
+
+`android/<abi>/libskottie_android.so` (arm64-v8a, armeabi-v7a, x86_64; stripped, not committed)
+are built from the same commit as the executable, with NDK 28.2.13676358. Compared with the
+library bundled in `:wskottie` (`a46b40d2b3`) they export the same 30 JNI names and differ in two
+results: `nMeasureText` returns the real line count, and `nSetLayerText`/`nMeasureText` treat
+`\n` as a line break. **They have never run on a device.** Replacing the bundled libraries is
+the owner's decision, after the Android contract's device checks.
+
+| ABI | SHA-256 |
+|---|---|
+| arm64-v8a | `d2757afb03b384c9db8be6b661c7ba21e70a32bbaddce89cc4db18e5c279a2d1` |
+| armeabi-v7a | `107cbdc7a2c4641fa304fe1ff6bf5fa390863b28c81fc93a3b448ba33b7d6749` |
+| x86_64 | `d979e38e89093f9ec9636dfcfaec855b3a1b86d589031ad2d76ebcdc72b6e74b` |
+
+Rebuild: `python3 skottie_player/wmotion/build.py --ndk <NDK>` with `bin/` and
+`third_party/ninja/` on PATH; output in `skottie_player/wmotion/dist/<abi>/`.
 
 ## Reporting back
 

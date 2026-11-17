@@ -8,12 +8,12 @@ Written 2026-11-17 for the build described below. Nothing here was measured on a
 
 | Fact | Value |
 |---|---|
-| Fork branch / commit built | `host-render-tool` / `02f556b08c4abf389cd5bab37ff1585aad67ddbf` |
+| Fork branch / commit built | `host-render-tool` / `cbad77aa3cfb6b333a6b1a6c15456c70177da279` |
 | Android reference commit | `a46b40d2b35052b850b9aea55ca9f383d8cc8d1e` (library bundled in the foundation's `:wskottie`) |
 | Upstream Skia merge base | `76941bbcaf48f2927878038412a6a69db0f45449`, milestone 151 |
 | Changes to upstream files | None. `git diff 76941bbcaf -- . ':!skottie_player' ':!docs' ':!AGENTS.md'` is empty |
-| Executable | `wmotion-render`, 19,095,992 bytes, not stripped |
-| SHA-256 | `c7b8202b2b60ab63fe5df859a4d1ea6c70e4c4f3e1c9c9983b86d869e80a73ba` |
+| Executable | `wmotion-render`, 19,096,104 bytes, not stripped |
+| SHA-256 | `235149a8877368d3da48e429b60dcc06eca52a12b47ae56ee80fbdc1f981598a` |
 | Unicode backend | ICU (`icu`), the same as the Android build |
 | Build machine | Linux Mint 22.3 (Ubuntu 24.04 base), x86_64, glibc 2.39 |
 | Compiler | Ubuntu clang version 18.1.3 (1ubuntu1), libstdc++ from GCC 13 |
@@ -150,10 +150,16 @@ one worker thread.
 
 ## What an author or caller should know
 
-- **`lineCount` from `measure` is always 1.** The Android `nMeasureText` has the same defect and
-  the tool shares its code: the text is shaped without `kFragmentGlyphs`, and Skottie then
-  returns a single fragment whose line index is 0. Bounds, scale and missing glyphs are correct
-  (check 18). Fixing it changes an Android result, so it is left for an owner decision.
+- **Only `\r` breaks a line in Skottie.** A `\n` inside a document's text is drawn as a
+  missing-glyph box on the same line, and Skottie logs "Missing 1 glyphs for ...". `measure`
+  (and Android `nMeasureText`, `nSetLayerText`) turn `\n` and `\r\n` into `\r` since
+  `cbad77aa3c`; text written into a Lottie file by hand gets no such help.
+- **`lineCount` is the real line count** since `cbad77aa3c`. Before, `measure` and Android
+  `nMeasureText` always answered 1. The fix shapes with `kFragmentGlyphs`; bounds, scale and
+  missing glyphs were measured identical with and without it on 160 cases.
+- **Shrink-to-fit (`rs: 2`) re-wraps.** Skottie searches for the largest size whose wrapped text
+  fits the box height, so shrunk text can take more lines than at full size, and one word wider
+  than the box shrinks the whole text until the word fits.
 - **`fFamily` does not matter on this path.** Fonts resolve by `fName` through the resource
   provider. The samples load with `fFamily` "NotoSerif" although the file's family name is
   "Noto Serif".
@@ -181,8 +187,8 @@ one worker thread.
 
 ## Acceptance
 
-`acceptance-results.txt` holds the runner's output for this build: 22 passed, 0 failed, 1 not
-run. Check 19's `ldd` part passes; its clean-container run did not happen because this machine
+`acceptance-results.txt` holds the runner's output for this build: 23 passed, 0 failed, 1 not
+run (20 contract checks and 4 rule cases). Check 19's `ldd` part passes; its clean-container run did not happen because this machine
 has neither docker nor podman, and the executable has not been started on the owner's Debian
 server. Check 20 rebuilt the three Android ABIs and found the same 30 exported names as before
-the extraction; Android behavior on a device is not covered by any check here.
+the extraction (their line-count and line-break results changed on purpose, see above); Android behavior on a device is not covered by any check here.

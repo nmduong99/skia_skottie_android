@@ -2,7 +2,7 @@
   "contract": 1,
   "items": [
     {"id": "title-short", "ok": true, "left": 168.2336, "top": 70.0, "right": 789.5864, "bottom": 150.0, "scale": 1.0, "lineCount": 1, "missingGlyphs": 0},
-    {"id": "title-long", "ok": true, "left": 14.5789, "top": 0.4445, "right": 946.41, "bottom": 219.5555, "scale": 0.7446, "lineCount": 1, "missingGlyphs": 0},
+    {"id": "title-long", "ok": true, "left": 14.5789, "top": 0.4445, "right": 946.41, "bottom": 219.5555, "scale": 0.7446, "lineCount": 3, "missingGlyphs": 0},
     {"id": "price", "ok": true, "left": 43.6084, "top": 18.5, "right": 479.0957, "bottom": 81.5, "scale": 1.0, "lineCount": 1, "missingGlyphs": 0},
     {"id": "no-such-font", "ok": false, "left": null, "top": null, "right": null, "bottom": null, "scale": null, "lineCount": null, "missingGlyphs": null}
   ]

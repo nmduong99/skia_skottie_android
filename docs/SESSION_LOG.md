@@ -61,3 +61,13 @@ Append-only meaningful-work history. Not a default preread and not current-state
   only `\r` breaks a line, `\n` draws a missing-glyph box; shrink-to-fit re-wraps.
 - Added `skottie_player/wskottie_render_tool/handoff/` with `HANDOFF.md`; executable copied
   there, git-ignored.
+
+## 2026-11-17: line count and line break fixes
+
+- Owner approved both proposals. `cbad77aa3c`: `MeasureText` shapes with `kFragmentGlyphs`
+  (real line count); `nSetLayerText`/`nMeasureText` and `measure` normalize `\n` to `\r`.
+- Rebuilt three Android ABIs and the host tool from that commit: 30 exports unchanged;
+  acceptance 23 passed, AC-19 not run. Sample outputs regenerated: sheets byte-identical,
+  `title-long` now reports 3 lines.
+- `handoff/` holds the new executable and the three Android libraries (not committed, not
+  device-verified).

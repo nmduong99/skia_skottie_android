@@ -49,20 +49,19 @@ added once 64 KB are held. Do not change that presentation to suit the host.
 Read from `modules/skottie/src/text/TextShaper.cpp` at m151, compared with upstream `main` on
 2026-11-17 (same code in every part named here), and measured with the host tool.
 
-- **`nMeasureText` line count is always 1.** It shapes with flags 0. In that mode
-  (`commitConsolidatedRun`) Skottie puts every glyph into one fragment with line index 0; line
-  indices exist only with `Shaper::Flags::kFragmentGlyphs`. This is upstream's design since the
-  max-lines change of 2022 ("kFragmentGlyphs is always enabled for cases where line index
-  tracking is relevant"), not a Skottie bug: the defect is deriving a count from the fragments
-  without that flag. Preserved as found. Proposed fix: pass `kFragmentGlyphs` in
-  `wmotion_core/TextMeasure.cpp`. Measured over 160 cases (10 texts, 4 boxes, both resize modes,
-  two alignments): bounds, scale and missing glyphs are identical with and without the flag,
-  and the count becomes the real one (1 to 17). It changes one Android result, so it waits for
-  the owner. The foundation has no caller of `nMeasureText` yet.
+- **`nMeasureText` line count was always 1; fixed in `cbad77aa3c`.** It shaped with flags 0.
+  In that mode (`commitConsolidatedRun`) Skottie puts every glyph into one fragment with line
+  index 0; line indices exist only with `Shaper::Flags::kFragmentGlyphs`. This is upstream's
+  design since the max-lines change of 2022 ("kFragmentGlyphs is always enabled for cases where
+  line index tracking is relevant"), not a Skottie bug. `wmotion_core/TextMeasure.cpp` now passes
+  that flag. Measured over 160 cases (10 texts, 4 boxes, both resize modes, two alignments):
+  bounds, scale and missing glyphs are identical with and without the flag, and the count
+  becomes the real one (1 to 17). Owner approved this Android result change on 2026-11-17.
 - **Only `\r` breaks a line.** `\n` is shaped as an ordinary character: it draws the font's
   missing-glyph box on the same line and Skottie logs "Missing 1 glyphs for ...". The
-  foundation's compiler converts `\n` to `\r`; `nSetLayerText` and `nMeasureText` pass text
-  through unchanged. A caller that hands them text from an Android text field must convert first.
+  foundation's compiler converts `\n` to `\r`. Since `cbad77aa3c`, `nSetLayerText` and
+  `nMeasureText` convert `\n` and `\r\n` themselves (`wmotion::NormalizeLineBreaks`, owner
+  approved 2026-11-17). Text inside a document is still taken as written.
 - **Shrink-to-fit searches for height, not for a line count.** `kDownscaleToFit` first shapes at
   full size; if the wrapped text does not fit the box it searches (up to 16 steps) for the
   largest scale whose wrapped text fits. Wrapping is redone at every step, so shrunk text can
@@ -76,8 +75,9 @@ Read from `modules/skottie/src/text/TextShaper.cpp` at m151, compared with upstr
 
 Linux build 2026-11-17, NDK 28.2.13676358: three ABIs, 30 exported names, 16 KB alignment, before
 and after the extraction; the name sets are identical and equal
-`wskottie_render_tool/tests/android-exports.txt`, with unchanged `args.gn`. Stripped sizes grew
-by 144 to 2,432 bytes. Device checks 1–15 of the Android contract remain not run: the extraction
+`wskottie_render_tool/tests/android-exports.txt`, with unchanged `args.gn`. The same holds at
+`cbad77aa3c`, which changes two results on purpose (line count, `\n` handling; see below and
+`wmotion/BUILD_NOTES.md` items 11 and 12). Device checks 1–15 of the Android contract remain not run: the extraction
 is verified by build, export set and source review, not by behavior on a device.
 
 After any change here or in `wmotion_core`: rebuild, run host acceptance check 20, then owner

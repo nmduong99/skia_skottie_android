@@ -1,11 +1,12 @@
 # Host tool current state
 
 - Last verified: 2026-11-17, by building and running on the agent's Mint 22.3 machine.
-- Overall state: **implemented on branch `host-render-tool`; producer checks 22 of 23 passed,
-  one not run; not delivered to the foundation side; no device comparison**.
+- Overall state: **implemented on branch `host-render-tool`; producer checks 23 of 24 passed,
+  one not run (deferred); hand-over folder ready, not yet used by the foundation; no device
+  comparison**.
 - Accepted sequence: CPU m151 reference → paired Skia upgrade → GPU evaluation.
 - Build recorded in [HOST_TOOL_NOTES.md](../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md):
-  commit `02f556b08c`, executable SHA-256 `c7b8202b…0a73ba`, needs glibc 2.38.
+  commit `cbad77aa3c`, executable SHA-256 `235149a8…81598a`, needs glibc 2.38.
 
 ## Implemented
 
@@ -25,7 +26,7 @@ from the build above:
 | AC-01 to AC-18 | Passed |
 | AC-19 Packaging | **Not run.** `ldd` lists only the C/C++ runtime; no clean-container run (no docker/podman here) and no run on the Debian server |
 | AC-20 Android untouched | Passed for build and exported names on three ABIs. Android behavior on a device is not covered |
-| Three rule cases (output directory, limits, strict job) | Passed |
+| Four rule cases (output directory, limits, strict job, text lines) | Passed |
 
 AC-08 covers one worker; the tool has no worker threads. AC-14 uses a flat magenta picture so
 picture pixels can be told apart. AC-16 passed through Skottie's log for both fixtures.
@@ -37,9 +38,9 @@ picture pixels can be told apart. AC-16 passed through Skottie's log for both fi
 | AC-19 clean environment, deferred by the owner | Portability to the Debian server is unproven | Run `wmotion-render version` and the runner there once it is set up |
 | Device comparison (T12) | Host pixels are not device proof | Owner renders the sample on SM-S908E/SM-A115F at the same time and size |
 | Android device checks 1–15 after the core extraction | Extraction verified by build, exports and source review only | Foundation device run with the rebuilt libraries |
-| `lineCount` always 1 in `measure`/`nMeasureText` | Callers cannot count lines | Owner decision on a one-flag fix measured to change nothing else |
 | Font fixture version vs the phone's font | Small text differences possible | Compare with the device's own font file if it matters |
-| Hand-over point exists, unused so far | `handoff/HANDOFF.md` plus the executable in `handoff/linux-x64/cpu/` (not committed) | Foundation agent runs a job through `WMOTION_RENDER` |
-| `\n` in text draws a missing-glyph box; only `\r` breaks a line | Text passed to `nSetLayerText`/`nMeasureText` or written by hand can show a box | Caller converts; see the [text line audit](../../modules/native-runtime.md#text-lines-audited-behavior-2026-11-17) |
+| Hand-over point exists, unused so far | `handoff/HANDOFF.md` plus the executable and Android libraries under `handoff/` (not committed) | Foundation agent runs a job through `WMOTION_RENDER` |
+| `\n` in a document's own text draws a missing-glyph box | Hand-written Lottie must use `\r`; the text calls and `measure` now convert | [Text line audit](../../modules/native-runtime.md#text-lines-audited-behavior-2026-11-17) |
+| Rebuilt Android libraries change two results (line count, `\n`) and are unverified on a device | The app keeps the old behavior until the foundation takes them | Device checks, then owner replaces the bundled libraries from `handoff/android/` |
 
 Newer upstream and GPU are later phases, not missing v1 requirements.

@@ -8,7 +8,7 @@ in [STATE.md](STATE.md) and history. T2 to T11 of the first plan are done on `ho
 | T12 | Compare the sample on Android devices vs host; record tolerated differences | Executable on the foundation side | Owner/device gate |
 | T13 | Run the executable and the acceptance runner on the Debian server or a clean container. Deferred by the owner until that server is set up | Target machine or container runtime | AC-19 |
 | T14 | Foundation side reads `skottie_player/wskottie_render_tool/handoff/HANDOFF.md` and records `WMOTION_RENDER` | Foundation agent | First real job run from the foundation repository |
-| T15 | Decide on the one-flag line-count fix in `wmotion_core/TextMeasure.cpp` ([audit](../../modules/native-runtime.md#text-lines-audited-behavior-2026-11-17)) | Owner | Android rebuild, AC-18 and AC-20 again, new executable in `handoff/` |
+| T15 | Run the Android contract's device checks with the libraries in `handoff/android/`, then replace the ones bundled in `:wskottie` | Owner, foundation | Line count and `\n` handling reach the app |
 | T16 | Merge `host-render-tool` into `main` and push | Owner | Branch policy |
 
 P2 upstream upgrade and P3 GPU experiments are sequential later work in [ROADMAP.md](ROADMAP.md).
