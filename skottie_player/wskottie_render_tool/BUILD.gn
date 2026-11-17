@@ -1,0 +1,70 @@
+# wmotion-render: Linux host render tool (contract v1).
+#
+# This file is the GN root target of the host build. It is loaded with
+#   gn gen <out> --root-target=//skottie_player/wskottie_render_tool
+# so nothing in upstream Skia (root BUILD.gn included) has to be edited. Use build.py next to
+# this file; args/linux-x64.gn holds the arguments.
+
+import("//gn/skia.gni")
+
+assert(is_linux, "wmotion-render is a Linux host tool")
+assert(!skia_enable_ganesh && !skia_use_fontconfig,
+       "the host tool is CPU only and must not see system fonts; use args/linux-x64.gn")
+
+declare_args() {
+  # The commit the executable is built from, reported by `version` and in every report.
+  wmotion_fork_commit = "unknown"
+}
+
+# GN's default target.
+group("default") {
+  deps = [ ":wmotion_render" ]
+}
+
+skia_executable("wmotion_render") {
+  output_name = "wmotion-render"
+  check_includes = false
+
+  sources = [
+    "src/Commands.h",
+    "src/DocumentScan.cpp",
+    "src/DocumentScan.h",
+    "src/Files.cpp",
+    "src/Files.h",
+    "src/HostLog.cpp",
+    "src/HostLog.h",
+    "src/Inputs.cpp",
+    "src/Inputs.h",
+    "src/Job.cpp",
+    "src/Job.h",
+    "src/Json.cpp",
+    "src/Json.h",
+    "src/MeasureCommand.cpp",
+    "src/Metrics.cpp",
+    "src/Metrics.h",
+    "src/Png.cpp",
+    "src/Png.h",
+    "src/RenderCommand.cpp",
+    "src/Report.cpp",
+    "src/Report.h",
+    "src/Sheet.cpp",
+    "src/Sheet.h",
+    "src/main.cpp",
+  ]
+
+  configs = [ "//:skia_private" ]
+  defines = [ "WMOTION_FORK_COMMIT=\"$wmotion_fork_commit\"" ]
+
+  deps = [
+    # JNI-free semantics shared with the Android runtime.
+    "../wmotion_core",
+
+    "//:skia",
+    "//modules/jsonreader",
+    "//modules/skottie",
+    "//modules/skresources",
+    "//modules/sksg",
+    "//modules/skshaper",
+    "//modules/skunicode",
+  ]
+}

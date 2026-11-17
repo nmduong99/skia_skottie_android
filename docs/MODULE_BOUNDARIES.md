@@ -12,10 +12,10 @@ owns rendering/resource semantics without product navigation, analytics or busin
 | `:DwSkottie` | Included wrapper/library with bundled JNI files | [dwskottie](modules/dwskottie.md) |
 | `:democompose` | Included Compose demo | [democompose](modules/democompose.md) |
 | `:androidGpuImage`, CMake `yuv-decoder` | Included imported library with local Gradle integration; full guide retained | [android-gpu-image](modules/android-gpu-image.md) |
-| `//skottie_player/wmotion:libskottie_android` | Selected baseline only; current producer target | [native-runtime](modules/native-runtime.md) |
+| `//skottie_player/wmotion:libskottie_android` | Android producer target | [native-runtime](modules/native-runtime.md) |
 | Legacy root `skottie_android`, overlay copied BUILD.gn, Visual Studio project | Historical/current-checkout paths; unsuitable for the next phase | [legacy-native](modules/legacy-native.md) |
-| Future `//skottie_player/wskottie_render_tool:wmotion_render` | Folder README exists; GN target absent | [host guide](features/host-render-tool/MODULE_BOUNDARIES.md) |
-| Future shared `wmotion_core` | Planned extraction, no build unit exists yet | [host boundaries](features/host-render-tool/MODULE_BOUNDARIES.md) |
+| `//skottie_player/wskottie_render_tool:wmotion_render` | Linux host executable `wmotion-render`, own GN root | [host guide](features/host-render-tool/MODULE_BOUNDARIES.md) |
+| `//skottie_player/wmotion_core` | Source set compiled by both native products | [wmotion-core](modules/wmotion-core.md) |
 
 There is no overlay convention-plugin/build-logic module or version catalog in the inspected
 Gradle settings. Do not infer modules from source directories.

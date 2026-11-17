@@ -1,14 +1,15 @@
 # Build and tooling guide
 
-Verified from source on 2026-11-17. Commands below were **not executed** in the docs bootstrap.
+Verified 2026-11-17. The native Android and Linux host commands below were executed on this
+machine; the Gradle commands were not.
 Use the selected revision's build scripts rather than guessing GN flags from current web docs.
 
 ## Native Android producer
 
-Prerequisite: incorporate baseline `a46b40d2b3`; `skottie_player/wmotion/` is absent at current
-working HEAD. Python 3, GN, Ninja and NDK r28+ are required by its existing build notes.
+Prerequisites: Python 3, GN, Ninja and NDK r28+. `build.py` looks for `gn` and `ninja` in
+`bin/` or on PATH; after `--sync` ninja is in `third_party/ninja/`, so put that directory on PATH.
 
-From repository root, once that baseline is present:
+From repository root:
 
 ```sh
 python3 skottie_player/wmotion/build.py --abi arm64-v8a --ndk /absolute/path/to/ndk
@@ -27,8 +28,9 @@ The script searches `bin/gn` or PATH and bundled Ninja or PATH.
   machine-specific NDK paths. Review resulting diffs; never commit local NDK paths.
 - Configuration: release, static vendored dependencies, Ganesh GL, FreeType custom-empty font
   manager, HarfBuzz, ICU, PNG/JPEG/GIF/WebP decoders, API 24, 16 KB segment requirements.
-- Prior recorded build: Windows, NDK 28.2.13676358, clang 19.0.1, GN 2175, Ninja 1.11.1.
-  This is producer-note evidence, not a verified current Linux build.
+- Recorded builds: Windows (2026-11-13) and Linux Mint 22.3 (2026-11-17), both NDK 28.2.13676358,
+  clang 19.0.1, GN 2175. Sources now include `SkottieRuntimeEdits.cpp`, `SkottieRuntimeJni.cpp`
+  and the `wmotion_core` source set.
 - Existing script checks alignment and non-JNI exports. Host extraction additionally needs an
   **exact before/after exported-name comparison**, not merely an equal count of 30.
 
@@ -78,19 +80,35 @@ requirements and support envelope are in the
 These are build risks to investigate if a Gradle task fails, not permission to upgrade plugins in
 the host phase.
 
-## Future Linux host
+## Linux host tool
 
-`wskottie_render_tool/` currently has only a README. No working host command is advertised.
-The implementation must supply a committed args file and reproducible build/copy script.
+From the repository root:
 
-- Separate GN output tree, no Android output reuse; release CPU raster build.
-- Disable Ganesh, Graphite, GL/EGL/Vulkan/Dawn, fontconfig and window systems.
-- Enable PNG encoding in addition to required codecs. Do not copy Android args unchanged:
-  Android currently disables PNG encoding and enables GL.
-- Explicitly disable system FreeType/HarfBuzz/ICU/png/jpeg/webp/zlib. Official-build defaults
-  can select system dependencies; check final GN args and `ldd`.
-- Record compiler, Linux distribution, required glibc, args, source SHA, binary size and hash.
-  Choose/test the Debian floor before release; no assumption of portability from a Mint build.
+```sh
+python3 skottie_player/wskottie_render_tool/build.py           # generate, build, copy
+python3 skottie_player/wskottie_render_tool/build.py --sync    # fresh clone: fetch deps first
+python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk /absolute/path/to/ndk
+```
+
+- Prerequisites: Python 3, `clang`/`clang++` on PATH (built with Ubuntu clang 18.1.3), `bin/gn`
+  and ninja. `--sync` runs `tools/git-sync-deps` without emsdk and `bin/fetch-ninja`; it needs
+  network, may hit HTTP 429 from the dependency host (run it again), and never changes the Skia
+  revision. The acceptance runner also needs Pillow.
+- Root target `//skottie_player/wskottie_render_tool`, executable `wmotion-render`.
+- Build tree `out/wskottie_render_tool/linux-x64/`; staging
+  `skottie_player/wskottie_render_tool/dist/linux-x64/cpu/` (ignored) with `build-info.json`:
+  SHA-256, size, commit, `version` output, compiler, `ldd`, arguments. `--out <dir>` also copies
+  the executable there.
+- Arguments: tracked `args/linux-x64.gn`. Release, no Ganesh/Graphite/GL/Vulkan/Dawn/X11, no
+  fontconfig, custom empty FreeType font manager, vendored FreeType/HarfBuzz/ICU/codecs, PNG
+  encoding on. `build.py` adds `wmotion_fork_commit` (HEAD, with `-dirty` when the tree has
+  uncommitted changes); a handed-over executable must be built from a clean commit.
+- A first build compiles about 1560 steps, roughly five minutes on 12 cores.
+- The runner prints PASS, FAIL or NOT-RUN per check. `--ndk` makes check 20 rebuild the three
+  Android ABIs and compare exports; `--clean-image <image>` with docker or podman runs check 19's
+  clean-container part. Without them those checks are NOT-RUN, not passes.
+- Built on Mint 22.3 (glibc 2.39); the executable needs glibc 2.38 or newer. It has not been
+  executed on the owner's Debian server.
 
 [Skia build documentation](https://skia.org/docs/user/build/) describes official-build/system-library
 defaults; local pinned `gn/skia.gni` and dependency BUILD files determine the actual names/behavior.

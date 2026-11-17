@@ -1,17 +1,28 @@
 # wskottie_render_tool
 
-Accepted home for the Linux host renderer. Public executable name: **`wmotion-render`**.
-Status: documentation only; implementation, `BUILD.gn`, args and build script do not exist yet.
+Linux host renderer for Lottie documents, built on the same Skottie the Android library ships.
+Public executable name: **`wmotion-render`**. Contract:
+[host render tool v1](../../docs/contracts/skottie-host-render-tool/README.md).
 
-Start with the repository's three prereads, then the
+```sh
+python3 skottie_player/wskottie_render_tool/build.py            # add --sync on a fresh clone
+dist/linux-x64/cpu/wmotion-render version
+dist/linux-x64/cpu/wmotion-render render  --job job.json --out out/
+dist/linux-x64/cpu/wmotion-render measure --job job.json --out out/
+python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk <Android NDK>
+```
+
+| Path | Content |
+|---|---|
+| `src/` | Job parsing, render loop, frame numbers, contact sheets, report, measure |
+| `../wmotion_core/` | Code shared with the Android library: resources, observer, measurement, builder |
+| `BUILD.gn`, `args/linux-x64.gn`, `build.py` | Own GN root, tracked arguments, reproducible build and copy |
+| `tests/` | Acceptance runner, fixtures, pinned font, Android export baseline |
+| `HOST_TOOL_NOTES.md` | Decisions, pins, toolchain, commands, deviations |
+| `SUPPORTED_FEATURES.md`, `supported-features.json` | What Skottie renders at this revision, read from its sources |
+| `sample-outputs/` | Reports, sheets and measurements of the contract's sample jobs |
+| `dist/` | Built executable and `build-info.json` (git-ignored) |
+
+Agents start with the repository's three prereads, then the
 [host feature package](../../docs/features/host-render-tool/README.md).
-The [source contract](../../docs/contracts/skottie-host-render-tool/README.md) defines CLI and outputs;
-[contract reconciliation](../../docs/contracts/README.md) records baseline corrections.
-
-Owner-approved sequence: CPU host on m151 → paired Android/host Skia upgrade → optional GPU evaluation.
-Use a separate GN root here. Keep upstream `BUILD.gn` unchanged, preserve Android paths, and extract
-JNI-free code into shared overlay files only as required. Do not copy Android runtime semantics.
-
-Proposed contents: `src/`, `args/`, `tests/`, `build.py`, `BUILD.gn` and actual producer notes/capability
-deliverables. Build intermediates belong in a separate repository `out/` tree; binary staging must
-be ignored when introduced. No placeholder build file or fake deliverable is supplied by bootstrap.
+CPU on Skia m151 comes first; the paired Skia upgrade and the GPU evaluation are later phases.

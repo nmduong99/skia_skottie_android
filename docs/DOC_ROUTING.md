@@ -8,7 +8,8 @@ Do not preread `SESSION_LOG.md` or templates during normal work.
 | Trigger | Mandatory focused docs | Conditional docs |
 |---|---|---|
 | Host tool, `wmotion-render`, render/measure/report/sheet | [feature state](features/host-render-tool/STATE.md), [requirements](features/host-render-tool/REQUIREMENTS.md), [constraints](features/host-render-tool/CONSTRAINTS.md) | [source contract](contracts/skottie-host-render-tool/README.md) for any implementation; feature acceptance/tasks for verification; feature architecture/boundaries for code structure |
-| `wmotion/`, `SkottieRuntime.cpp`, Android JNI v1 | [native runtime guide](modules/native-runtime.md), [constraints](CONSTRAINTS.md), [contract authority](contracts/README.md) | [Android source contract](contracts/skottie-native-runtime.md), lifecycle guide; host boundaries if extracting shared code |
+| `wmotion_core/`, code shared by Android and host | [wmotion-core](modules/wmotion-core.md), [native runtime guide](modules/native-runtime.md), [host constraints](features/host-render-tool/CONSTRAINTS.md) | Both source contracts; Android export comparison (AC-20) for any change |
+| `wmotion/`, `SkottieRuntime*.cpp`, Android JNI v1 | [native runtime guide](modules/native-runtime.md), [constraints](CONSTRAINTS.md), [contract authority](contracts/README.md) | [Android source contract](contracts/skottie-native-runtime.md), lifecycle guide; host boundaries if extracting shared code |
 | Gradle, SDK, dependency versions, packaging | [build tooling](BUILD_TOOLING.md), affected module guide below | Native guide for `.so` changes; [source-size inventory](SOURCE_SIZE.md) if splitting |
 | `:DwSkottie`, GL view/renderer, legacy JNI | [DwSkottie](modules/dwskottie.md), [lifecycle](ANDROID_LIFECYCLE.md) | [legacy native](modules/legacy-native.md), Android source contract only for v1 |
 | `:app`, media picker/fragments | [app](modules/app.md), [lifecycle](ANDROID_LIFECYCLE.md) | DwSkottie guide for playback |

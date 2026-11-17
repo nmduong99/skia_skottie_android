@@ -1,6 +1,7 @@
-# Host architecture (planned)
+# Host architecture
 
-No components below are implemented. Accepted source root is `skottie_player/wskottie_render_tool/`.
+Implemented in `skottie_player/wskottie_render_tool/src/` with shared semantics in
+`skottie_player/wmotion_core/`. Evidence and open gates are in [STATE.md](STATE.md).
 
 ```text
 CLI -> strict job validation -> job-relative explicit file inputs
@@ -15,19 +16,39 @@ version    -> embedded build identity -> stdout JSON
 
 ## Responsibility split
 
-| Component | Responsibility | Ownership/lifetime |
-|---|---|---|
-| CLI/job validator | Parse known fields, finite values/limits, required commands and paths | One invocation |
-| Host IO/resource adapter | Read only explicit files; decode at requested stored size; expose registry facts | Job |
-| Shared core | Resource lookup/live-image semantics, font manager, text shaping/measure, observer and logger seam | Resources and animation scopes |
-| Raster renderer | Seek in seconds, clear premultiplied surface, render scaled whole composition | Single worker initially |
-| Metrics | Coverage/bounds, previous/loop comparisons in exact units | Current/previous/first-frame buffers |
-| Output writer | Fixed PNG, sheets, deterministic JSON, controlled cleanup | Job output directory |
-| Android adapter (existing) | JNI values, Bitmap/texture registration, GL engines/FBOs | Android caller/context |
+| Component | Files | Responsibility | Ownership/lifetime |
+|---|---|---|---|
+| CLI | `main.cpp`, `Commands.h` | Arguments, command dispatch, exit codes | One invocation |
+| Job validator | `Job.*` | Known fields only, no repeats, finite values, limits, job-relative paths | One invocation |
+| File access | `Files.*` | Read named inputs; prepare/clean the output directory; atomic writes | Job |
+| Resource adapter | `Inputs.*` | Register fonts/images as the device does; record lookups; describe resources | Job |
+| Document scan | `DocumentScan.*` | Declared fonts, image sizes, text-layer fonts from the JSON | Job |
+| Shared core | `wmotion_core/` | Lookup order, font manager, shaping/measure, observer, builder, log seam | Resources and animation scopes |
+| Log | `HostLog.*` | Structured entries with detail, consecutive folding | Job |
+| Renderer | `RenderCommand.cpp` | Seek in seconds, clear, draw the whole composition scaled; frame plan; loop frames | Single worker |
+| Metrics | `Metrics.*` | Coverage/bounds, previous/loop comparisons | Current/previous/first/last buffers |
+| Output | `Png.*`, `Sheet.*`, `Report.*`, `Json.*` | Fixed PNG options, sheets with shape-drawn labels, deterministic JSON | Output directory |
+| Measure | `MeasureCommand.cpp` | Batch text measurement through the shared core | One invocation |
+| Android adapter | `SkottiePlayer/SkottieRuntime*.cpp` | JNI values, Bitmap/texture registration, GL engines/FBOs | Android caller/context |
 
-Extract existing code from `SkottieRuntime.cpp`, not from the old copied BUILD file or Windows
-renderer. Use upstream `SkottieTool.cpp` as reference for raster/encoding, not as the public CLI.
-The host must not inherit its system-font or directory resource lookup.
+The render loop follows `nDraw`'s direct path: clear to the background, seek, draw into a
+destination rectangle of the output size. The foundation's player and export call `nDraw` with
+8 stencil bits (direct path) and a transparent clear, for which both device paths agree.
+Upstream `SkottieTool.cpp` was a reference only; none of its system-font or directory lookup is used.
+
+Implementation choices where the contract left room (also in `HOST_TOOL_NOTES.md`):
+
+- A job that cannot be used writes `report.json` for both `render` and `measure`.
+- A sheet whose columns cannot hold cells of `min(160, frame width)` pixels inside `maxEdge` is
+  rejected with exit 2. `columns` is limited to 1..64 and `maxEdge` to 64..16384.
+- A job field written twice, a font name or asset id registered twice, and a measure id used
+  twice are errors.
+- Cleaning removes `frames/NNNN.png` and `sheet-NN.png` only; `frames/` is removed when that
+  leaves it empty. The contract says the directory is removed; other files in it are kept.
+- Shared runtime messages (missing resource, duplicate layer name) are log entries with source
+  `tool`. Resources no layer refers to get the same message from the tool.
+- Transparent frames are shown on flat mid grey in sheets.
+- One worker; frames are rendered and reported in request order.
 
 ## Execution, state and failure
 
