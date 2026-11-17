@@ -1,11 +1,12 @@
 # Source size inventory
 
 Verified 2026-11-17 by counting physical lines in overlay `.cpp/.h/.hpp/.c/.kt/.java/.py` files.
-No source edits were made by this documentation task. C5 governs future authored changes.
+C5 governs authored changes. `SkottieRuntime.cpp` (954 lines at `a46b40d2b3`) was split on
+2026-11-17 into three Android units and `wmotion_core`; its largest part is now 367 lines. The
+host tool's largest authored file is `src/Job.cpp` at 364 lines.
 
 | File | Lines | Classification / next action |
 |---|---:|---|
-| `skottie_player/SkottiePlayer/SkottieRuntime.cpp` | 954 | First-party at `a46b40d2b3` only. Split actual resource/logger/observer/text responsibilities during host shared-core extraction; preserve JNI behavior |
 | `skottie_player/SkottieAndroid/DwSkottie/src/main/java/com/dw/skottie/SkottieAnimation.java` | 525 | Existing wrapper debt. Separate animation state/control from surface/render integration when this path is substantively changed |
 | `skottie_player/SkottiePlayer/json11.cpp` | 814 | Imported json11; vendor exemption, retain attribution and avoid line-count-driven churn |
 | `skottie_player/SkottieAndroid/androidGpuImage/src/main/java/jp/co/cyberagent/android/gpuimage/GLTextureView.java` | 1809 | Imported GPUImage/GL implementation; vendor exemption |

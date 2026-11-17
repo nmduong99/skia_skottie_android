@@ -1,14 +1,19 @@
 # Build unit: native Android runtime
 
 Owner: native fork maintainer. Consumers: external foundation `:wskottie`, legacy GL JNI consumers.
-Verified against `a46b40d2b3` via Git objects, 2026-11-17; this unit is not checked out yet.
+Verified in the working tree on branch `host-render-tool`, 2026-11-17, with a Linux build of all
+three ABIs before and after the shared-core extraction.
 
 ## Build and files
 
 - GN root `//skottie_player/wmotion`; target `:libskottie_android`.
 - `skottie_player/wmotion/BUILD.gn`, `build.py`, `args/*.gn`, `exports.map`, `BUILD_NOTES.md` own
   native packaging. [Build guide](../BUILD_TOOLING.md) owns commands and prerequisites.
-- `SkottiePlayer/SkottieRuntime.cpp`: 22 runtime JNI methods, resources, logger, observer, text.
+- `SkottiePlayer/SkottieRuntime.cpp`: engine, resource registration, animation and draw JNI.
+- `SkottiePlayer/SkottieRuntimeEdits.cpp`: layer edits, `nMeasureText`, `nTakeLog` JNI.
+- `SkottiePlayer/SkottieRuntimeJni.cpp`, `SkottieRuntimeInternal.h`: Java string conversion, the
+  flat-text log sink behind `nTakeLog`, engine/animation records. 22 runtime JNI methods in all.
+- `wmotion_core/`: lookup, observer, measurement and builder code shared with the host tool.
 - `SkottiePlayer/glSkottie.cpp` plus resource provider/json11: eight legacy GL JNI methods.
 - `wmotion/SkottieRuntimeNative.kt`: contract declaration delivered to consumers, not automatically
   a compiled source of the in-repo Gradle `:DwSkottie` module.
@@ -31,20 +36,25 @@ Resource mutations are serialized by the caller with construction/drawing. Image
 borrowed textures remain caller-owned. Typeface lookup is registered `fName`, data URI, then none.
 Custom-empty FreeType + HarfBuzz + ICU is the selected baseline configuration, with no system fallback.
 
-## Planned extraction boundary
+## Shared-core boundary
 
-Move cohesive JNI-free implementations into `wmotion_core/` for both producers to compile.
-Keep GL/JNI/Bitmap conversion in Android. Do not copy or reimplement text/resource semantics in host.
-Existing logger ignores JSON detail and truncates/caps messages; host needs a structured sink.
-Design sink separation so the Android `nTakeLog` result remains compatible. Runtime lookup and
-observer behavior also need source-backed parity checks before and after moving them.
+JNI-free implementations live in [`wmotion_core/`](wmotion-core.md); GL, JNI and Bitmap conversion
+stay here. The core reports log events through an interface. `TextLogSink` is the Android side of
+it and keeps what `nTakeLog` has always returned: one line per message, Skottie messages as
+`error: ...`/`warning: ...` without the JSON fragment, formatted lines cut at 511 bytes, nothing
+added once 64 KB are held. Do not change that presentation to suit the host.
+
+Known defect, present before the extraction and deliberately preserved: `nMeasureText` reports
+`lineCount` 1 for any text, because it shapes without `kFragmentGlyphs` and Skottie then returns
+one fragment for the whole text. Fixing it changes an Android result and needs an owner decision.
 
 ## Evidence and gaps
 
-Prior BUILD_NOTES reports three ABIs, 30 exports and 16 KB alignment. Device checks 1–15 are explicitly
-not run there. This session did not verify binaries/builds or foundation device behavior.
-Verification after extraction: same-config Android rebuild, exact exported-name diff, ABI/alignment,
-behavioral fixtures and owner device comparison. See host acceptance check 20.
+Linux build 2026-11-17, NDK 28.2.13676358: three ABIs, 30 exported names, 16 KB alignment, before
+and after the extraction; the name sets are identical and equal
+`wskottie_render_tool/tests/android-exports.txt`, with unchanged `args.gn`. Stripped sizes grew
+by 144 to 2,432 bytes. Device checks 1–15 of the Android contract remain not run: the extraction
+is verified by build, export set and source review, not by behavior on a device.
 
-The 954-line runtime is first-party source debt; proposed cohesive split is in
-[SOURCE_SIZE.md](../SOURCE_SIZE.md). No broad legacy rewrite belongs in host v1.
+After any change here or in `wmotion_core`: rebuild, run host acceptance check 20, then owner
+device comparison. No broad legacy rewrite belongs in host v1.

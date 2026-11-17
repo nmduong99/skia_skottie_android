@@ -1,0 +1,35 @@
+# wmotion core: JNI-free and GL-free runtime semantics compiled by both products,
+#   //skottie_player/wmotion               (Android library)
+#   //skottie_player/wskottie_render_tool  (Linux host tool)
+# Resource lookup, logging seam, layer observer, text measurement and animation construction live
+# here once. Product policy (JNI, GL, files, reports) stays with each product.
+
+import("//gn/skia.gni")
+
+skia_source_set("wmotion_core") {
+  check_includes = false
+
+  sources = [
+    "AnimationBuilder.cpp",
+    "AnimationBuilder.h",
+    "LayerObserver.cpp",
+    "LayerObserver.h",
+    "Log.cpp",
+    "Log.h",
+    "Resources.cpp",
+    "Resources.h",
+    "TextMeasure.cpp",
+    "TextMeasure.h",
+  ]
+
+  configs = [ "//:skia_private" ]
+
+  deps = [
+    "//:skia",
+    "//modules/skottie",
+    "//modules/skresources",
+    "//modules/sksg",
+    "//modules/skshaper",
+    "//modules/skunicode",
+  ]
+}

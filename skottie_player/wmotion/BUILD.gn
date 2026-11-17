@@ -21,6 +21,9 @@ skia_shared_library("libskottie_android") {
   sources = [
     # Contract v1: com.dw.skottie.gl.SkottieRuntimeNative
     "../SkottiePlayer/SkottieRuntime.cpp",
+    "../SkottiePlayer/SkottieRuntimeEdits.cpp",
+    "../SkottiePlayer/SkottieRuntimeInternal.h",
+    "../SkottiePlayer/SkottieRuntimeJni.cpp",
 
     # Legacy surface, unchanged: com.dw.skottie.gl.SkottieNative
     "../SkottiePlayer/DwImageResourcesProvider.cpp",
@@ -34,6 +37,9 @@ skia_shared_library("libskottie_android") {
   configs = [ "//:skia_private" ]
 
   deps = [
+    # JNI-free semantics shared with the host render tool.
+    "../wmotion_core",
+
     "//:skia",
     "//modules/skottie",
     "//modules/skresources",
