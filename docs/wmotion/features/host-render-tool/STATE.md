@@ -11,8 +11,8 @@
   m151 artifacts are archived under the primary checkout's `out/references/m151/`.
   Accepted m160 artifacts remain in `out/worktrees/skia-m160` and are copied into primary staging.
   Continue host-tool work for foundation on `host-render-tool`; GPU is a separate workstream.
-- Active primary branch `host-gpu-evaluation` implements the owner-authorized P1000 prototype.
-  Primary `dist/` now contains experimental-branch CPU/GPU builds; accepted `handoff/` and the
+- Both maintained branches include the opt-in P1000 prototype.
+  Primary `dist/` now contains local CPU/GPU evaluation builds; accepted `handoff/` and the
   foundation worktree bundle are preserved. Clean GPU source `811cc955eb` passes 27/27 checks;
   branch CPU passes 25, zero failed, AC-19/20 not run. Accepted CPU vs branch CPU preserves all
   70 PNG bytes across six jobs. GPU evaluation covers 117 jobs/1,128 PNG pairs; 53/53 graphics

@@ -22,7 +22,7 @@ agreed; contract/schema extensions need explicit reconciliation with foundation.
 GPU is a separate optional workstream in [ROADMAP.md](ROADMAP.md), not the only possible next
 task. Preserve archived m151 artifacts/comparison results; open gates do not require an m151 branch.
 
-P3.1/P3.2 are complete locally on `host-gpu-evaluation`; [P1000 evidence](../../delivery/HOST_GPU_P1000_EVALUATION.md)
+P3.1/P3.2 are complete on the local P1000; [P1000 evidence](../../delivery/HOST_GPU_P1000_EVALUATION.md)
 supports retaining CPU as default. P3.3 remains a consumer decision on optional GPU selection,
 visual/metric tolerances and worthwhile workloads. K620/LXC deployment is optional; no remote
 setup is needed to close the local experiment. Existing CPU/device/packaging gates remain separate.

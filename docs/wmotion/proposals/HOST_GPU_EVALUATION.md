@@ -1,7 +1,7 @@
 # Phase 3: evaluate GPU rendering on the Linux host
 
-Status: P3.1/P3.2 evaluated on 2026-11-18. `host-gpu-evaluation` contains a separate EGL/Ganesh
-executable from clean source `811cc955eb`; GPU checks pass 27/27, CPU checks 25 passed/0 failed
+Status: P3.1/P3.2 evaluated on 2026-11-18. The P1000 evaluation used the separate EGL/Ganesh
+executable built from clean source `811cc955eb`; GPU checks pass 27/27, CPU checks 25 passed/0 failed
 (AC-19/20 not rerun). 117 jobs/1,128 PNG pairs and twelve repeated timing workloads are recorded in
 [the P1000 evaluation](../delivery/HOST_GPU_P1000_EVALUATION.md). Recommendation: CPU stays default;
 GPU remains optional for measured larger workloads. P3.3 consumer adoption is pending. Details and

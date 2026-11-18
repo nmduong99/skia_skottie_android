@@ -6,15 +6,14 @@ Use the selected revision's build scripts rather than guessing GN flags from cur
 
 ## Local workspace after the m160 branch sync
 
-- CPU maintenance uses `host-render-tool`; primary checkout is currently on the separate
-  `host-gpu-evaluation` experiment, based on that branch's accepted m160 baseline.
+- Use the primary `host-render-tool` checkout for CPU and optional GPU development on m160.
 - `out/worktrees/skia-m160` stays on `main` and retains the bundle selected by foundation.
   Do not move or overwrite that handoff as part of routine development builds.
 - The primary checkout's 45 DEPS repositories match m160 and fresh host/three-ABI GN graphs
   generate with `--fail-on-unused-args`. Normal build commands below regenerate the graphs with
   the current source identity before compiling. No new native binary was built during this sync.
 - Primary CPU `handoff/` preserves accepted m160 from source `40615ba147`. Current host `dist/`
-  contains experimental-branch builds; it is not the accepted bundle. Android staging is unchanged.
+  contains local evaluation builds; it is not the accepted bundle. Android staging is unchanged.
 - GPU build: `python3 skottie_player/wskottie_render_tool/build.py --backend gpu --jobs 6`.
   Separate target/tree/artifact and runtime prerequisites are in
   [GPU_EXPERIMENT.md](../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).

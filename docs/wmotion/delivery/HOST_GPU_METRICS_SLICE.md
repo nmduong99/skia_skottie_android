@@ -1,7 +1,7 @@
 # Host metrics/buffer optimization — 2026-11-18
 
 Owner authorized the next slice after the Android FBO/performance audit, reaffirming CPU for
-GPU-free CI/CD and GPU as a useful local execution path. Work remains on `host-gpu-evaluation`.
+GPU-free CI/CD and GPU as a useful local execution path. The slice was developed on `host-gpu-evaluation`.
 Baseline source/artifacts: `811cc955eb4c037c53cc0bf680a46591b5a43f77`, preserved in
 `out/gpu-evaluation/artifacts/{cpu,gpu}/`. The earlier [P1000 evaluation](HOST_GPU_P1000_EVALUATION.md)
 describes that baseline, not a performance ceiling for GPU.

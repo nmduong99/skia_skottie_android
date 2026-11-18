@@ -233,3 +233,9 @@ Each backend reproduced the report metrics and all 1,128 PNGs across the 117 fro
 The full-size 540-frame metrics job took 5.04 s on the optimized CPU build and 1.79 s on P1000.
 The optimized copies and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`.
 [Performance and reproduction](delivery/HOST_GPU_METRICS_SLICE.md).
+
+## 2026-11-18 — Consolidate m160 and GPU branches
+
+Retain `host-render-tool` in the primary checkout and `main` in the existing m160 worktree.
+Both branch histories include integration tip `5c4795012d` and GPU evaluation tip `73ab24ec94`.
+CPU remains the default. GPU adoption and the existing device and packaging gates remain open.

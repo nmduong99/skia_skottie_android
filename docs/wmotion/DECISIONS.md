@@ -100,7 +100,8 @@ explicitly instead of rewriting their rationale. Owner means the repository owne
 ## ADR-008: Isolated local GPU experiment
 
 - Accepted 2026-11-18: owner authorized implementation after local P1000 EGL verification.
-- Branch `host-gpu-evaluation` starts from `host-render-tool` at `5bf73b1fdc9b` on pinned m160.
+- The evaluation branch started from `host-render-tool` at `5bf73b1fdc9b` on pinned m160.
+  Its four commits through `73ab24ec94` were consolidated into `main` and `host-render-tool`.
   GPU adapter/target/binary/build outputs remain inside the host overlay. No engine, Android,
   shared-core or accepted CPU handoff changes are part of this experiment.
 - Use one hardware EGLDevice context and Ganesh/OpenGL, synchronous readback, shared host job,

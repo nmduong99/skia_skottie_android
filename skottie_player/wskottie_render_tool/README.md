@@ -26,8 +26,7 @@ python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk <Andro
 
 Agents start with the repository's three prereads, then the
 [host feature package](../../docs/wmotion/features/host-render-tool/README.md).
-The paired Android/host upgrade uses Skia m160; m151 remains the comparison reference. GPU
-evaluation runs on the separate `host-gpu-evaluation` branch. The opt-in
+The paired Android/host upgrade uses Skia m160; m151 remains the comparison reference. The opt-in
 [GPU experiment](GPU_EXPERIMENT.md) builds `wmotion-render-gpu` in separate output directories;
 it does not replace the accepted CPU handoff. Fork docs live in `docs/wmotion/`.
 

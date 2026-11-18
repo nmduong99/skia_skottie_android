@@ -5,13 +5,10 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Updated 2026-11-18 after the owner authorized the next optimization slice and reaffirmed
-  CPU for GPU-free CI/CD alongside useful local GPU execution.
-- Working branch: `host-gpu-evaluation` in `/home/dw/DevSpace/RND/skia_skottie_android`,
-  branched from `host-render-tool` at `5bf73b1fdc9b8cb892baef0ab01c865d02901f8c`.
-  CPU maintenance continues on `host-render-tool`; this branch isolates the GPU experiment.
-  Accepted product build source:
-  `40615ba14709bb190e89300c1f0b19ecb08798be`; later commits record docs/evidence.
+- Updated 2026-11-18 after consolidating the m160 integration and local GPU evaluation branches.
+- The primary checkout uses `host-render-tool`. Both it and `main` include the optional GPU
+  implementation and its evaluation through `73ab24ec94`. Accepted CPU handoff build source:
+  `40615ba14709bb190e89300c1f0b19ecb08798be`; later GPU and metrics builds are identified separately below.
 - `main` remains in `out/worktrees/skia-m160`, with the accepted bundle used by foundation.
   Keep that path stable. Both checkouts use m160; their dependencies and build outputs are independent.
 - Upstream pin: `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. Merged with no conflicts.
@@ -59,7 +56,7 @@ Builds and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`. [Slice
   `measure` and `nMeasureText` remain zero-tracking APIs with no new parameter.
 - CPU binary stays free of GL/EGL/Vulkan/fontconfig dependencies. The primary checkout's
   `skottie_player/wskottie_render_tool/handoff/` preserves the accepted m160 CPU artifact.
-  Primary `dist/` contains current experimental-branch builds; it is not accepted handoff.
+  Primary `dist/` contains local evaluation builds; it is not accepted handoff.
   Foundation keeps using the accepted worktree bundle. GPU has a separate `dist/linux-x64/gpu/`.
 - Branch cleanup does not depend on device or packaging acceptance. Preserve reference hashes
   and artifacts; a branch name is not a required part of the m151 baseline. `main` holds accepted
