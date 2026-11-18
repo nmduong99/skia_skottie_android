@@ -120,3 +120,17 @@ Append-only meaningful-work history. Not a default preread and not current-state
 - Staged host, three stripped JNI libraries and three unstripped symbol files in this worktree's
   handoff folder. Durable hashes, comparison, dependency pins and limits are linked from
   [upgrade evidence](delivery/SKIA_M160_UPGRADE.md). No push, main merge or consumer replacement.
+
+## 2026-11-18: owner-accepted m160 main integration and phase 3 overview
+
+- Owner reports valid foundation output and explicitly authorizes commit, merge and push.
+  Read and hash-pinned foundation's consumer review; both staged ARM hashes independently match.
+  Additional evidence: 40 variants / 614 PNG pairs identical, 49 passing foundation tests and two
+  pre-existing placeholder failures reproduced on m151. M-N1 device and AC-19 remain pending.
+- Fetched origin; main had no divergent commits. Fast-forwarded main from `a46b40d2b3` to the
+  reviewed integration `5c4795012d` in the existing m160 worktree, preserving its artifact paths
+  and the original m151 checkout's uncommitted audit docs. Artifact build source stays `40615ba147`.
+- Recorded consumer acceptance and a phase 3 overview: actual Debian/K620 environment and CPU
+  baseline, separate headless Ganesh/GL experiment, correctness/end-to-end benchmark, adoption
+  decision. No GPU code, driver change or new benchmark in this publication task.
+- Publication is owner-authorized; origin/main is checked against the resulting commit after push.

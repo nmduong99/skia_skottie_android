@@ -16,6 +16,7 @@ Do not preread `SESSION_LOG.md` or templates during normal work.
 | `:democompose`, Compose picker/replacer | [democompose](modules/democompose.md), [lifecycle](ANDROID_LIFECYCLE.md) | DwSkottie guide; existing demo README for UI intent |
 | `:androidGpuImage`, YUV/filter/GLTextureView | [androidGpuImage](modules/android-gpu-image.md), [lifecycle](ANDROID_LIFECYCLE.md) | Build tooling, source-size inventory |
 | Sync, fetch, upstream, milestone, rebase/merge, worktree | [upstream runbook](delivery/UPSTREAM_SYNC.md), [m160 upgrade](delivery/SKIA_M160_UPGRADE.md), [decisions](DECISIONS.md) | [Historical layout rationale](proposals/OVERLAY_LAYOUT.md); host acceptance and native guide for compatibility gates |
+| Host GPU, Debian/K620 benchmark, phase 3 | [GPU overview](proposals/HOST_GPU_EVALUATION.md), [decisions](DECISIONS.md), [consumer review](delivery/SKIA_M160_CONSUMER_REVIEW.md) | Host constraints and build tooling before implementation |
 | New module, dependency/ownership/API change | [architecture](ARCHITECTURE.md), [boundaries](MODULE_BOUNDARIES.md), affected module guide | Constraints/ADRs and source contract if changing a public promise |
 | Crash, hang, context loss, stale picker result | Owning module guide and [lifecycle](ANDROID_LIFECYCLE.md) | Source contract; session log only if chronology helps |
 | Docs bootstrap/maintenance | [contract](AGENT_CONTRACT.md), owning doc, [provenance](agents/PROVENANCE.json) | Templates only when changing harness semantics |

@@ -8,7 +8,7 @@ baseline change is recorded in [ADR-007](../../../docs/wmotion/DECISIONS.md#adr-
 
 | Item | Value |
 |---|---|
-| Branch | `integration/skia-m160` (local, not merged into `main`) |
+| Accepted source branch | `main`, integrated from `integration/skia-m160` |
 | Build source | `40615ba14709bb190e89300c1f0b19ecb08798be` |
 | Upstream | `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, Skia m160 |
 | Host | `linux-x64/cpu/wmotion-render`, relative to this handoff folder |
@@ -35,8 +35,9 @@ export WMOTION_RENDER=/home/dw/DevSpace/RND/skia_skottie_android/out/worktrees/s
 ```
 
 Expect contract 1, milestone 160, backend cpu and the build SHA above. Take the Android libraries
-from this same bundle when updating the consumer. The foundation's bundled libraries have not
-been replaced by this integration; validate on the device before doing so.
+from this same bundle when updating the consumer. Foundation has staged both ARM libraries and
+validated host output; its new APK/device check is still pending.
+[Consumer acceptance](../../../docs/wmotion/delivery/SKIA_M160_CONSUMER_REVIEW.md) records the scope.
 
 Ready contract inputs moved to `docs/wmotion/contracts/skottie-host-render-tool/samples/`.
 Sample outputs are in [`../sample-outputs/`](../sample-outputs/README.md). Register every required

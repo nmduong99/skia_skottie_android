@@ -40,8 +40,9 @@ Do not reset/rewrite shared history to force a fast-forward. The historical upst
 ## Inputs required for a later upstream update
 
 - Accepted current Android/host pair and retained CPU reference jobs/reports/PNGs/capabilities.
-- Reviewed immutable upstream SHA and update purpose. Candidate `90f942bba5...` (m160) has clean
-  merge and overlay syntax evidence, not full build/runtime acceptance or an approved release pin.
+- Reviewed immutable upstream SHA and update purpose. Current `90f942bba5...` (m160) has paired
+  build/host evidence and owner acceptance for main publication; device and target-Linux gates
+  remain recorded separately in [consumer review](SKIA_M160_CONSUMER_REVIEW.md).
 - Clean integration branch/worktree, preserved user changes, available dependencies/toolchain and
   baseline build configuration/Android symbol lists. Check output folder separation.
 - Awareness of any upstream-owned patch exceptions. Expected product patch budget is zero at the
@@ -93,7 +94,7 @@ normal filesystem approval; follow it rather than bypassing protected metadata.
 | Upstream-owned diff | Empty outside agreed additive paths, or explicit reviewed patch ledger |
 | Build graph | Both independent GN roots generate/build without product edits in upstream build files |
 | Android ABI/package | Exact JNI symbol names/signatures, required ABIs, alignment, sizes, preserved lifecycle semantics |
-| Host behavior | All 20 contract checks plus four existing rule cases; preserve explicit deferred gates; deterministic repeats and same input/font/args hashes |
+| Host behavior | All 20 contract checks, four rule cases and three m160 upgrade cases; preserve explicit deferred gates; deterministic repeats and same input/font/args hashes |
 | Pixel/log/capability drift | Before/after samples reviewed; intended changes explained; inventory regenerated from new sources |
 | Device comparison | Owner acceptance on named Android device/build, especially text/mattes/blur/resource replacement |
 | Linux packaging | Runtime-only linkage, recorded compiler/glibc floor and clean target-distribution execution |

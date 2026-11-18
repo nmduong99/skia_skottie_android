@@ -2,7 +2,7 @@
 
 - Verified 2026-11-18 on Mint 22.3: paired m160 integration, **26/27 producer checks passed,
   zero failed; AC-19 owner-deferred**. No device comparison or Debian execution.
-- Branch `integration/skia-m160`, build source `40615ba14709bb190e89300c1f0b19ecb08798be`.
+- Accepted source is on `main` (from `integration/skia-m160`); build source `40615ba14709bb190e89300c1f0b19ecb08798be`.
   Upstream `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160.
 - Host SHA-256 `da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf`,
   19,571,928 bytes, glibc 2.38+. [Build notes](../../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md).
@@ -42,7 +42,7 @@ source/dependency identities, limits and reproduction. Sample reports/sheets now
 - AC-19 on the owner's Debian server or a clean recorded-distribution container, deferred by owner.
 - Android device contract checks and CPU/device comparison with matching fonts, including H1
   vertex/divisor state after trimmed-stroke drawing. Keep the consumer workaround until verified.
-- Foundation consumes the paired bundle and records `WMOTION_RENDER`; no consumer files were
-  changed by this integration. Its bundled library stays at its prior revision until handoff.
-- Branch review/merge/publication according to owner policy; this integration has not been pushed.
-- GPU host evaluation remains phase 3, after the paired upgrade is accepted.
+- Foundation consumed the host bundle and staged both ARM libraries. Owner accepted output and
+  authorized main publication; [review](../../delivery/SKIA_M160_CONSUMER_REVIEW.md) records the
+  additional 614 identical PNG pairs and two existing placeholder test failures. M-N1 is pending.
+- GPU host evaluation is the next planned phase: [overview](../../proposals/HOST_GPU_EVALUATION.md).

@@ -69,13 +69,15 @@ bytes, needs glibc 2.38 and links only the C/C++ runtime. Android uses NDK 28.2.
 ## Delivery and remaining gates
 
 Artifacts are staged inside this integration worktree's
-`skottie_player/wskottie_render_tool/handoff/`. The original checkout and the foundation's bundled
-binaries are not replaced. Read the handoff notes before changing `WMOTION_RENDER` or Android libs.
+`skottie_player/wskottie_render_tool/handoff/`. The original m151 checkout remains separate.
+Foundation subsequently staged both m160 ARM libraries and validated host output; the owner
+authorized main publication. [Consumer review](SKIA_M160_CONSUMER_REVIEW.md) records that later step.
 
 - AC-19 clean Debian/container execution remains owner-deferred; local runtime linkage is verified.
 - Android device checks, CPU/device visual comparison and H1 GL state verification remain open.
 - GPU host evaluation remains phase 3 and no GPU backend was added.
-- No push, merge to `main`, or foundation consumer update is part of this local integration.
+- Source was subsequently fast-forwarded into `main` for owner-authorized publication. The
+  artifact source/hash identity above is unchanged; no new binary build was needed.
 
 Session logs and complete build/comparison outputs are in this worktree's
 `out/upgrade-evidence/`; durable summaries are linked above and from the handoff.
