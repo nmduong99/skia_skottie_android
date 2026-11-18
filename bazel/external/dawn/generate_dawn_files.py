@@ -73,7 +73,7 @@ class CMakeParser:
             "include/dawn/webgpu.h"                           -> "include/dawn/webgpu.h"
             "generator/dawn_json_generator.py"                -> "generator/dawn_json_generator.py"
         """
-        path = self.expand_string(path)
+        path = self.expand_string(path).replace("\\", "/")
         # Handle generator and other paths starting with variables or specific directories
         if path.startswith("${Dawn_SOURCE_DIR}/"):
             path = path[len("${Dawn_SOURCE_DIR}/"):]
@@ -93,7 +93,7 @@ class CMakeParser:
 
         if not path.startswith("include/") and not path.startswith("src/") and not path.startswith("generator/"):
             path = os.path.join(self.rel_path, path)
-        return os.path.normpath(path)
+        return os.path.normpath(path).replace("\\", "/")
 
     def _find_closing_paren(self, content, start_pos):
         """Finds the index of the matching closing parenthesis, handling nested ones."""
@@ -140,13 +140,22 @@ class CMakeParser:
             for p in extra_params
         ]
 
+        # Extract sub-command actions ('gen' or 'check') from the parameters if present,
+        # ensuring they are strictly placed right after the script target to comply with
+        # argparse subcommand choosing syntax (otherwise options like --template-dir
+        # get mistaken as the subcommand action itself).
+        subcommands = {"gen", "check"}
+        subcommand_args = [p for p in expanded_params if p in subcommands]
+        other_params = [p for p in expanded_params if p not in subcommands]
+
         cmd = [
             sys.executable,
             os.path.abspath(os.path.join(self.dawn_root, script)),
+        ] + subcommand_args + [
             "--template-dir", "generator/templates",
             "--root-dir", ".",
             "--output-dir", ".",  # Required but ignored by --print-cmake-outputs
-        ] + expanded_params + ["--print-cmake-outputs"]
+        ] + other_params + ["--print-cmake-outputs"]
 
         try:
             res = subprocess.run(
@@ -253,6 +262,9 @@ class CMakeParser:
             native_json = "src/dawn/dawn_native.json"
             if os.path.exists(os.path.join(self.dawn_root, native_json)):
                 extra_params.extend(["--native-json", native_json])
+            version_json = "src/dawn/dawn_version.json"
+            if os.path.exists(os.path.join(self.dawn_root, version_json)):
+                extra_params.extend(["--addin-jsons", version_json])
 
         i = 0
         while i < len(args):
@@ -381,7 +393,10 @@ class CMakeParser:
         # 1. Android Specifics (including Android Vulkan/OpenGL files)
         if any(kw in lower_path for kw in ["android", "ahb", "ahardwarebuffer"]):
             backend_suffix = "_ANDROID"
-        # 2. Core Backends (Vulkan / OpenGL / Metal / D3D / Null / WebGPU)
+        # 2. Unix / POSIX specific Vulkan/System files (FD, DmaBuf, OpaqueFD, Zircon)
+        elif any(kw in lower_path for kw in ["dmabuf", "opaque_fd", "zircon"]) or lower_path.endswith("fd.cpp") or lower_path.endswith("fd.h"):
+            backend_suffix = "_UNIX"
+        # 3. Core Backends (Vulkan / OpenGL / Metal / D3D / Null / WebGPU)
         elif "/vulkan/" in cleaned:
             backend_suffix = "_VULKAN"
         elif "/metal/" in cleaned or "_metal" in lower_path:
@@ -405,6 +420,9 @@ class CMakeParser:
         # 5. Generic Unix / X11 / Posix
         elif any(kw in lower_path for kw in ["posix", "linux", "unix", "x11"]):
             backend_suffix = "_USE_X11" if "x11" in lower_path else "_UNIX"
+        # 6. DRM / GBM Specifics (Direct Rendering Manager / Generic Buffer Management)
+        elif any(kw in lower_path for kw in ["drm", "gbm"]):
+            backend_suffix = "_DRM"
 
         prefix = f"{self.prefix}{backend_suffix}"
         if prefix not in self.output_vars:

@@ -13,41 +13,56 @@
 #include "src/core/SkSLTypeShared.h"
 #include "src/core/SkVx.h"
 #include "src/gpu/BufferWriter.h"
-#include "src/gpu/graphite/Attribute.h"
-#include "src/gpu/graphite/DrawOrder.h"
-#include "src/gpu/graphite/DrawParams.h"
 #include "src/gpu/graphite/DrawTypes.h"
-#include "src/gpu/graphite/DrawWriter.h"
-#include "src/gpu/graphite/PipelineData.h"
+#include "src/gpu/graphite/draw/DrawOrder.h"
+#include "src/gpu/graphite/draw/DrawParams.h"
+#include "src/gpu/graphite/draw/DrawWriter.h"
 #include "src/gpu/graphite/geom/Geometry.h"
 #include "src/gpu/graphite/geom/Rect.h"
 #include "src/gpu/graphite/geom/Shape.h"
 #include "src/gpu/graphite/geom/Transform.h"
+#include "src/gpu/graphite/layout/Attribute.h"
+#include "src/gpu/graphite/layout/PipelineData.h"
+#include "src/gpu/graphite/render/CommonDepthStencilSettings.h"
 
 namespace skgpu::graphite {
 
 CoverBoundsRenderStep::CoverBoundsRenderStep(Layout layout,
                                              RenderStep::RenderStepID renderStepID,
-                                             DepthStencilSettings dsSettings)
+                                             StencilSettings stencilSettings)
         : RenderStep(layout,
                      renderStepID,
-                     Flags::kPerformsShading |
-                     Flags::kAppendInstances |
-                     Flags::kInverseFillsScissor,
+                     Flags::kPerformsShading | Flags::kNoSelfIntersections
+                                             | Flags::kAppendInstances
+                                             | Flags::kInverseFillsScissor,
                      /*uniforms=*/{},
                      PrimitiveType::kTriangleStrip,
-                     dsSettings,
+                     stencilSettings,
                      /*staticAttrs=*/ {},
                      /*appendAttrs=*/{{{"bounds", VertexAttribType::kFloat4, SkSLType::kFloat4},
-                                      {"depth", VertexAttribType::kFloat, SkSLType::kFloat},
-                                      {"ssboIndex", VertexAttribType::kUInt, SkSLType::kUInt},
-                                      {"mat0", VertexAttribType::kFloat3, SkSLType::kFloat3},
-                                      {"mat1", VertexAttribType::kFloat3, SkSLType::kFloat3},
-                                      {"mat2", VertexAttribType::kFloat3, SkSLType::kFloat3}}}) {}
+                                       {"depth", VertexAttribType::kFloat, SkSLType::kFloat},
+                                       {"ssboIndex", VertexAttribType::kUInt, SkSLType::kUInt},
+                                       {"mat0", VertexAttribType::kFloat3, SkSLType::kFloat3},
+                                       {"mat1", VertexAttribType::kFloat3, SkSLType::kFloat3},
+                                       {"mat2", VertexAttribType::kFloat3, SkSLType::kFloat3}}},
+                     /*storageUniforms=*/{}) {}
 
 CoverBoundsRenderStep::~CoverBoundsRenderStep() {}
 
-std::string CoverBoundsRenderStep::vertexSkSL() const {
+std::unique_ptr<CoverBoundsRenderStep> CoverBoundsRenderStep::NonAAInnerFill(Layout layout) {
+    return std::unique_ptr<CoverBoundsRenderStep>(new CoverBoundsRenderStep(
+            layout, RenderStepID::kCoverBounds_NonAAFill, /*stencilSettings=*/{}));
+}
+
+std::unique_ptr<CoverBoundsRenderStep> CoverBoundsRenderStep::StencilCover(
+        Layout layout, bool inverseFill) {
+    RenderStepID id = inverseFill ? RenderStepID::kCoverBounds_InverseCover
+                                  : RenderStepID::kCoverBounds_RegularCover;
+    StencilSettings stencil = inverseFill ? kInverseCoverPass : kRegularCoverPass;
+    return std::unique_ptr<CoverBoundsRenderStep>(new CoverBoundsRenderStep(layout, id, stencil));
+}
+
+std::string CoverBoundsRenderStep::vertexSkSL(const RootNodesInfo&) const {
     // Returns the body of a vertex function, which must define a float4 devPosition variable and
     // must write to an already-defined float2 stepLocalCoords variable.
     return "float4 devPosition = cover_bounds_vertex_fn("
@@ -57,6 +72,7 @@ std::string CoverBoundsRenderStep::vertexSkSL() const {
 }
 
 void CoverBoundsRenderStep::writeVertices(DrawWriter* writer,
+                                          StorageContext* /*storageContext*/,
                                           const DrawParams& params,
                                           uint32_t ssboIndex) const {
     // Each instance is 4 vertices, forming 2 triangles from a single triangle strip, so no indices
@@ -72,7 +88,12 @@ void CoverBoundsRenderStep::writeVertices(DrawWriter* writer,
         bounds = skvx::shuffle</*R*/2, /*B*/3, /*L*/0, /*T*/1>(
                 skvx::cast<float>(skvx::int4::Load(&params.scissor())));
     } else {
-        bounds = params.geometry().bounds().ltrb();
+        // If there's a stroke style, the bounding box needs to increase by the stroke radius.
+        // This is not necessary for inverted fills since that maximally covers the clip.
+        // styledBounds() is sufficient because CoverBoundsRenderStep is used for inverse-strokes
+        // (not this branch) or stroke-and-fills (which don't have hairlines).
+        SkASSERT(!params.isStroke() || params.strokeStyle().halfWidth() > 0.f);
+        bounds = params.styledBounds().ltrb();
     }
 
     // Since the local coords always have Z=0, we can discard the 3rd row and column of the matrix.

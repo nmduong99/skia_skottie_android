@@ -22,11 +22,13 @@ skia_cc_library(
         "SkDebugfTracer.h",
     ],
     visibility = [
+        "//bench:__pkg__",
         "//dm:__pkg__",
         "//tools/viewer:__pkg__",
     ],
     deps = [
         "//:core",
+        "//tools:procs_utils",
         "//tools/flags:cmd_flags",
     ],
 )

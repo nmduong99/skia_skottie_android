@@ -618,7 +618,7 @@ static bool needs_subset(sk_sp<const SkImage> img, const SkRect& subset) {
 static std::unique_ptr<GrFragmentProcessor> make_shader_fp(const SkImageShader* shader,
                                                            const GrFPArgs& args,
                                                            const SkShaders::MatrixRec& mRec) {
-    SkTileMode tileModes[2] = {shader->tileModeX(), shader->tileModeY()};
+    std::pair tileModes{shader->tileModeX(), shader->tileModeY()};
     const SkRect shaderSubset = shader->subset();
     const SkRect* subset = needs_subset(shader->image(), shaderSubset) ? &shaderSubset : nullptr;
     auto fp = skgpu::ganesh::AsFragmentProcessor(
@@ -755,7 +755,9 @@ static std::unique_ptr<GrFragmentProcessor> make_shader_fp(const SkPictureShader
     } else {
         const int msaaSampleCount = 0;
         const bool createWithMips = false;
-        const bool kUnprotected = false;
+        const bool isProtected =
+                args.fSurfaceDrawContext->asSurfaceProxy()->isProtected() ==
+                GrProtected::kYes;
         auto image = info.makeImage(SkSurfaces::RenderTarget(ctx,
                                                              skgpu::Budgeted::kYes,
                                                              info.imageInfo,
@@ -763,7 +765,7 @@ static std::unique_ptr<GrFragmentProcessor> make_shader_fp(const SkPictureShader
                                                              kTopLeft_GrSurfaceOrigin,
                                                              &info.props,
                                                              createWithMips,
-                                                             kUnprotected),
+                                                             isProtected),
                                     shader->picture().get());
         if (!image) {
             return nullptr;

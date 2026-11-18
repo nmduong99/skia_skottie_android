@@ -11,12 +11,12 @@
 #include "include/gpu/graphite/mtl/MtlGraphiteTypes.h"
 #include "include/private/SkLog.h"
 #include "src/gpu/graphite/ContextUtils.h"
-#include "src/gpu/graphite/PipelineData.h"
 #include "src/gpu/graphite/RenderPassDesc.h"
 #include "src/gpu/graphite/TextureFormat.h"
 #include "src/gpu/graphite/TextureProxy.h"
-#include "src/gpu/graphite/UniformManager.h"
 #include "src/gpu/graphite/compute/DispatchGroup.h"
+#include "src/gpu/graphite/layout/PipelineData.h"
+#include "src/gpu/graphite/layout/UniformManager.h"
 #include "src/gpu/graphite/mtl/MtlBlitCommandEncoder.h"
 #include "src/gpu/graphite/mtl/MtlBuffer.h"
 #include "src/gpu/graphite/mtl/MtlCaps.h"
@@ -70,18 +70,13 @@ bool MtlCommandBuffer::createNewMTLCommandBuffer() {
     // Inserting a pool here so the autorelease occurs when we return and the
     // only remaining ref is the retain below.
     @autoreleasepool {
-        if (@available(macOS 11.0, iOS 14.0, tvOS 14.0, *)) {
-            sk_cfp<MTLCommandBufferDescriptor*> desc([[MTLCommandBufferDescriptor alloc] init]);
-            (*desc).retainedReferences = NO;
+        sk_cfp<MTLCommandBufferDescriptor*> desc([[MTLCommandBufferDescriptor alloc] init]);
+        (*desc).retainedReferences = NO;
 #ifdef SK_ENABLE_MTL_DEBUG_INFO
-            (*desc).errorOptions = MTLCommandBufferErrorOptionEncoderExecutionStatus;
+        (*desc).errorOptions = MTLCommandBufferErrorOptionEncoderExecutionStatus;
 #endif
-            // We add a retain here because the command buffer is set to autorelease (not alloc or copy)
-            fCommandBuffer.reset([[fQueue commandBufferWithDescriptor:desc.get()] retain]);
-        } else {
-            // We add a retain here because the command buffer is set to autorelease (not alloc or copy)
-            fCommandBuffer.reset([[fQueue commandBufferWithUnretainedReferences] retain]);
-        }
+        // We add a retain here because the command buffer is set to autorelease (not alloc or copy)
+        fCommandBuffer.reset([[fQueue commandBufferWithDescriptor:desc.get()] retain]);
     }
     return fCommandBuffer != nil;
 }
@@ -106,6 +101,10 @@ void MtlCommandBuffer::onResetCommandBuffer() {
     fActiveRenderCommandEncoder.reset();
     fActiveComputeCommandEncoder.reset();
     fActiveBlitCommandEncoder.reset();
+    fActiveGraphicsPipeline = nullptr;
+    fBoundUniformBuffers = {};
+    fBoundUniformBuffersDirty = false;
+    fBoundStorageFallbackTexture = nullptr;
     fCurrentIndexBuffer = nil;
     fCurrentIndexBufferOffset = 0;
 }
@@ -339,6 +338,10 @@ void MtlCommandBuffer::endRenderPass() {
     SkASSERT(fActiveRenderCommandEncoder);
     fActiveRenderCommandEncoder->endEncoding();
     fActiveRenderCommandEncoder.reset();
+    fActiveGraphicsPipeline = nullptr;
+    fBoundUniformBuffers = {};
+    fBoundUniformBuffersDirty = false;
+    fBoundStorageFallbackTexture = nullptr;
     fDrawIsOffscreen = false;
 }
 
@@ -352,14 +355,18 @@ bool MtlCommandBuffer::addDrawPass(DrawPass* drawPass) {
         return true;
     }
 
-    // If there is gradient data to bind, it must be done prior to draws.
-    if (drawPass->floatStorageManager()->hasData()) {
-        this->bindUniformBuffer(drawPass->floatStorageManager()->getBufferInfo(),
-                                UniformSlot::kGradient);
-    }
-
     if (!drawPass->addResourceRefs(fResourceProvider, this)) SK_UNLIKELY {
         return false;
+    }
+
+    // If there is storage data to bind, it must be done prior to draws; otherwise clear the slot so
+    // state from a prior DrawPass in the same RenderPass does not leak.
+    if (fSharedContext->caps()->storageBufferSupport()) {
+        this->bindUniformBuffer(drawPass->storageBufferInfo(), UniformSlot::kStorage);
+    } else {
+        const TextureProxy* proxy = drawPass->storageFallbackTexture();
+        fBoundStorageFallbackTexture = proxy ? proxy->texture() : nullptr;
+        fBoundUniformBuffersDirty = true;
     }
 
     for (auto[type, cmdPtr] : drawPass->commands()) {
@@ -513,6 +520,8 @@ void MtlCommandBuffer::bindGraphicsPipeline(const GraphicsPipeline* graphicsPipe
     SkASSERT(fActiveRenderCommandEncoder);
 
     auto mtlPipeline = static_cast<const MtlGraphicsPipeline*>(graphicsPipeline);
+    fActiveGraphicsPipeline = mtlPipeline;
+    fBoundUniformBuffersDirty = true;
     auto pipelineState = mtlPipeline->mtlPipelineState();
     fActiveRenderCommandEncoder->setRenderPipelineState(pipelineState);
     auto depthStencilState = mtlPipeline->mtlDepthStencilState();
@@ -531,23 +540,76 @@ void MtlCommandBuffer::bindGraphicsPipeline(const GraphicsPipeline* graphicsPipe
 }
 
 void MtlCommandBuffer::bindUniformBuffer(const BindBufferInfo& info, UniformSlot slot) {
-    SkASSERT(fActiveRenderCommandEncoder);
-
-    id<MTLBuffer> mtlBuffer = info.fBuffer ?
-            static_cast<const MtlBuffer*>(info.fBuffer)->mtlBuffer() : nullptr;
-
     unsigned int bufferIndex;
-    switch(slot) {
+    switch (slot) {
         case UniformSlot::kCombinedUniforms:
             bufferIndex = MtlGraphicsPipeline::kCombinedUniformIndex;
             break;
-        case UniformSlot::kGradient:
-            bufferIndex = MtlGraphicsPipeline::kGradientBufferIndex;
+        case UniformSlot::kStorage:
+            bufferIndex = MtlGraphicsPipeline::kStorageBufferIndex;
             break;
     }
 
-    fActiveRenderCommandEncoder->setVertexBuffer(mtlBuffer, info.fOffset, bufferIndex);
-    fActiveRenderCommandEncoder->setFragmentBuffer(mtlBuffer, info.fOffset, bufferIndex);
+    fBoundUniformBuffers[bufferIndex] = info;
+    fBoundUniformBuffersDirty = true;
+}
+
+void MtlCommandBuffer::bindUniformBuffers() {
+    if (!fBoundUniformBuffersDirty) {
+        return;
+    }
+    fBoundUniformBuffersDirty = false;
+
+    SkASSERT(fActiveRenderCommandEncoder);
+    SkASSERT(fActiveGraphicsPipeline);
+
+    const BindBufferInfo& combinedInfo =
+            fBoundUniformBuffers[MtlGraphicsPipeline::kCombinedUniformIndex];
+    if (combinedInfo.fBuffer) {
+        id<MTLBuffer> mtlBuffer =
+                static_cast<const MtlBuffer*>(combinedInfo.fBuffer)->mtlBuffer();
+        fActiveRenderCommandEncoder->setVertexBuffer(
+                mtlBuffer, combinedInfo.fOffset, MtlGraphicsPipeline::kCombinedUniformIndex);
+        fActiveRenderCommandEncoder->setFragmentBuffer(
+                mtlBuffer, combinedInfo.fOffset, MtlGraphicsPipeline::kCombinedUniformIndex);
+    }
+
+    if (fActiveGraphicsPipeline->usesStorageBuffer()) {
+        const BindBufferInfo& storageInfo =
+                fBoundUniformBuffers[MtlGraphicsPipeline::kStorageBufferIndex];
+        if (storageInfo.fBuffer) {
+            id<MTLBuffer> mtlBuffer =
+                    static_cast<const MtlBuffer*>(storageInfo.fBuffer)->mtlBuffer();
+            if (fActiveGraphicsPipeline->vsUsesStorage()) {
+                fActiveRenderCommandEncoder->setVertexBuffer(
+                        mtlBuffer, storageInfo.fOffset, MtlGraphicsPipeline::kStorageBufferIndex);
+            }
+            if (fActiveGraphicsPipeline->fsUsesStorage()) {
+                fActiveRenderCommandEncoder->setFragmentBuffer(
+                        mtlBuffer, storageInfo.fOffset, MtlGraphicsPipeline::kStorageBufferIndex);
+            }
+        } else if (fBoundStorageFallbackTexture) {
+            id<MTLTexture> mtlTexture =
+                    static_cast<const MtlTexture*>(fBoundStorageFallbackTexture)->mtlTexture();
+            if (fActiveGraphicsPipeline->vsUsesStorage()) {
+                fActiveRenderCommandEncoder->setVertexTexture(
+                        mtlTexture, MtlGraphicsPipeline::kStorageBufferIndex);
+            }
+            if (fActiveGraphicsPipeline->fsUsesStorage()) {
+                fActiveRenderCommandEncoder->setFragmentTexture(
+                        mtlTexture, MtlGraphicsPipeline::kStorageBufferIndex);
+            }
+        } else {
+            if (fActiveGraphicsPipeline->vsUsesStorage()) {
+                fActiveRenderCommandEncoder->setVertexTexture(
+                        nil, MtlGraphicsPipeline::kStorageBufferIndex);
+            }
+            if (fActiveGraphicsPipeline->fsUsesStorage()) {
+                fActiveRenderCommandEncoder->setFragmentTexture(
+                        nil, MtlGraphicsPipeline::kStorageBufferIndex);
+            }
+        }
+    }
 }
 
 void MtlCommandBuffer::bindInputBuffer(const Buffer* buffer, size_t offset, uint32_t bindingIndex) {
@@ -651,6 +713,7 @@ void MtlCommandBuffer::draw(PrimitiveType type,
                             unsigned int baseVertex,
                             unsigned int vertexCount) {
     SkASSERT(fActiveRenderCommandEncoder);
+    this->bindUniformBuffers();
 
     auto mtlPrimitiveType = graphite_to_mtl_primitive(type);
 
@@ -660,6 +723,7 @@ void MtlCommandBuffer::draw(PrimitiveType type,
 void MtlCommandBuffer::drawIndexed(PrimitiveType type, unsigned int baseIndex,
                                    unsigned int indexCount, unsigned int baseVertex) {
     SkASSERT(fActiveRenderCommandEncoder);
+    this->bindUniformBuffers();
 
     auto mtlPrimitiveType = graphite_to_mtl_primitive(type);
     size_t indexOffset =  fCurrentIndexBufferOffset + sizeof(uint16_t )* baseIndex;
@@ -675,6 +739,7 @@ void MtlCommandBuffer::drawInstanced(PrimitiveType type, unsigned int baseVertex
                                      unsigned int vertexCount, unsigned int baseInstance,
                                      unsigned int instanceCount) {
     SkASSERT(fActiveRenderCommandEncoder);
+    this->bindUniformBuffers();
 
     auto mtlPrimitiveType = graphite_to_mtl_primitive(type);
 
@@ -690,6 +755,7 @@ void MtlCommandBuffer::drawIndexedInstanced(PrimitiveType type,
                                             unsigned int baseInstance,
                                             unsigned int instanceCount) {
     SkASSERT(fActiveRenderCommandEncoder);
+    this->bindUniformBuffers();
 
     auto mtlPrimitiveType = graphite_to_mtl_primitive(type);
     size_t indexOffset =  fCurrentIndexBufferOffset + sizeof(uint16_t) * baseIndex;
@@ -702,6 +768,7 @@ void MtlCommandBuffer::drawIndexedInstanced(PrimitiveType type,
 void MtlCommandBuffer::drawIndirect(PrimitiveType type) {
     SkASSERT(fActiveRenderCommandEncoder);
     SkASSERT(fCurrentIndirectBuffer);
+    this->bindUniformBuffers();
 
     auto mtlPrimitiveType = graphite_to_mtl_primitive(type);
     fActiveRenderCommandEncoder->drawPrimitives(
@@ -711,6 +778,7 @@ void MtlCommandBuffer::drawIndirect(PrimitiveType type) {
 void MtlCommandBuffer::drawIndexedIndirect(PrimitiveType type) {
     SkASSERT(fActiveRenderCommandEncoder);
     SkASSERT(fCurrentIndirectBuffer);
+    this->bindUniformBuffers();
 
     auto mtlPrimitiveType = graphite_to_mtl_primitive(type);
     fActiveRenderCommandEncoder->drawIndexedPrimitives(mtlPrimitiveType,

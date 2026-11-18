@@ -18,6 +18,7 @@
 #include "src/core/SkChecksum.h"
 #include "src/core/SkColorPriv.h"
 #include "src/core/SkColorSpacePriv.h"
+#include "src/core/SkExecutors.h"
 #include "src/core/SkHalf.h"
 #include "src/core/SkLeanWindows.h"
 #include "src/core/SkMD5.h"
@@ -86,6 +87,9 @@ extern bool gForceHighPrecisionRasterPipeline;
 #if defined(SK_GANESH)
 extern bool gCreateProtectedContext;
 #endif
+#if defined(SK_GRAPHITE)
+extern bool gGraphiteAvoidDepth;
+#endif
 static DEFINE_string(src, "tests gm skp mskp lottie rive svg image colorImage",
                      "Source types to test.");
 static DEFINE_bool(nameByHash, false,
@@ -120,6 +124,7 @@ static DEFINE_string(mskps, "", "Directory to read mskps from, or a single mskp 
 static DEFINE_bool(forceRasterPipeline, false, "sets gSkForceRasterPipelineBlitter");
 static DEFINE_bool(forceRasterPipelineHP, false, "sets gSkForceRasterPipelineBlitter and gForceHighPrecisionRasterPipeline");
 static DEFINE_bool(createProtected, false, "attempts to create a protected backend context");
+static DEFINE_bool(avoidDepth, false, "Disable depth/stencil buffer usage");
 
 static DEFINE_string(bisect, "",
         "Pair of: SKP file to bisect, followed by an l/r bisect trail string (e.g., 'lrll'). The "
@@ -1052,6 +1057,7 @@ static Sink* create_sink(
         SINK("rgba",        RasterSink, kRGBA_8888_SkColorType);
         SINK("bgra",        RasterSink, kBGRA_8888_SkColorType);
         SINK("rgbx",        RasterSink, kRGB_888x_SkColorType);
+        SINK("bgrx",        RasterSink, kBGR_888x_SkColorType);
         SINK("1010102",     RasterSink, kRGBA_1010102_SkColorType);
         SINK("101010x",     RasterSink, kRGB_101010x_SkColorType);
         SINK("bgra1010102", RasterSink, kBGRA_1010102_SkColorType);
@@ -1630,7 +1636,11 @@ static void print_sinks() {
     }
 }
 
+#if defined(SK_BUILD_FOR_IOS)
+extern "C" int skia_ios_main(int argc, char** argv) {
+#else
 int main(int argc, char** argv) {
+#endif
 #if defined(SK_USE_PARTITION_ALLOC)
     // If available, use PartitionAlloc as the memory allocator for DM. This allows catching
     // additional memory errors in tests that would otherwise go unnoticed.
@@ -1654,6 +1664,9 @@ int main(int argc, char** argv) {
     gForceHighPrecisionRasterPipeline = FLAGS_forceRasterPipelineHP;
 #if defined(SK_GANESH)
     gCreateProtectedContext           = FLAGS_createProtected;
+#endif
+#if defined(SK_GRAPHITE)
+    gGraphiteAvoidDepth               = FLAGS_avoidDepth;
 #endif
 
     // The bots like having a verbose.log to upload, so always touch the file even if --verbose.
@@ -1681,7 +1694,7 @@ int main(int argc, char** argv) {
 #if defined(SK_ENABLE_SVG)
     SkGraphics::SetOpenTypeSVGDecoderFactory(SkSVGOpenTypeSVGDecoder::Make);
 #endif
-    SkTaskGroup::Enabler enabled(FLAGS_threads);
+    SkFunctionalExecutors::Enabler enabled(FLAGS_threads);
     CodecUtils::RegisterAllAvailable();
     ToolUtils::RegisterAvailableTypefaceFactories();
 

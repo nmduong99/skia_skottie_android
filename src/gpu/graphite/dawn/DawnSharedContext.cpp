@@ -10,6 +10,7 @@
 #include "include/gpu/graphite/Context.h"
 #include "include/gpu/graphite/ContextOptions.h"
 #include "include/gpu/graphite/dawn/DawnBackendContext.h"
+#include "include/private/SkAttributes.h"
 #include "include/private/SkLog.h"
 #include "src/gpu/graphite/dawn/DawnGraphicsPipeline.h"
 #include "src/gpu/graphite/dawn/DawnResourceProvider.h"
@@ -60,7 +61,7 @@ sk_sp<SharedContext> DawnSharedContext::Make(const DawnBackendContext& backendCo
 DawnSharedContext::DawnSharedContext(const DawnBackendContext& backendContext,
                                      std::unique_ptr<const DawnCaps> caps,
                                      wgpu::ShaderModule noopFragment,
-                                     SkExecutor* executor,
+                                     ExecutorType* executor,
                                      SkSpan<sk_sp<SkRuntimeEffect>> userDefinedKnownRuntimeEffects)
         : SharedContext(std::move(caps),
                         BackendApi::kDawn,
@@ -126,16 +127,17 @@ void DawnSharedContext::createUniformBuffersBindGroupLayout() {
     entries[1].buffer.hasDynamicOffset = true;
     entries[1].buffer.minBindingSize = 0;
 
-    // Gradient buffer will only be used when storage buffers are preferred, else large
-    // gradients use a texture fallback, set binding type as a uniform when not in use to
-    // satisfy any binding type restrictions for non-supported ssbo devices.
-    entries[2].binding = DawnGraphicsPipeline::kGradientBufferIndex;
-    entries[2].visibility = wgpu::ShaderStage::Fragment;
-    entries[2].buffer.type = caps->storageBufferSupport()
-                                     ? wgpu::BufferBindingType::ReadOnlyStorage
-                                     : wgpu::BufferBindingType::Uniform;
-    entries[2].buffer.hasDynamicOffset = true;
-    entries[2].buffer.minBindingSize = 0;
+    // StorageBuffer will only be used if supported and preferred, else fallback to a texture
+    entries[2].binding = DawnGraphicsPipeline::kStorageBufferIndex;
+    if (caps->storageBufferSupport()) {
+        entries[2].buffer.type = wgpu::BufferBindingType::ReadOnlyStorage;
+        entries[2].buffer.hasDynamicOffset = true;
+        entries[2].buffer.minBindingSize = 0;
+    } else {
+        entries[2].texture.sampleType = wgpu::TextureSampleType::UnfilterableFloat;
+        entries[2].texture.viewDimension = wgpu::TextureViewDimension::e2D;
+        entries[2].texture.multisampled = false;
+    }
 
     wgpu::BindGroupLayoutDescriptor groupLayoutDesc;
     if (caps->setBackendLabels()) {
@@ -144,7 +146,18 @@ void DawnSharedContext::createUniformBuffersBindGroupLayout() {
 
     groupLayoutDesc.entryCount = entries.size();
     groupLayoutDesc.entries = entries.data();
-    fUniformBuffersBindGroupLayout = this->device().CreateBindGroupLayout(&groupLayoutDesc);
+
+    constexpr wgpu::ShaderStage kVisibilities[4] = {
+        wgpu::ShaderStage::None,                                 // index 0 (ShaderStage::None)
+        wgpu::ShaderStage::Vertex,                               // index 1 (ShaderStage::Vertex)
+        wgpu::ShaderStage::Fragment,                             // index 2 (ShaderStage::Fragment)
+        wgpu::ShaderStage::Vertex | wgpu::ShaderStage::Fragment, // index 3 (Vertex | Fragment)
+    };
+
+    for (size_t i = 0; i < std::size(kVisibilities); ++i) {
+        entries[2].visibility = SK_UNSAFE_TODO(kVisibilities[i]);
+        fUniformBuffersBindGroupLayouts[i] = this->device().CreateBindGroupLayout(&groupLayoutDesc);
+    }
 }
 
 void DawnSharedContext::createSingleTextureSamplerBindGroupLayout() {

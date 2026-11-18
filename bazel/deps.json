@@ -2,14 +2,20 @@
   "!note": "DO NOT MODIFY BY HAND. Instead, bazelisk run //bazel/deps_parser",
   "direct": [
     {
+      "build_file": "//bazel/external/d3d12allocator:BUILD.bazel",
+      "commit": "169895d529dfce00390a20e69c2f516066fe7a3b",
+      "name": "d3d12allocator",
+      "remote": "https://skia.googlesource.com/external/github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator.git"
+    },
+    {
       "build_file": "//bazel/external/dawn:BUILD.bazel",
-      "commit": "5f4709f1a2c7f9becb6768db9148936ae52a06e0",
+      "commit": "f797762a2adbb73f30a04879d2ccdb2c02223185",
       "name": "dawn",
       "remote": "https://dawn.googlesource.com/dawn.git"
     },
     {
       "build_file": "//bazel/external/jinja2:BUILD.bazel",
-      "commit": "c3027d884967773057bf74b957e3fea87e5df4d7",
+      "commit": "fde3c16799bd5937e4f15aedc9037c89f96236b9",
       "name": "jinja2",
       "patch_cmds": [
         "mkdir tmp_jinja2",
@@ -60,7 +66,7 @@
     },
     {
       "build_file": "//bazel/external/freetype:BUILD.bazel",
-      "commit": "264b5fbf5b912b39f98d038bf75d39be0a73f21b",
+      "commit": "d68990db70d9066096c2a6af805af631a6af9ab2",
       "name": "freetype",
       "patches": [
         "//bazel/external/freetype:config_files.patch"
@@ -108,18 +114,6 @@
       "remote": "https://skia.googlesource.com/external/github.com/ocornut/imgui.git"
     },
     {
-      "build_file": "//bazel/external/libavif:BUILD.bazel",
-      "commit": "55aab4ac0607ab651055d354d64c4615cf3d8000",
-      "name": "libavif",
-      "remote": "https://skia.googlesource.com/external/github.com/AOMediaCodec/libavif.git"
-    },
-    {
-      "build_file": "//bazel/external/libgav1:BUILD.bazel",
-      "commit": "5cf722e659014ebaf2f573a6dd935116d36eadf1",
-      "name": "libgav1",
-      "remote": "https://chromium.googlesource.com/codecs/libgav1.git"
-    },
-    {
       "build_file": "//bazel/external/libjpeg_turbo:BUILD.bazel",
       "commit": "e14cbfaa85529d47f9f55b0f104a579c1061f9ad",
       "name": "libjpeg_turbo",
@@ -127,8 +121,14 @@
     },
     {
       "build_file": "//bazel/external/libjxl:BUILD.bazel",
-      "commit": "a205468bc5d3a353fb15dae2398a101dff52f2d3",
+      "commit": "332feb17d17311c748445f7ee75c4fb55cc38530",
       "name": "libjxl",
+      "patch_cmds": [
+        "rm -f lib/BUILD tools/BUILD"
+      ],
+      "patch_cmds_win": [
+        "del /f /q lib\\BUILD tools\\BUILD"
+      ],
       "remote": "https://chromium.googlesource.com/external/gitlab.com/wg1/jpeg-xl.git"
     },
     {
@@ -142,12 +142,6 @@
       "commit": "845d5476a866141ba35ac133f856fa62f0b7445f",
       "name": "libwebp",
       "remote": "https://chromium.googlesource.com/webm/libwebp.git"
-    },
-    {
-      "build_file": "//bazel/external/libyuv:BUILD.bazel",
-      "commit": "d248929c059ff7629a85333699717d7a677d8d96",
-      "name": "libyuv",
-      "remote": "https://chromium.googlesource.com/libyuv/libyuv.git"
     },
     {
       "build_file": "//bazel/external/opengl_registry:BUILD.bazel",
@@ -169,7 +163,7 @@
     },
     {
       "build_file": "//bazel/external/vulkanmemoryallocator:BUILD.bazel",
-      "commit": "a6bfc237255a6bac1513f7c1ebde6d8aed6b5191",
+      "commit": "eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7",
       "name": "vulkanmemoryallocator",
       "remote": "https://chromium.googlesource.com/external/github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator"
     },
@@ -180,12 +174,12 @@
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/SPIRV-Cross"
     },
     {
-      "commit": "daa093dd29aab8cbb6562b808370562f56e399fb",
+      "commit": "5c6004e758e0c80185ef2cee93ae5c10fa342a5b",
       "name": "spirv_headers",
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers.git"
     },
     {
-      "commit": "f25a3b067eed21f6ce43186942eec3c407cade02",
+      "commit": "727277f679857e5a680cf559586268b2df35c48d",
       "name": "spirv_tools",
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools.git"
     },
@@ -197,19 +191,19 @@
     },
     {
       "build_file": "//bazel/external/vulkan_headers:BUILD.bazel",
-      "commit": "d2d8ded679e53c9f27c0c7a18750e661745886eb",
+      "commit": "b26454f3ccd67e704117a39295fa13935fd3804c",
       "name": "vulkan_headers",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Headers"
     },
     {
       "build_file": "//bazel/external/vulkan_tools:BUILD.bazel",
-      "commit": "b7ae55b37cda76d16368c302f37cb0c7ea2f8409",
+      "commit": "1d3fbab1ff5abce9f3eb9f3e7fcf66f455ae4475",
       "name": "vulkan_tools",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Tools"
     },
     {
       "build_file": "//bazel/external/vulkan_utility_libraries:BUILD.bazel",
-      "commit": "ba450228e2ebb4059f8a7d4bb36610464e2f0741",
+      "commit": "1b1e6773b3e00269a67d2d83d9268513d8cc9e1c",
       "name": "vulkan_utility_libraries",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Utility-Libraries"
     },
@@ -233,12 +227,19 @@
       "remote": "https://skia.googlesource.com/external/github.com/google/brotli.git"
     },
     {
-      "commit": "d8e483edd8b44da1845874ee84b42489589bb90f",
+      "commit": "ecb00cc74a6251b273c78789f947d3eb280dd093",
       "name": "abseil_cpp",
+      "patch_cmds": [
+        "find . -name BUILD.bazel -type f -exec sed -i.bak -e '/do_not_use_for_gloop_visibility_only/d' {} +",
+        "find . -name '*.bak' -type f -delete"
+      ],
+      "patch_cmds_win": [
+        "Get-ChildItem -Recurse -Filter BUILD.bazel | ForEach-Object { $p = $_.FullName; (Get-Content $p) -notmatch 'do_not_use_for_gloop_visibility_only' | Set-Content -Force -Encoding Ascii $p }"
+      ],
       "remote": "https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp"
     },
     {
-      "commit": "424360251cdcfc314cfc528f53c872ecd63af0f0",
+      "commit": "457c891775a7397bdb0376bb1031e6e027af1c48",
       "name": "highway",
       "remote": "https://chromium.googlesource.com/external/github.com/google/highway.git"
     }

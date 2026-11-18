@@ -8,15 +8,17 @@
 #ifndef SkJSONWriter_DEFINED
 #define SkJSONWriter_DEFINED
 
+#include "include/core/SkSerialProcs.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkString.h"
 #include "include/core/SkTypes.h"
 #include "include/private/SkNoncopyable.h"
 #include "include/private/SkTArray.h"
 #include "src/core/SkUTF.h"
+#include "src/partition_alloc/raw_ptr.h"
 
-#include <cstring>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <type_traits>
 
@@ -54,13 +56,14 @@ public:
     /**
      *  Construct a JSON writer that will serialize all the generated JSON to 'stream'.
      */
-    SkJSONWriter(SkWStream* stream, Mode mode = Mode::kFast)
+    SkJSONWriter(SkWStream* stream, SkSerialProcs serialProcs, Mode mode = Mode::kFast)
             : fBlock(new char[kBlockSize])
             , fWrite(fBlock)
             , fBlockEnd(fBlock + kBlockSize)
             , fStream(stream)
             , fMode(mode)
-            , fState(State::kStart) {
+            , fState(State::kStart)
+            , fSerialProcs(serialProcs) {
         fScopeStack.push_back(Scope::kNone);
         fNewlineStack.push_back(true);
     }
@@ -303,6 +306,8 @@ public:
         this->appendDoubleDigits(value, digits);
     }
 
+    SkSerialProcs getSerialProcs() const { return fSerialProcs; }
+
 private:
     enum {
         // Using a 32k scratch block gives big performance wins, but we diminishing returns going
@@ -409,11 +414,13 @@ private:
     char* fWrite;
     char* fBlockEnd;
 
-    SkWStream* fStream;
+    raw_ptr<SkWStream> fStream;
     Mode fMode;
     State fState;
     skia_private::STArray<16, Scope, true> fScopeStack;
     skia_private::STArray<16, bool, true> fNewlineStack;
+
+    SkSerialProcs fSerialProcs;
 };
 
 #endif

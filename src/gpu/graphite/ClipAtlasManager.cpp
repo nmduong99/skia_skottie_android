@@ -14,7 +14,9 @@
 #include "include/core/SkSize.h"
 #include "include/gpu/graphite/Recorder.h"
 #include "include/private/SkAssert.h"
+#include "include/private/SkAttributes.h"
 #include "include/private/SkMalloc.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "include/private/SkTArray.h"
 #include "src/core/SkAutoPixmapStorage.h"
 #include "src/gpu/graphite/Caps.h"
@@ -126,16 +128,17 @@ sk_sp<TextureProxy> ClipAtlasManager::findOrCreateEntry(uint32_t stackRecordID,
     maskKey = GenerateClipMaskKey(stackRecordID, elementList, maskDeviceBounds,
                                   /*includeBounds=*/true, &keyBounds, &usesPathKey);
 
-    const struct ClipDrawContext {
+    struct ClipDrawContext {
+        SK_ONLY_STACK_ALLOCATABLE;
         const ClipStack::ElementList* fElementList;
         SkIRect fMaskDeviceBounds;
-    } context = {elementList, maskDeviceBounds};
+    };
+    const ClipDrawContext context = {elementList, maskDeviceBounds};
     sk_sp<TextureProxy> proxy = fRecorder->priv().proxyCache()->findOrCreateCachedProxy(
             fRecorder, maskKey, &context,
             [](const void* ctx) {
                 const ClipDrawContext* cdc = static_cast<const ClipDrawContext*>(ctx);
-                auto translate =
-                        -cdc->fMaskDeviceBounds.topLeft() + SkIVector{kEntryPadding, kEntryPadding};
+                auto translate = -cdc->fMaskDeviceBounds.topLeft();
                 auto [bm, helper] =
                         RasterMaskHelper::Allocate(cdc->fMaskDeviceBounds.size(),
                                                    translate,
@@ -214,7 +217,7 @@ sk_sp<TextureProxy> ClipAtlasManager::DrawAtlasMgr::findOrCreateEntry(
                                      topLeft.y() + kEntryPadding + subsetRelativePos.y());
             fDrawAtlas->setLastUseToken(entry->fLocator,
                                         recorder->priv().tokenTracker()->nextFlushToken());
-            return fDrawAtlas->getProxies()[entry->fLocator.pageIndex()];
+            return SK_UNSAFE_TODO(fDrawAtlas->getProxies()[entry->fLocator.pageIndex()]);
         }
         entry = entry->fNext;
     }
@@ -301,7 +304,7 @@ sk_sp<TextureProxy> ClipAtlasManager::DrawAtlasMgr::addToAtlas(
     fDrawAtlas->setLastUseToken(*locator,
                                 recorder->priv().tokenTracker()->nextFlushToken());
 
-    return fDrawAtlas->getProxies()[locator->pageIndex()];
+    return SK_UNSAFE_TODO(fDrawAtlas->getProxies()[locator->pageIndex()]);
 }
 
 bool ClipAtlasManager::DrawAtlasMgr::recordUploads(DrawContext* dc, Recorder* recorder) {

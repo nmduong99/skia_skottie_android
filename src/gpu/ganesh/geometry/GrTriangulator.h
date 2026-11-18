@@ -36,19 +36,24 @@ class GrTriangulator {
 public:
     constexpr static int kArenaDefaultChunkSize = 16 * 1024;
 
-    static int PathToTriangles(const SkPath& path, SkScalar tolerance, const SkRect& clipBounds,
-                               GrEagerVertexAllocator* vertexAllocator, bool* isLinear) {
+    [[nodiscard]] static bool PathToTriangles(const SkPath& path,
+                                              SkScalar tolerance,
+                                              const SkRect& clipBounds,
+                                              GrEagerVertexAllocator* vertexAllocator,
+                                              bool* isLinear,
+                                              int* vertexCount) {
+        *vertexCount = 0;
         if (!path.isFinite()) {
-            return 0;
+            *isLinear = true;
+            return true;
         }
         SkArenaAlloc alloc(kArenaDefaultChunkSize);
         GrTriangulator triangulator(path, &alloc);
         auto [ polys, success ] = triangulator.pathToPolys(tolerance, clipBounds, isLinear);
         if (!success) {
-            return 0;
+            return false;
         }
-        int count = triangulator.polysToTriangles(polys, vertexAllocator);
-        return count;
+        return triangulator.polysToTriangles(polys, vertexAllocator, vertexCount);
     }
 
     // Enums used by GrTriangulator internals.
@@ -56,14 +61,14 @@ public:
     enum class EdgeType { kInner, kOuter, kConnector };
 
     // Structs used by GrTriangulator internals.
-    struct Vertex;
-    struct VertexList;
-    struct Line;
+    struct Comparator;
     struct Edge;
     struct EdgeList;
+    struct Line;
     struct MonotonePoly;
     struct Poly;
-    struct Comparator;
+    struct Vertex;
+    struct VertexList;
 
 protected:
     GrTriangulator(const SkPath& path, SkArenaAlloc* alloc) : fPath(path), fAlloc(alloc) {}
@@ -198,7 +203,7 @@ protected:
     std::tuple<Poly*, bool> pathToPolys(float tolerance, const SkRect& clipBounds,
                       bool* isLinear);
     static int64_t CountPoints(Poly* polys, SkPathFillType overrideFillType);
-    int polysToTriangles(Poly*, GrEagerVertexAllocator*) const;
+    [[nodiscard]] bool polysToTriangles(Poly*, GrEagerVertexAllocator*, int* vertexCount) const;
 
     // FIXME: fPath should be plumbed through function parameters instead.
     const SkPath fPath;
@@ -359,7 +364,9 @@ struct GrTriangulator::VertexList {
 // A line equation in implicit form. fA * x + fB * y + fC = 0, for all points (x, y) on the line.
 struct GrTriangulator::Line {
     Line(double a, double b, double c) : fA(a), fB(b), fC(c) {}
-    Line(Vertex* p, Vertex* q) : Line(p->fPoint, q->fPoint) {}
+    Line(Vertex* p, Vertex* q)
+        : Line(p ? p->fPoint : SkPoint{0.0f, 0.0f},
+               q ? q->fPoint : SkPoint{0.0f, 0.0f}) {}
     Line(const SkPoint& p, const SkPoint& q)
         : fA(static_cast<double>(q.fY) - p.fY)      // a = dY
         , fB(static_cast<double>(p.fX) - q.fX)      // b = -dX
@@ -451,12 +458,19 @@ struct GrTriangulator::Edge {
         // Coerce points coincident with the vertices to have dist = 0, since converting from
         // a double intersection point back to float storage might construct a point that's no
         // longer on the ideal line.
-        return (p == fTop->fPoint || p == fBottom->fPoint) ? 0.0 : fLine.dist(p);
+        if ((fTop && p == fTop->fPoint) || (fBottom && p == fBottom->fPoint)) {
+            return 0.0;
+        }
+        return fLine.dist(p);
     }
 
     bool isRightOf(const Vertex& v) const { return this->dist(v.fPoint) < 0.0; }
     bool isLeftOf(const Vertex& v) const { return this->dist(v.fPoint)  > 0.0; }
-    void recompute() { fLine = Line(fTop, fBottom); }
+    void recompute() {
+        // Should have bailed in setTop/Bottom if this wasn't true.
+        SkASSERT(hasTopAndBottom());
+        fLine = Line(fTop, fBottom);
+    }
     void insertAbove(Vertex*, const Comparator&);
     void insertBelow(Vertex*, const Comparator&);
     void disconnect();

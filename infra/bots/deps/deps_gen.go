@@ -24,18 +24,18 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chrome-internal.googlesource.com/chrome/agents-internal": {
 		Id:      "chrome-internal.googlesource.com/chrome/agents-internal",
-		Version: "11c700b10e171091b4f0f3cf3bf95f13dee85c93",
-		Path:    "agents/internal",
+		Version: "5bbf8f7c3b5cbc477770c7a63071a2ca4937b35b",
+		Path:    "_agents/chromium-internal",
 	},
 	"chromium.googlesource.com/angle/angle": {
 		Id:      "chromium.googlesource.com/angle/angle",
-		Version: "6e65aeaa70062023f988c569075e5b1b6d41943c",
+		Version: "f0d596b6f9e3dfe7a068786790516c035b1dfde4",
 		Path:    "third_party/externals/angle2",
 	},
 	"chromium.googlesource.com/chromium/agents": {
 		Id:      "chromium.googlesource.com/chromium/agents",
-		Version: "e75efa515896f6bf1dea92eaffbcf8ee711a65d8",
-		Path:    "agents/shared",
+		Version: "f3fecac8a714ae5512abb3a635387c7a01da8666",
+		Path:    "_agents/chromium-shared",
 	},
 	"chromium.googlesource.com/chromium/deps/icu": {
 		Id:      "chromium.googlesource.com/chromium/deps/icu",
@@ -49,7 +49,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/chromium/src/base/allocator/partition_allocator": {
 		Id:      "chromium.googlesource.com/chromium/src/base/allocator/partition_allocator",
-		Version: "b1d0141bcecfda2bfd108882d818fc5df70ae5c7",
+		Version: "03cc513177b4340bee3dbfd46f6dd5fdded43b79",
 		Path:    "third_party/externals/partition_alloc",
 	},
 	"chromium.googlesource.com/chromium/src/buildtools": {
@@ -59,17 +59,17 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/chromium/src/third_party/abseil-cpp": {
 		Id:      "chromium.googlesource.com/chromium/src/third_party/abseil-cpp",
-		Version: "d8e483edd8b44da1845874ee84b42489589bb90f",
+		Version: "ecb00cc74a6251b273c78789f947d3eb280dd093",
 		Path:    "third_party/externals/abseil-cpp",
 	},
 	"chromium.googlesource.com/chromium/src/third_party/freetype2": {
 		Id:      "chromium.googlesource.com/chromium/src/third_party/freetype2",
-		Version: "264b5fbf5b912b39f98d038bf75d39be0a73f21b",
+		Version: "d68990db70d9066096c2a6af805af631a6af9ab2",
 		Path:    "third_party/externals/freetype",
 	},
 	"chromium.googlesource.com/chromium/src/third_party/jinja2": {
 		Id:      "chromium.googlesource.com/chromium/src/third_party/jinja2",
-		Version: "c3027d884967773057bf74b957e3fea87e5df4d7",
+		Version: "fde3c16799bd5937e4f15aedc9037c89f96236b9",
 		Path:    "third_party/externals/jinja2",
 	},
 	"chromium.googlesource.com/chromium/src/third_party/markupsafe": {
@@ -82,14 +82,9 @@ var deps = deps_parser.DepsEntries{
 		Version: "646b7f569718921d7d4b5b8e22572ff6c76f2596",
 		Path:    "third_party/externals/zlib",
 	},
-	"chromium.googlesource.com/codecs/libgav1": {
-		Id:      "chromium.googlesource.com/codecs/libgav1",
-		Version: "5cf722e659014ebaf2f573a6dd935116d36eadf1",
-		Path:    "third_party/externals/libgav1",
-	},
 	"chromium.googlesource.com/external/github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator": {
 		Id:      "chromium.googlesource.com/external/github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator",
-		Version: "a6bfc237255a6bac1513f7c1ebde6d8aed6b5191",
+		Version: "eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7",
 		Path:    "third_party/externals/vulkanmemoryallocator",
 	},
 	"chromium.googlesource.com/external/github.com/KhronosGroup/SPIRV-Cross": {
@@ -99,17 +94,17 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Headers": {
 		Id:      "chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Headers",
-		Version: "d2d8ded679e53c9f27c0c7a18750e661745886eb",
+		Version: "b26454f3ccd67e704117a39295fa13935fd3804c",
 		Path:    "third_party/externals/vulkan-headers",
 	},
 	"chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Tools": {
 		Id:      "chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Tools",
-		Version: "b7ae55b37cda76d16368c302f37cb0c7ea2f8409",
+		Version: "1d3fbab1ff5abce9f3eb9f3e7fcf66f455ae4475",
 		Path:    "third_party/externals/vulkan-tools",
 	},
 	"chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Utility-Libraries": {
 		Id:      "chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Utility-Libraries",
-		Version: "ba450228e2ebb4059f8a7d4bb36610464e2f0741",
+		Version: "1b1e6773b3e00269a67d2d83d9268513d8cc9e1c",
 		Path:    "third_party/externals/vulkan-utility-libraries",
 	},
 	"chromium.googlesource.com/external/github.com/KhronosGroup/glslang": {
@@ -119,7 +114,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/external/github.com/google/highway": {
 		Id:      "chromium.googlesource.com/external/github.com/google/highway",
-		Version: "424360251cdcfc314cfc528f53c872ecd63af0f0",
+		Version: "457c891775a7397bdb0376bb1031e6e027af1c48",
 		Path:    "third_party/externals/highway",
 	},
 	"chromium.googlesource.com/external/github.com/google/oboe": {
@@ -154,17 +149,12 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/external/gitlab.com/wg1/jpeg-xl": {
 		Id:      "chromium.googlesource.com/external/gitlab.com/wg1/jpeg-xl",
-		Version: "a205468bc5d3a353fb15dae2398a101dff52f2d3",
+		Version: "332feb17d17311c748445f7ee75c4fb55cc38530",
 		Path:    "third_party/externals/libjxl",
-	},
-	"chromium.googlesource.com/libyuv/libyuv": {
-		Id:      "chromium.googlesource.com/libyuv/libyuv",
-		Version: "d248929c059ff7629a85333699717d7a677d8d96",
-		Path:    "third_party/externals/libyuv",
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "e44f14c91d6dfba55818a84689043196434110bf",
+		Version: "b33ed0740b9e2fd9f1b29bdc8b5a20e1b0ac205b",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
@@ -174,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"dawn.googlesource.com/dawn": {
 		Id:      "dawn.googlesource.com/dawn",
-		Version: "5f4709f1a2c7f9becb6768db9148936ae52a06e0",
+		Version: "f797762a2adbb73f30a04879d2ccdb2c02223185",
 		Path:    "third_party/externals/dawn",
 	},
 	"infra/3pp/tools/ninja": {
@@ -184,13 +174,8 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/buildbot": {
 		Id:      "skia.googlesource.com/buildbot",
-		Version: "51dfbce05960fce379d75296e34df0e667be1fe9",
+		Version: "d6c99f17ae8b8da9b7f329d92ab8f3dd8698b1a9",
 		Path:    "infra/skia-infra",
-	},
-	"skia.googlesource.com/external/github.com/AOMediaCodec/libavif": {
-		Id:      "skia.googlesource.com/external/github.com/AOMediaCodec/libavif",
-		Version: "55aab4ac0607ab651055d354d64c4615cf3d8000",
-		Path:    "third_party/externals/libavif",
 	},
 	"skia.googlesource.com/external/github.com/FRIGN/libgrapheme": {
 		Id:      "skia.googlesource.com/external/github.com/FRIGN/libgrapheme",
@@ -214,12 +199,12 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers": {
 		Id:      "skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers",
-		Version: "daa093dd29aab8cbb6562b808370562f56e399fb",
+		Version: "5c6004e758e0c80185ef2cee93ae5c10fa342a5b",
 		Path:    "third_party/externals/spirv-headers",
 	},
 	"skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools": {
 		Id:      "skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools",
-		Version: "f25a3b067eed21f6ce43186942eec3c407cade02",
+		Version: "727277f679857e5a680cf559586268b2df35c48d",
 		Path:    "third_party/externals/spirv-tools",
 	},
 	"skia.googlesource.com/external/github.com/emscripten-core/emsdk": {
@@ -259,17 +244,17 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia/tools/bazel_build": {
 		Id:      "skia/tools/bazel_build",
-		Version: "git_revision:b5d31abb7bc772a69f800de45783768768437675",
+		Version: "git_revision:f65ff79238fdcbc799f3dae6fe8678cb0f3d67ec",
 		Path:    "task_drivers",
 	},
 	"skia/tools/sk": {
 		Id:      "skia/tools/sk",
-		Version: "git_revision:51dfbce05960fce379d75296e34df0e667be1fe9",
+		Version: "git_revision:d6c99f17ae8b8da9b7f329d92ab8f3dd8698b1a9",
 		Path:    "bin",
 	},
 	"swiftshader.googlesource.com/SwiftShader": {
 		Id:      "swiftshader.googlesource.com/SwiftShader",
-		Version: "f3e464b1e56795940f826a972b39e19bd9f6ac6c",
+		Version: "708e9e77773860bbb2ad9bb2d61b451de4b84e31",
 		Path:    "third_party/externals/swiftshader",
 	},
 }

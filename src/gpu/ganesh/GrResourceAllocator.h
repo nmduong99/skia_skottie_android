@@ -11,6 +11,7 @@
 #include "include/core/SkRefCnt.h"
 #include "include/private/SkAssert.h"
 #include "include/private/SkDebug.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "include/private/SkTo.h"
 #include "src/core/SkArenaAlloc.h"
 #include "src/core/SkTHash.h"
@@ -20,6 +21,8 @@
 #include "src/gpu/ganesh/GrHashMapWithCache.h"
 #include "src/gpu/ganesh/GrSurface.h"
 #include "src/gpu/ganesh/GrSurfaceProxy.h"
+#include "src/partition_alloc/raw_ptr.h"
+#include "src/partition_alloc/raw_ptr_exclusion.h"
 
 #include <cstdint>
 
@@ -84,6 +87,8 @@ class GrResourceProvider;
  */
 class GrResourceAllocator {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     explicit GrResourceAllocator(GrDirectContext* dContext) : fDContext(dContext) {}
 
     ~GrResourceAllocator();
@@ -119,6 +124,15 @@ public:
 
     bool failedInstantiation() const { return fFailedInstantiation; }
 
+    // Returns true if instantiation failed and every failure was due to a promise image proxy
+    // (i.e., the client's fulfill proc did not provide a usable texture). Unlike other
+    // instantiation failures, this is an expected, recoverable condition for clients (e.g.,
+    // Chrome's compositor can race with the deletion of a promise image's backing texture) so
+    // it does not warrant abandoning the context.
+    bool failedOnlyPromiseInstantiation() const {
+        return fFailedInstantiation && !fFailedNonPromiseInstantiation;
+    }
+
     // Generate an internal plan for resource allocation. After this you can optionally call
     // `makeBudgetHeadroom` to check whether that plan would go over our memory budget.
     // Fully-lazy proxies are also instantiated at this point so that their size can
@@ -149,6 +163,9 @@ private:
     // These two methods wrap the interactions with the free pool
     void recycleRegister(Register* r);
     Register* findOrCreateRegisterFor(GrSurfaceProxy* proxy);
+
+    // Records that 'proxy' failed to instantiate (see failedOnlyPromiseInstantiation()).
+    void recordFailedInstantiation(const GrSurfaceProxy* proxy);
 
     struct FreePoolTraits {
         static const skgpu::ScratchKey& GetKey(const Register& r) {
@@ -197,10 +214,10 @@ private:
         SkDEBUGCODE(uint32_t uniqueID() const { return fUniqueID; })
 
     private:
-        GrSurfaceProxy*   fOriginatingProxy;
-        skgpu::ScratchKey fScratchKey; // free pool wants a reference to this.
-        sk_sp<GrSurface>  fExistingSurface; // queried from resource cache. may be null.
-        bool              fAccountedForInBudget = false;
+        raw_ptr<GrSurfaceProxy, DanglingUntriaged> fOriginatingProxy;
+        skgpu::ScratchKey                          fScratchKey; // free pool wants a reference to this.
+        sk_sp<GrSurface>                           fExistingSurface; // queried from resource cache. may be null.
+        bool                                       fAccountedForInBudget = false;
 
 #ifdef SK_DEBUG
         uint32_t         fUniqueID;
@@ -256,13 +273,14 @@ private:
         SkDEBUGCODE(uint32_t uniqueID() const { return fUniqueID; })
 
     private:
-        GrSurfaceProxy*  fProxy;
-        unsigned int     fStart;
-        unsigned int     fEnd;
-        Interval*        fNext = nullptr;
-        unsigned int     fUses = 0;
-        Register*        fRegister = nullptr;
-        AllowRecycling   fAllowRecycling = AllowRecycling::kYes;
+        // RAW_PTR_EXCLUSION: Performance: +11.6% on samplingoptions_filter_0_mipmap_0.
+        RAW_PTR_EXCLUSION GrSurfaceProxy*          fProxy;
+        unsigned int                               fStart;
+        unsigned int                               fEnd;
+        raw_ptr<Interval, DanglingUntriaged>       fNext;
+        unsigned int                               fUses = 0;
+        raw_ptr<Register, DanglingUntriaged>       fRegister;
+        AllowRecycling                             fAllowRecycling = AllowRecycling::kYes;
 
 #ifdef SK_DEBUG
         uint32_t        fUniqueID;
@@ -273,6 +291,8 @@ private:
 
     class IntervalList {
     public:
+        SK_ONLY_STACK_ALLOCATABLE;
+
         IntervalList() = default;
         // N.B. No need for a destructor – the arena allocator will clean up for us.
 
@@ -296,23 +316,25 @@ private:
     // Compositing use cases can create > 80 intervals.
     static const int kInitialArenaSize = 128 * sizeof(Interval);
 
-    GrDirectContext*             fDContext;
-    FreePoolMultiMap             fFreePool;          // Recently created/used GrSurfaces
-    IntvlHash                    fIntvlHash;         // All the intervals, hashed by proxyID
+    GrDirectContext* fDContext;
+    SkSTArenaAllocWithReset<kInitialArenaSize> fInternalAllocator;  // Intervals & registers.
+    FreePoolMultiMap fFreePool;  // Recently created/used GrSurfaces.
+    IntvlHash fIntvlHash;        // All intervals, hashed by proxyID.
 
-    IntervalList                 fIntvlList;         // All the intervals sorted by increasing start
-    IntervalList                 fActiveIntvls;      // List of live intervals during assignment
-                                                     // (sorted by increasing end)
-    IntervalList                 fFinishedIntvls;    // All the completed intervals
-                                                     // (sorted by increasing start)
-    UniqueKeyRegisterHash        fUniqueKeyRegisters;
-    unsigned int                 fNumOps = 0;
+    IntervalList fIntvlList;       // All intervals sorted by increasing start.
+    IntervalList fActiveIntvls;    // Live intervals during assignment (sorted by increasing end).
+    IntervalList fFinishedIntvls;  // Completed intervals (sorted by increasing start).
+    UniqueKeyRegisterHash fUniqueKeyRegisters;
+    unsigned int fNumOps = 0;
 
-    SkDEBUGCODE(bool             fPlanned = false;)
-    SkDEBUGCODE(bool             fAssigned = false;)
+    bool fFailedInstantiation = false;
+    // Set if any of the failed instantiations was for a proxy that is not a promise proxy.
+    bool fFailedNonPromiseInstantiation = false;
 
-    SkSTArenaAllocWithReset<kInitialArenaSize>   fInternalAllocator; // intervals & registers
-    bool                                         fFailedInstantiation = false;
+#if defined(SK_DEBUG)
+    bool fPlanned = false;
+    bool fAssigned = false;
+#endif
 };
 
 #endif // GrResourceAllocator_DEFINED

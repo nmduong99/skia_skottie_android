@@ -40,12 +40,16 @@
 #include "include/gpu/graphite/TextureInfo.h"
 #include "include/private/SingleOwner.h"
 #include "include/private/SkAssert.h"
+#include "include/private/SkAttributes.h"
 #include "include/private/SkFloatingPoint.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "include/private/SkTo.h"
 #include "src/core/SkArenaAlloc.h"
 #include "src/core/SkBlendModePriv.h"
 #include "src/core/SkBlenderBase.h"
 #include "src/core/SkImageFilterTypes.h"  // IWYU pragma: keep
+#include "src/core/SkLatticeIter.h"
+#include "src/core/SkMeshPriv.h"
 #include "src/core/SkPaintPriv.h"
 #include "src/core/SkPathPriv.h"
 #include "src/core/SkRRectPriv.h"
@@ -65,9 +69,6 @@
 #include "src/gpu/graphite/ContextPriv.h"
 #include "src/gpu/graphite/ContextUtils.h"
 #include "src/gpu/graphite/DrawAtlas.h"
-#include "src/gpu/graphite/DrawContext.h"
-#include "src/gpu/graphite/DrawList.h"
-#include "src/gpu/graphite/DrawParams.h"
 #include "src/gpu/graphite/DrawTypes.h"
 #include "src/gpu/graphite/Image_Base_Graphite.h"
 #include "src/gpu/graphite/Image_Graphite.h"
@@ -84,7 +85,11 @@
 #include "src/gpu/graphite/TextureProxy.h"
 #include "src/gpu/graphite/TextureProxyView.h"
 #include "src/gpu/graphite/TextureUtils.h"
+#include "src/gpu/graphite/draw/DrawContext.h"
+#include "src/gpu/graphite/draw/DrawList.h"
+#include "src/gpu/graphite/draw/DrawParams.h"
 #include "src/gpu/graphite/geom/AnalyticBlurMask.h"
+#include "src/gpu/graphite/geom/AnalyticRRectBlurMask.h"
 #include "src/gpu/graphite/geom/BoundsManager.h"
 #include "src/gpu/graphite/geom/CoverageMaskShape.h"
 #include "src/gpu/graphite/geom/EdgeAAQuad.h"
@@ -102,6 +107,15 @@
 #include "src/text/gpu/SubRunContainer.h"
 #include "src/text/gpu/TextBlobRedrawCoordinator.h"
 #include "src/text/gpu/VertexFiller.h"
+
+#if defined(SK_ENABLE_SPARSE_STRIPS)
+#include "src/gpu/graphite/GlobalCache.h"
+#include "src/gpu/graphite/SharedContext.h"
+#include "src/gpu/graphite/geom/EndCaps.h"
+#include "src/gpu/graphite/geom/WideTiles.h"
+#include "src/gpu/graphite/sparse_strips/SparseStripsConfig.h"
+#include "src/gpu/graphite/sparse_strips/StripGenerator.h"
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -321,6 +335,8 @@ bool is_simple_shape(const Shape& shape, const Transform& localToDevice, SkStrok
 
 class ScopedDrawBuilder {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     explicit ScopedDrawBuilder(Recorder* recorder)
             : fRecorder(recorder),
               fKeyAndDataBuilder(fRecorder->priv().popOrCreateKeyAndDataBuilder()) {
@@ -411,7 +427,8 @@ sk_sp<Device> Device::Make(Recorder* recorder,
                            const SkSurfaceProps& props,
                            LoadOp initialLoadOp,
                            std::string_view label,
-                           bool registerWithRecorder) {
+                           bool registerWithRecorder,
+                           bool allowUnpremul) {
     SkASSERT(!(mipmapped == Mipmapped::kYes && backingFit == SkBackingFit::kApprox));
     if (!recorder) {
         return nullptr;
@@ -427,12 +444,13 @@ sk_sp<Device> Device::Make(Recorder* recorder,
 
     return Make(recorder,
                 TextureProxy::Make(caps, recorder->priv().resourceProvider(),
-                                   backingDimensions, textureInfo, label, budgeted),
+                                   backingDimensions, textureInfo, budgeted, label),
                 ii.dimensions(),
                 ii.colorInfo(),
                 props,
                 initialLoadOp,
-                registerWithRecorder);
+                registerWithRecorder,
+                allowUnpremul);
 }
 
 sk_sp<Device> Device::Make(Recorder* recorder,
@@ -441,7 +459,8 @@ sk_sp<Device> Device::Make(Recorder* recorder,
                            const SkColorInfo& colorInfo,
                            const SkSurfaceProps& props,
                            LoadOp initialLoadOp,
-                           bool registerWithRecorder) {
+                           bool registerWithRecorder,
+                           bool allowUnpremul) {
     if (!recorder || !target) {
         return nullptr;
     }
@@ -473,7 +492,8 @@ sk_sp<Device> Device::Make(Recorder* recorder,
                                               std::move(target),
                                               deviceSize,
                                               colorInfo,
-                                              props);
+                                              props,
+                                              allowUnpremul);
     if (!dc) {
         return nullptr;
     } else if (initialLoadOp == LoadOp::kClear) {
@@ -520,6 +540,16 @@ Device::Device(Recorder* recorder, sk_sp<DrawContext> dc)
         , fSubRunControl(recorder->priv().caps()->getSubRunControl(
                 fDC->surfaceProps().isUseDeviceIndependentFonts())) {
     SkASSERT(SkToBool(fDC) && SkToBool(fRecorder));
+#if defined(SK_ENABLE_SPARSE_STRIPS)
+    if (recorder->priv().rendererProvider()->pathRendererStrategy() ==
+        PathRendererStrategy::kCPUSparseStripsMSAA8) {
+        fStripGenerator = std::make_unique<StripGenerator>(
+                this->width(),
+                this->height(),
+                recorder->priv().sharedContext()->globalCache()->getLUTArray(),
+                recorder);
+    }
+#endif
 }
 
 Device::~Device() {
@@ -558,6 +588,9 @@ void Device::setImmutable() {
         // Abandoning the recorder ensures that there are no further operations that can be recorded
         // and is relied on by Image::notifyInUse() to detect when it can unlink from a Device.
         this->abandonRecorder();
+        // TODO (b/540923063): Remove once resetting storage cache can be placed directly into
+        // flushPendingWork()
+        this->resetStorageCache();
     }
 }
 
@@ -975,6 +1008,133 @@ bool Device::drawAsTiledImageRect(SkCanvas* canvas,
     return wasTiled;
 }
 
+void Device::drawMesh(const SkMesh& mesh, sk_sp<SkBlender> blender, const SkPaint& paint) {
+    if (!mesh.isValid()) {
+        return;
+    }
+
+    sk_sp<SkMesh::VertexBuffer> vb = mesh.refVertexBuffer();
+    sk_sp<SkMesh::IndexBuffer> ib = mesh.refIndexBuffer();
+    size_t vertexOffset = mesh.vertexOffset();
+    size_t indexOffset = mesh.indexOffset();
+
+    // The caller could modify CPU buffers after the draw so we must copy the data.
+    SkASSERTF(vb, "Vertex buffer should always exist for a valid SkMesh.");
+    if (auto* privVB = static_cast<SkMeshPriv::VB*>(vb.get()); privVB && privVB->peek()) {
+        auto data = SkTAddOffset<const void>(privVB->peek(), vertexOffset);
+        size_t size = mesh.vertexCount() * mesh.spec()->stride();
+        vb = SkMeshPriv::CpuVertexBuffer::Make(data, size);
+        vertexOffset = 0;
+    }
+    if (ib) {
+        if (auto* privIB = static_cast<SkMeshPriv::IB*>(ib.get()); privIB && privIB->peek()) {
+            auto data = SkTAddOffset<const void>(privIB->peek(), indexOffset);
+            size_t size = mesh.indexCount() * sizeof(uint16_t);
+            ib = SkMeshPriv::CpuIndexBuffer::Make(data, size);
+            indexOffset = 0;
+        }
+    }
+
+    SkMesh drawMesh;
+    SkSpan<SkMesh::ChildPtr> children(const_cast<SkMesh::ChildPtr*>(mesh.children().data()),
+                                      mesh.children().size());
+    if (ib) {
+        auto result = SkMesh::MakeIndexed(mesh.refSpec(),
+                                          mesh.mode(),
+                                          std::move(vb),
+                                          mesh.vertexCount(),
+                                          vertexOffset,
+                                          std::move(ib),
+                                          mesh.indexCount(),
+                                          indexOffset,
+                                          mesh.refUniforms(),
+                                          children,
+                                          mesh.bounds());
+        SkASSERT(result.mesh.isValid());
+        drawMesh = std::move(result.mesh);
+    } else {
+        auto result = SkMesh::Make(mesh.refSpec(),
+                                   mesh.mode(),
+                                   std::move(vb),
+                                   mesh.vertexCount(),
+                                   vertexOffset,
+                                   mesh.refUniforms(),
+                                   children,
+                                   mesh.bounds());
+        SkASSERT(result.mesh.isValid());
+        drawMesh = std::move(result.mesh);
+    }
+
+    SkBlender* primitiveBlender =
+        (blender && SkMeshSpecificationPriv::HasColors(*drawMesh.spec())) ? blender.get() : nullptr;
+    this->drawGeometry(this->localToDeviceTransform(),
+                       Geometry(drawMesh),
+                       PaintParams(paint, primitiveBlender).makeWithMesh(mesh),
+                       DefaultFillStyle());
+}
+
+void Device::drawImageLattice(const SkImage* image, const SkCanvas::Lattice& lattice,
+                          const SkRect& dst, SkFilterMode filter, const SkPaint& paint) {
+    SkLatticeIter iter = SkLatticeIter(lattice, dst);
+
+    SkRect nextSrc, nextDst;
+    bool nextIsFixedColor = false;
+    SkColor nextFixedColor;
+    while (iter.next(&nextSrc, &nextDst, &nextIsFixedColor, &nextFixedColor)) {
+        // Use non-AA quads to match Ganesh and Raster backends behavior of drawImageLattice.
+        if (nextIsFixedColor) {
+            PaintParams paintParams(paint, SkColor4f::FromColor(nextFixedColor));
+            this->drawGeometry(this->localToDeviceTransform(),
+                               Geometry(EdgeAAQuad(nextDst, EdgeAAQuad::Flags::kNone)),
+                               paintParams,
+                               DefaultFillStyle());
+        } else {
+            SkCanvas::ImageSetEntry entry(sk_ref_sp(image), nextSrc, nextDst,
+                                          /*alpha=*/1.f, SkCanvas::kNone_QuadAAFlags);
+            this->drawEdgeAAImageSet(&entry, 1,
+                                     /*dstClips=*/nullptr,
+                                     /*preViewMatrices=*/nullptr,
+                                     SkSamplingOptions(filter),
+                                     paint,
+                                     SkCanvas::kStrict_SrcRectConstraint);
+        }
+    }
+}
+
+void Device::drawAtlas(SkSpan<const SkRSXform> xform,
+                       SkSpan<const SkRect> tex,
+                       SkSpan<const SkColor> colors,
+                       sk_sp<SkBlender> blender,
+                       const SkPaint& paint) {
+    if (xform.empty()) {
+        return;
+    }
+
+    const SkBlender* primitiveBlender = blender ? blender.get()
+                                                : GetBlendModeSingleton(SkBlendMode::kSrcOver);
+    PaintParams baseParams(paint);
+    for (size_t i = 0; i < xform.size(); i++) {
+        SkRect r = tex[i];
+
+        SkMatrix mat;
+        mat.setRSXform(xform[i]);
+        // The rect defined by tex[i] is in the atlas's coordinate space; we perform the
+        // translation so drawAtlas's rects are drawn at (0, 0, r.width(), r.height()).
+        mat.preTranslate(-r.left(), -r.top());
+
+        // Ensure we supply a non-null blender if there is a color defined so the
+        // SoliderColorShaderBlock is still created for the primitive color.
+        this->drawGeometry(Transform(SkM44(this->localToDevice() * mat)),
+                           Geometry(Shape(Rect(r))),
+                           colors.empty()
+                                    ? baseParams
+                                    : baseParams.makeWithPrimitiveColor(
+                                            primitiveBlender,
+                                            SkColor4f::FromColor(colors[i])),
+                           DefaultFillStyle());
+    }
+}
+
 void Device::drawOval(const SkRect& oval, const SkPaint& paint) {
     if (paint.getPathEffect()) {
         // Dashing requires that the oval path starts on the right side and travels clockwise. This
@@ -1139,7 +1299,7 @@ void Device::drawDRRect(const SkRRect& outer, const SkRRect& inner, const SkPain
                 break;
             }
 
-            strokeCorners[i] = {strokeCorner, strokeCorner};
+            SK_UNSAFE_TODO(strokeCorners[i]) = {strokeCorner, strokeCorner};
             validCorners++;
         }
 
@@ -1286,19 +1446,20 @@ void Device::drawEdgeAAImageSet(const SkCanvas::ImageSetEntry set[], int count,
     // SkPaint paintWithShader(paint);
     int dstClipIndex = 0;
     for (int i = 0; i < count; ++i) {
+        const auto& entry = SK_UNSAFE_TODO(set[i]);
         // If the entry is clipped by 'dstClips', that must be provided
-        SkASSERT(!set[i].fHasClip || dstClips);
+        SkASSERT(!entry.fHasClip || dstClips);
         // Similarly, if it has an extra transform, those must be provided
-        SkASSERT(set[i].fMatrixIndex < 0 || preViewMatrices);
+        SkASSERT(entry.fMatrixIndex < 0 || preViewMatrices);
 
         // See SkImageShader::MakeForDrawRect, as this behavior is consistent but avoids
         // allocating SkShader objects or having to modify the SkPaint.
         // Adjust `dst` such that it only samples from the portion of fSrcRect that overlaps with
         // the image bounds. This "decal" effect is applied geometrically to what is drawn so that
         // actual texture tiling can be clamped to the src rect.
-        const SkRect imageBounds = SkRect::Make(set[i].fImage->bounds());
-        SkRect dstToDraw = set[i].fDstRect;
-        SkRect subset = set[i].fSrcRect;
+        const SkRect imageBounds = SkRect::Make(entry.fImage->bounds());
+        SkRect dstToDraw = entry.fDstRect;
+        SkRect subset = entry.fSrcRect;
         SkMatrix localMatrix = SkMatrix::RectToRectOrIdentity(subset, dstToDraw);
         if (!imageBounds.contains(subset)) {
             if (subset.intersect(imageBounds)) {
@@ -1310,16 +1471,16 @@ void Device::drawEdgeAAImageSet(const SkCanvas::ImageSetEntry set[], int count,
         }
         if (!dstToDraw.isEmpty()) {
             PaintParams::SimpleImage imageShader{
-                    set[i].fImage.get(),
+                    entry.fImage.get(),
                     &localMatrix,
                     constraint == SkCanvas::kStrict_SrcRectConstraint ? subset : imageBounds,
                     sampling};
 
             // NOTE: See drawEdgeAAQuad for details, we do not snap non-AA quads.
-            SkEnumBitMask<EdgeAAQuad::Flags> flags =
-                    static_cast<EdgeAAQuad::Flags>(set[i].fAAFlags);
-            EdgeAAQuad quad = set[i].fHasClip ? EdgeAAQuad(dstClips + dstClipIndex, flags)
-                                              : EdgeAAQuad(dstToDraw, flags);
+            SkEnumBitMask<EdgeAAQuad::Flags> flags = static_cast<EdgeAAQuad::Flags>(entry.fAAFlags);
+            EdgeAAQuad quad = entry.fHasClip
+                                      ? EdgeAAQuad(SK_UNSAFE_TODO(dstClips + dstClipIndex), flags)
+                                      : EdgeAAQuad(dstToDraw, flags);
 
             // TODO: Calling drawGeometry() for each entry re-evaluates the clip stack every time,
             // which is consistent with Ganesh's behavior. It also matches the behavior if edge-AA
@@ -1327,13 +1488,14 @@ void Device::drawEdgeAAImageSet(const SkCanvas::ImageSetEntry set[], int count,
             // However, we should explore the performance trade off with doing one bulk evaluation
             // for the whole set
             const SkMatrix* xtraXform =
-                    set[i].fMatrixIndex < 0 ? nullptr : &preViewMatrices[set[i].fMatrixIndex];
+                    entry.fMatrixIndex < 0 ? nullptr
+                                           : SK_UNSAFE_TODO(&preViewMatrices[entry.fMatrixIndex]);
             this->drawGeometry(xtraXform ? localToDevice.concat(SkM44(*xtraXform)) : localToDevice,
                                Geometry(quad),
-                               PaintParams(paint, imageShader, set[i].fAlpha),
+                               PaintParams(paint, imageShader, entry.fAlpha),
                                DefaultFillStyle());
         }
-        dstClipIndex += 4 * set[i].fHasClip;
+        dstClipIndex += 4 * entry.fHasClip;
     }
 }
 
@@ -1403,21 +1565,26 @@ void Device::drawAtlasSubRun(const sktext::gpu::AtlasSubRun* subRun,
 
     if (!subRun->glyphVector().hasBackendData()) {
         subRun->glyphVector().initBackendData<GlyphData>(this->recorder()->priv().strikeCache(),
-                                                         subRun->maskFormat());
+                                                         this->recorder(),
+                                                         rendererData);
     }
 
     auto& glyphData = subRun->glyphVector().accessBackendData<GlyphData>();
 
     auto [bounds, maskToDevice] =
-            subRun->vertexFiller().boundsAndDeviceMatrix(localToDevice, drawOrigin);
+            subRun->vertexFiller().boundsAndDeviceMatrix(
+                    localToDevice, drawOrigin,
+                    fRecorder->priv().caps()->supportBilerpFromGlyphAtlas());
+
+    if (bounds.isEmpty()) {
+        return;
+    }
 
     for (int subRunCursor = 0; subRunCursor < subRunEnd;) {
         // For the remainder of the run, add any atlas uploads to the Recorder's TextAtlasManager
         auto [ok, glyphsRegenerated] = glyphData.regenerateAtlas(subRunCursor,
                                                                  subRunEnd,
                                                                  subRun->glyphVector(),
-                                                                 subRun->maskFormat(),
-                                                                 subRun->glyphSrcPadding(),
                                                                  this->recorder());
 
         // There was a problem allocating the glyph in the atlas. Bail.
@@ -1435,8 +1602,7 @@ void Device::drawAtlasSubRun(const sktext::gpu::AtlasSubRun* subRun,
                                                    SkPaintPriv::ComputeLuminanceColor(paint),
                                                    useGammaCorrectDistanceTable,
                                                    this->surfaceProps().pixelGeometry(),
-                                                   fRecorder,
-                                                   rendererData)),
+                                                   fRecorder)),
                                paintParams,
                                DefaultFillStyle());
         }
@@ -1521,12 +1687,9 @@ void Device::drawGeometry(const Transform& localToDevice,
         return;
     }
 
-    // Currently Graphite ignores the inverted-ness of a shape when it's stroked (since inversion
-    // is part of the "fill" style). This differs from Ganesh and CPU rasterization, which only
-    // ignore inverted-ness for hairlines. Setting the inverted bit here enforces consistent
-    // behavior between Graphite's different path rendering strategies.
-    if (geometry.isShape() && geometry.shape().inverted() &&
-        (style.isHairlineStyle() || style.getStyle() == SkStrokeRec::kStroke_Style)) {
+    // Ignores the inverted-ness of a shape with a hairline style, which follows the same behavior
+    // as Ganesh and CPU rasterization.
+    if (geometry.isShape() && geometry.shape().inverted() && style.isHairlineStyle()) {
         geometry.shape().setInverted(false);
     }
 
@@ -1535,10 +1698,7 @@ void Device::drawGeometry(const Transform& localToDevice,
     // Calculate the clipped bounds of the draw and determine the clip elements that affect the
     // draw without updating the clip stack.
     ClipStack::ElementList clipElements;
-    Clip clip = fClip.visitClipStackForDraw(localToDevice,
-                                            &geometry,
-                                            style,
-                                            &clipElements);
+    Clip clip = fClip.visitClipStackForDraw(localToDevice, &geometry, &style, &clipElements);
     if (clip.isClippedOut()) {
         // Clipped out, so don't record anything.
         return;
@@ -1565,6 +1725,12 @@ void Device::drawGeometry(const Transform& localToDevice,
     if (!renderer || renderer->outsetBoundsForAA()) {
         clip.outsetBoundsForAA();
     }
+#if defined(SK_ENABLE_SPARSE_STRIPS)
+    // EndCaps rasterize whole tiles, which can extend up to a tile past the shape's bounds.
+    if (renderer && renderer->step(0).renderStepID() == RenderStep::RenderStepID::kEndCap) {
+        clip.outsetBoundsToGrid();
+    }
+#endif
 
     TextureFormat format = fDC->target().proxy()->format();
     ShadingParams shading{fRecorder->priv().caps(),
@@ -1582,14 +1748,54 @@ void Device::drawGeometry(const Transform& localToDevice,
     SkStrokeRec::Style styleType = style.getStyle();
     if (renderer) {
         numNewRenderSteps = renderer->numRenderSteps();
-        if (styleType == SkStrokeRec::kStrokeAndFill_Style) {
+#if defined(SK_ENABLE_SPARSE_STRIPS)
+        if (renderer->step(0).renderStepID() == RenderStep::RenderStepID::kEndCap) {
             numNewRenderSteps +=
-                fRecorder->priv().rendererProvider()->tessellatedStrokes()->numRenderSteps();
-        } else if (styleType == SkStrokeRec::kFill_Style && renderer->useNonAAInnerFill()) {
+                fRecorder->priv().rendererProvider()->sparseStripsWideTile()->numRenderSteps();
+        } else
+#endif
+        if (styleType == SkStrokeRec::kFill_Style && renderer->useNonAAInnerFill()) {
             numNewRenderSteps +=
                 fRecorder->priv().rendererProvider()->nonAABounds()->numRenderSteps();
         }
     }
+
+#if defined(SK_ENABLE_SPARSE_STRIPS)
+    // If the textures backing the sparse strips renderers run out of space, we may need to trigger
+    // a flush here.
+    if (renderer && renderer->step(0).renderStepID() == RenderStep::RenderStepID::kEndCap) {
+        SkASSERT(localToDevice.valid());
+        SkASSERT(fStripGenerator);
+        SkASSERT(style.isFillStyle());
+
+        const SkPath& finalPath = geometry.shape().asPath();
+        SkMatrix ctm = localToDevice.matrix().asM33();
+
+        SkIRect clipBounds = clip.drawBounds().asSkIRect(); // Grid-snapped, so integral.
+        if (!fStripGenerator->processGeometry(finalPath, ctm, clipBounds)) {
+            SKIA_LOG_E("Failed to process geometry for sparse strips!");
+            return;
+        }
+        if (fStripGenerator->ends().empty() && fStripGenerator->wides().empty()) {
+            SKIA_LOG_W("Skipping draw with empty sparse strips geometry.");
+            return;
+        }
+
+        // To avoid #define mess, the sparse strips can trigger a flush here.
+        // TODO (thomsmit): Unify this with the existing flush system so we don't process geometry
+        // or trigger a flush here for a pathological draw that will later be skipped in the
+        // `needsFlush` check below.
+        if (fStripGenerator->hasNullCaps()) {
+            fRecorder->priv().flushTrackedDevices(
+                    SK_DUMP_TASKS_CODE("Device::drawGeometry Flush Before Draw"));
+            // TODO (thomsmit): implement scratch textures as a fallback of last resort.
+            if (!fStripGenerator->cleanupNullCaps()) {
+                SKIA_LOG_E("Failed to cleanup null endcaps after flush!");
+                return;
+            }
+        }
+    }
+#endif
 
     // Decide if we have any reason to flush pending work. A flush may be necessary for two reasons:
     //      1) A flush is required before updating the clip state or making any permanent changes to
@@ -1601,8 +1807,26 @@ void Device::drawGeometry(const Transform& localToDevice,
     DstReadStrategy dstReadStrategy = shading.dstReadRequired() ?
                                       fDC->dstReadStrategy() : DstReadStrategy::kNoneRequired;
     // TODO (thomsmit): Adjust this when the draw limit is removed.
-    const bool needsFlush = this->needsFlushBeforeDraw(numNewRenderSteps, dstReadStrategy);
+    const bool needsFlush =
+            this->needsFlushBeforeDraw(numNewRenderSteps, clipElements, dstReadStrategy);
     if (needsFlush) {
+        // If no flush was needed, DrawListLayer only had to fit the undrawn clip elements into the
+        // current DrawList because any already-drawn clips were already recorded and accounted for
+        // in `fDC->pendingRenderSteps()` using their actual render step counts.
+        //
+        // However, flushing finalizes the current DrawPass and resets all clip elements in the
+        // stack to undrawn (since the depth attachment does not persist across DrawPasses). In the
+        // new DrawList, all `clipElements.size()` effective clips would have to be re-recorded into
+        // the same pass as the draw. If the draw and all of its effective clips conservatively
+        // require more render steps than a fresh DrawList can hold, skip the draw immediately
+        // without flushing pending work.
+        if (numNewRenderSteps + clipElements.size() * Renderer::kMaxRenderSteps >
+            DrawList::kMaxRenderSteps) {
+            SKIA_LOG_W("Skipping draw: clip stack requires too many render steps for a single "
+                       "pass.");
+            return;
+        }
+
         if (pathAtlas != nullptr) {
             // We need to flush work for all devices associated with the current Recorder.
             // Otherwise we may end up with outstanding draws that depend on past atlas state.
@@ -1620,9 +1844,13 @@ void Device::drawGeometry(const Transform& localToDevice,
     if (renderer && (renderer->useNonAAInnerFill() || renderer->coverage() == Coverage::kNone)) {
         keyGenFlags |= KeyGenFlags::kPreferFixedSrcBlend;
     }
+    // Disable sampling optimizations if we are drawing an SkMesh since the user can vary the
+    // sampled shader local coordinates so we can't expect this optimization to always work.
+    if (geometry.isMesh()) {
+        keyGenFlags |= KeyGenFlags::kDisableSamplingOptimization;
+    }
     KeyContext keyContext{fRecorder,
                           fDC.get(),
-                          fRecorder->priv().floatStorageManager(),
                           scopedDrawBuilder.builder(),
                           scopedDrawBuilder.gatherer(),
                           localToDevice.matrix(),
@@ -1649,6 +1877,19 @@ void Device::drawGeometry(const Transform& localToDevice,
                                      clipElements.empty() &&
                                      clip.scissor().contains(this->bounds());
     if (overwritesAllPixels) {
+        if (fCurrentDepth != DrawOrder::kClearDepth) {
+            // Both branches below drop every draw recorded so far from the DrawList. Reset the
+            // Device-side ordering state for those dropped draws so the 16-bit sequences cannot
+            // saturate or wrap across clear-delimited batches. Guarding on fCurrentDepth avoids
+            // redundant resets on start-of-pass clears (which would otherwise drop
+            // HybridBoundsManager's cached grid allocation).
+            if (!fRecorder->priv().caps()->useDrawListLayer()) {
+                fColorDepthBoundsManager->reset();
+                fDisjointStencilSet->reset();
+            }
+            fCurrentDepth = DrawOrder::kClearDepth;
+        }
+
         if (std::optional<SkColor4f> color = extract_paint_color(paint, fDC->colorInfo())) {
             // Fullscreen clear, so nothing has to be rendered at all
             fDC->clear(*color);
@@ -1665,15 +1906,11 @@ void Device::drawGeometry(const Transform& localToDevice,
 
     // If an atlas path renderer was chosen we need to insert the shape into the atlas and schedule
     // it to be drawn.
+    // TODO (b/540923063): Moving the pathAtlas flush prior to key extraction could allow the
+    // storage context to deduplicate uploads per draw pass.
     if (pathAtlas != nullptr) {
-        Rect clippedShapeBounds = clip.transformedShapeBounds().makeIntersect(clip.scissor());
-        if (clippedShapeBounds.area() >= 0.8f * clip.transformedShapeBounds().area()) {
-            // The clip isn't excluding very much of the original shape, so store the entire path
-            // in the atlas to avoid redundant entries with slightly different clips.
-            clippedShapeBounds = clip.transformedShapeBounds();
-        }
         std::optional<CoverageMaskShape> atlasMask;
-        std::tie(renderer, atlasMask) = pathAtlas->addShape(clippedShapeBounds,
+        std::tie(renderer, atlasMask) = pathAtlas->addShape(clip,
                                                             geometry.shape(),
                                                             localToDevice,
                                                             style);
@@ -1688,7 +1925,7 @@ void Device::drawGeometry(const Transform& localToDevice,
                     SK_DUMP_TASKS_CODE("Device::drawGeometry Atlas Flush"));
 
             // Try inserting the shape again.
-            std::tie(renderer, atlasMask) = pathAtlas->addShape(clippedShapeBounds,
+            std::tie(renderer, atlasMask) = pathAtlas->addShape(clip,
                                                                 geometry.shape(),
                                                                 localToDevice,
                                                                 style);
@@ -1711,36 +1948,41 @@ void Device::drawGeometry(const Transform& localToDevice,
         fAtlasedPathCount++;
     }
 
-#if defined(SK_DEBUG)
-    // Renderers and their component RenderSteps have flexibility in defining their
-    // DepthStencilSettings. However, the clipping and ordering managed between Device and ClipStack
-    // requires that only LESS or LEQUAL depth tests are used for draws recorded through the
-    // client-facing, painters-order-oriented API. We assert here vs. in Renderer's constructor to
-    // allow internal-oriented Renderers that are never selected for a "regular" draw call to have
-    // more flexibility in their settings.
-    SkASSERT(renderer);
-    for (const RenderStep* step : renderer->steps()) {
-        auto dss = step->depthStencilSettings();
-        SkASSERT((!step->performsShading() || dss.fDepthTestEnabled) &&
-                 (!dss.fDepthTestEnabled ||
-                  dss.fDepthCompareOp == CompareOp::kLess ||
-                  dss.fDepthCompareOp == CompareOp::kLEqual));
+    // Determine whether or not this draw will also record an inner-fill draw. This must be done
+    // before visiting the clip stack so that any clips account for both draws' Z values.
+    const bool avoidDepthMode = fDC->avoidDepth();
+    fCurrentDepth = fCurrentDepth.next();
+    DrawOrder order(fCurrentDepth);
+    Rect innerFillBounds = Rect::InfiniteInverted();
+
+    // TODO(michaelludwig): When `avoidDepthMode` is true and the device supports forward-pixel
+    // kill, we could record the inner fill after the main draw. Since blending will be disabled
+    // it will prevent earlier fragments from being shaded in the tile w/o requiring depth.
+    if ((dstUsage & DstUsage::kDstOnlyUsedByRenderer) &&
+            styleType == SkStrokeRec::kFill_Style &&
+            renderer->useNonAAInnerFill() &&
+            !avoidDepthMode) {
+        innerFillBounds = get_inner_bounds(geometry, localToDevice);
+        if (!innerFillBounds.isEmptyNegativeOrNaN()) {
+            // Advance depth one more time for the inner fill draw, which allows it to occlude the
+            // main draw regardless of using LESS or LEQUAL.
+            fCurrentDepth = fCurrentDepth.next();
+        }
     }
-#endif
 
     // Update the clip stack after issuing a flush (if it was needed). A draw will be recorded after
-    // this point.
-    DrawOrder order(fCurrentDepth.next());
-    auto [clipOrder, latestInsertion] = fClip.updateClipStateForDraw(
-            clip, clipElements, fColorDepthBoundsManager.get(), order.depth());
+    // this point. `fCurrentDepth` is passed in because it's either the main draw's depth or the
+    // inner fill's +1 depth, ensuring that both are clipped if necessary.
+    auto [clipOrder, clipLayer] = fClip.updateClipStateForDraw(
+            clip, clipElements, fColorDepthBoundsManager.get(), fCurrentDepth);
 
     // A draw's order always depends on the clips that must be drawn before it
     order.dependsOnPaintersOrder(clipOrder);
     bool useDrawListLayer = fRecorder->priv().caps()->useDrawListLayer();
     if (!useDrawListLayer) {
         // If a draw is not opaque, it must be drawn after the most recent draw it intersects with
-        // in order to blend correctly.
-        if (dstUsage & DstUsage::kDependsOnDst) {
+        // in order to blend correctly. If there is no depth buffer, then always use painters order.
+        if ((dstUsage & DstUsage::kDependsOnDst) || avoidDepthMode) {
             CompressedPaintersOrder prevDraw =
                 fColorDepthBoundsManager->getMostRecentDraw(clip.drawBounds());
             order.dependsOnPaintersOrder(prevDraw);
@@ -1750,13 +1992,14 @@ void Device::drawGeometry(const Transform& localToDevice,
         // the stencil attachment, we compute a secondary sorting field to allow disjoint draws to
         // reorder the RenderSteps across draws instead of in sequence for each draw.
         if (renderer->depthStencilFlags() & DepthStencilFlags::kStencil) {
+            SkASSERT(!avoidDepthMode);
             DisjointStencilIndex setIndex = fDisjointStencilSet->add(order.paintOrder(),
                                                                     clip.drawBounds());
             order.dependsOnStencil(setIndex);
         } else if (!(dstUsage & DstUsage::kDependsOnDst) &&
                    styleType == SkStrokeRec::kFill_Style &&
                    ((geometry.isEdgeAAQuad() && geometry.edgeAAQuad().isRect()) ||
-                    (geometry.isShape() && geometry.shape().isRect()))) {
+                    (geometry.isShape() && geometry.shape().isRect())) && !avoidDepthMode) {
             // Sort this draw front to back since it will not blend against what came before it. We
             // could do this for all opaque/non-blending draws but that can hurt the performance of
             // the std::sort in DrawPass::Make if it has to effectively reverse a large list. For
@@ -1765,21 +2008,30 @@ void Device::drawGeometry(const Transform& localToDevice,
         }
     }
 
-    if (styleType != SkStrokeRec::kFill_Style) {
-        // For stroke-and-fill, 'renderer' is used for the fill and we always use the
-        // TessellatedStrokes renderer; for stroke and hairline, 'renderer' is used.
-        StrokeStyle stroke(style.getWidth(), style.getMiter(), style.getJoin(), style.getCap());
-        fDC->recordDraw(styleType == SkStrokeRec::kStrokeAndFill_Style
-                                ? fRecorder->priv().rendererProvider()->tessellatedStrokes()
-                                : renderer,
-                        localToDevice, geometry, clip, order, paintID, dstUsage,
-                        scopedDrawBuilder.gatherer(), &stroke, latestInsertion);
-    } else if ((dstUsage & DstUsage::kDstOnlyUsedByRenderer) && renderer->useNonAAInnerFill()) {
-        // Possibly record an additional draw using the non-AA bounds renderer to fill the
-        // interior with a renderer that can disable blending entirely.
-        Rect innerFillBounds = get_inner_bounds(geometry, localToDevice);
-        if (!innerFillBounds.isEmptyNegativeOrNaN()) {
-            DrawOrder orderWithoutCoverage{order.depth()};
+#if defined(SK_ENABLE_SPARSE_STRIPS)
+    if (renderer->step(0).renderStepID() == RenderStep::RenderStepID::kEndCap) {
+        const auto& ends = fStripGenerator->ends();
+        const auto& wides = fStripGenerator->wides();
+
+        const RendererProvider* renderers = fRecorder->priv().rendererProvider();
+        if (!ends.empty()) {
+            fDC->recordDraw(renderers->sparseStripsEndCap(), localToDevice, Geometry(ends), clip,
+                            order, paintID, dstUsage, scopedDrawBuilder.gatherer(), nullptr,
+                            clipLayer);
+        }
+        // TODO (thomsmit): Update this to take the innerfill path with DstUsage::kNone and opaqueID
+        if (!wides.empty()) {
+            fDC->recordDraw(renderers->sparseStripsWideTile(), localToDevice, Geometry(wides), clip,
+                            order, paintID, dstUsage, scopedDrawBuilder.gatherer(), nullptr,
+                            clipLayer);
+        }
+    } else
+#endif
+    {
+        // If the depth was advanced past the main draw, that signals the inner fill needs recording
+        if (fCurrentDepth == order.depth().next()) {
+            SkASSERT(!innerFillBounds.isEmptyNegativeOrNaN());
+            DrawOrder orderWithoutCoverage{fCurrentDepth};
             orderWithoutCoverage.dependsOnPaintersOrder(clipOrder);
             // The regular draw has analytic coverage, so isn't being sorted front to back, but
             // we do want to sort the inner fill to maximize overdraw reduction
@@ -1789,28 +2041,22 @@ void Device::drawGeometry(const Transform& localToDevice,
             fDC->recordDraw(fRecorder->priv().rendererProvider()->nonAABounds(), localToDevice,
                             Geometry(Shape(innerFillBounds)), clip, orderWithoutCoverage,
                             opaqueID, DstUsage::kNone, scopedDrawBuilder.gatherer(),
-                            /*stroke=*/nullptr, latestInsertion);
+                            /*stroke=*/nullptr, clipLayer);
             // Force the coverage draw to come after the non-AA draw in order to benefit from
             // early depth testing.
             order.dependsOnPaintersOrder(orderWithoutCoverage.paintOrder());
         }
-    }
 
-    if (styleType == SkStrokeRec::kFill_Style ||
-        styleType == SkStrokeRec::kStrokeAndFill_Style) {
+        StrokeStyle stroke(style.getWidth(), style.getMiter(), style.getJoin(), style.getCap());
         fDC->recordDraw(renderer, localToDevice, geometry, clip, order, paintID, dstUsage,
-                        scopedDrawBuilder.gatherer(), /*stroke=*/nullptr, latestInsertion);
+                        scopedDrawBuilder.gatherer(),
+                        styleType == SkStrokeRec::kFill_Style ? nullptr : &stroke,
+                        clipLayer);
     }
 
     if (!useDrawListLayer) {
         fColorDepthBoundsManager->recordDraw(clip.drawBounds(), order.paintOrder());
     }
-    fCurrentDepth = order.depth();
-
-    // TODO(b/238758897): When we enable layer elision that depends on draws not overlapping, we
-    // can use the `getMostRecentDraw()` query to determine that, although that will mean querying
-    // even if the draw does not depend on dst (so should be only be used when the Device is an
-    // elision candidate).
 }
 
 void Device::drawClipShape(const Transform& localToDevice,
@@ -1832,6 +2078,7 @@ void Device::drawClipShape(const Transform& localToDevice,
         return;
     } else if (!fRecorder->priv().caps()->useDrawListLayer() &&
                (renderer->depthStencilFlags() & DepthStencilFlags::kStencil)) {
+        SkASSERT(!fRecorder->priv().caps()->avoidDepthMode());
         DisjointStencilIndex setIndex = fDisjointStencilSet->add(order.paintOrder(),
                                                                  clip.drawBounds());
         order.dependsOnStencil(setIndex);
@@ -1839,7 +2086,7 @@ void Device::drawClipShape(const Transform& localToDevice,
 
     // This call represents one of the deferred clip shapes that's already pessimistically counted
     // in needsFlushBeforeDraw(), so the DrawContext should have room to add it.
-    SkASSERT(fDC->pendingRenderSteps() + renderer->numRenderSteps() < DrawList::kMaxRenderSteps);
+    SkASSERT(fDC->pendingRenderSteps() + renderer->numRenderSteps() <= DrawList::kMaxRenderSteps);
 
     // Anti-aliased clipping requires the renderer to use MSAA to modify the depth per sample, so
     // analytic coverage renderers cannot be used.
@@ -1851,11 +2098,11 @@ void Device::drawClipShape(const Transform& localToDevice,
         SkPath devicePath = shape.asPath().makeTransform(localToDevice.matrix().asM33());
         fDC->recordDraw(renderer, Transform::Identity(), Geometry(Shape(devicePath)), clip, order,
                         UniquePaintParamsID::Invalid(), DstUsage::kNone,
-                        scopedDrawBuilder.gatherer(), /*stroke=*/nullptr, /*latestInsertion=*/{});
+                        scopedDrawBuilder.gatherer(), /*stroke=*/nullptr);
     } else {
         fDC->recordDraw(renderer, localToDevice, Geometry(shape), clip, order,
                         UniquePaintParamsID::Invalid(), DstUsage::kNone,
-                        scopedDrawBuilder.gatherer(), /*stroke=*/nullptr, /*latestInsertion=*/{});
+                        scopedDrawBuilder.gatherer(), /*stroke=*/nullptr);
     }
     // This ensures that draws recorded after this clip shape has been popped off the stack will
     // be unaffected by the Z value the clip shape wrote to the depth attachment.
@@ -1865,10 +2112,10 @@ void Device::drawClipShape(const Transform& localToDevice,
 }
 
 // records a draw and returns a backpointer to the drawParams of the draw
-std::pair<DrawParams*, Insertion> Device::drawClipShapeImmediate(const Transform& localToDevice,
-                                                                 const Shape& shape,
-                                                                 const Clip& clip,
-                                                                 DrawOrder order) {
+std::pair<DrawParams*, Layer*> Device::drawClipShapeImmediate(const Transform& localToDevice,
+                                                              const Shape& shape,
+                                                              const Clip& clip,
+                                                              DrawOrder order) {
     ScopedDrawBuilder scopedDrawBuilder(fRecorder);
     auto renderer = this->chooseMSAARenderer(shape,
                                              DefaultFillStyle(),
@@ -1878,15 +2125,17 @@ std::pair<DrawParams*, Insertion> Device::drawClipShapeImmediate(const Transform
         return {nullptr, {}};
     }
 
+    SkASSERT(fDC->pendingRenderSteps() + renderer->numRenderSteps() <= DrawList::kMaxRenderSteps);
+
     if (localToDevice.type() == Transform::Type::kPerspective) {
         SkPath devicePath = shape.asPath().makeTransform(localToDevice.matrix().asM33());
         return fDC->recordDraw(renderer, Transform::Identity(), Geometry(Shape(devicePath)), clip,
                                order, UniquePaintParamsID::Invalid(), DstUsage::kNone,
-                               scopedDrawBuilder.gatherer(), /*stroke=*/{}, /*latestInsertion=*/{});
+                               scopedDrawBuilder.gatherer(), /*stroke=*/{});
     } else {
         return fDC->recordDraw(renderer, localToDevice, Geometry(shape), clip, order,
                                UniquePaintParamsID::Invalid(), DstUsage::kNone,
-                               scopedDrawBuilder.gatherer(), /*stroke=*/{}, /*latestInsertion=*/{});
+                               scopedDrawBuilder.gatherer(), /*stroke=*/{});
     }
 }
 
@@ -1908,6 +2157,11 @@ std::pair<const Renderer*, PathAtlas*> Device::chooseRenderer(const Transform& l
     SkASSERT(renderers);
     SkStrokeRec::Style type = style.getStyle();
 
+#if defined(SK_ENABLE_SPARSE_STRIPS)
+    // Currently, sparse strips geometry should only be produced in-situ in drawGeometry
+    SkASSERT(!geometry.isEndCaps() && !geometry.isWideTiles());
+#endif
+
     if (geometry.isSubRun()) {
         sktext::gpu::RendererData rendererData = geometry.subRunData().rendererData();
         if (!rendererData.isSDF) {
@@ -1920,7 +2174,9 @@ std::pair<const Renderer*, PathAtlas*> Device::chooseRenderer(const Transform& l
         return {renderers->sdfText(useLCD), nullptr};
     } else if (geometry.isVertices()) {
         SkVerticesPriv info(geometry.vertices()->priv());
-        return {renderers->vertices(info.mode(), info.hasColors(), info.hasTexCoords()), nullptr};
+        return {renderers->vertices(info.hasColors(), info.hasTexCoords()), nullptr};
+    } else if (geometry.isMesh()) {
+        return {renderers->mesh(), nullptr};
     } else if (geometry.isCoverageMaskShape()) {
         // drawCoverageMask() passes in CoverageMaskShapes that reference a provided texture.
         // The CoverageMask renderer can also be chosen later on if the shape is assigned to
@@ -1945,6 +2201,8 @@ std::pair<const Renderer*, PathAtlas*> Device::chooseRenderer(const Transform& l
         }
     } else if (geometry.isAnalyticBlur()) {
         return {renderers->analyticBlur(), nullptr};
+    } else if (geometry.isAnalyticRRectBlur()) {
+        return {renderers->analyticRRectBlur(), nullptr};
     } else if (!geometry.isShape()) {
         // We must account for new Geometry types with specific Renderers
         return {nullptr, nullptr};
@@ -1998,7 +2256,13 @@ std::pair<const Renderer*, PathAtlas*> Device::chooseRenderer(const Transform& l
         }
     }
 
-    AtlasProvider* atlasProvider = fRecorder->priv().atlasProvider();
+    // TODO(thomsmit): Generalize the PathAtlas and StripGenerator dispatch into a "GeometrySpawner"
+    // producer abstraction. To avoid leaking Device state, the spawner should perform the upfront
+    // preparation (e.g. tiling, atlas allocation, and flushing if full) and yields N sub-primitives
+    // with their required Renderers (e.g. CoverageMask for path atlases, EndCaps + WideTiles for
+    // sparse strips). Device can then perform common paint/clip setup once, record each sub-draw
+    // into fDC, and potentially optimize DrawListLayer insertion.
+    AtlasProvider* atlasProvider = fRecorder->priv().getOrCreateAtlasProvider();
     switch (renderers->pathRendererStrategy()) {
         case PathRendererStrategy::kComputeAnalyticAA:
         case PathRendererStrategy::kComputeMSAA16:
@@ -2031,8 +2295,15 @@ std::pair<const Renderer*, PathAtlas*> Device::chooseRenderer(const Transform& l
             break;
 
         case PathRendererStrategy::kCPUSparseStripsMSAA8:
+#if defined(SK_ENABLE_SPARSE_STRIPS)
+            if (style.isFillStyle()) {
+                return {renderers->sparseStripsEndCap(), nullptr};
+            }
+            break;
+#else
             // Atlas in the future
             break;
+#endif
     }
 
     // If we got here, it requires tessellated path rendering or an MSAA technique applied to a
@@ -2055,31 +2326,24 @@ const Renderer* Device::chooseMSAARenderer(const Shape& shape,
         // Unlike in Ganesh, the HW stroke tessellator can work with arbitrary paints since the
         // depth test prevents double-blending when there is transparency, thus we can HW stroke
         // any path regardless of its paint.
-        // TODO: We treat inverse-filled strokes as regular strokes. We could handle them by
-        // stenciling first with the HW stroke tessellator and then covering their bounds, but
-        // inverse-filled strokes are not well-specified in our public canvas behavior so we may be
-        // able to remove it.
-        return renderers->tessellatedStrokes();
+        return renderers->tessellatedStrokes(shape.inverted());
+    } else if (type == SkStrokeRec::kFill_Style && shape.convex() && !shape.inverted()) {
+        // Regular convex fills can avoid the stencil buffer and don't vary by fill type.
+        return renderers->convexTessellatedWedges();
     }
 
-    // 'type' could be kStrokeAndFill, but in that case chooseRenderer() is meant to return the
-    // fill renderer since tessellatedStrokes() will always be used for the stroke pass.
-    if (shape.convex() && !shape.inverted()) {
-        // TODO: Ganesh doesn't have a curve+middle-out triangles option for convex paths, but it
-        // would be pretty trivial to spin up.
-        return renderers->convexTessellatedWedges();
+    // At this point the MSAA path rendering will require use of the stencil buffer
+    const bool preferWedges =
+            // TODO: Combine this heuristic with what is used in PathStencilCoverOp to choose
+            // between wedges curves consistently in Graphite and Ganesh.
+            (shape.isPath() && shape.path().countVerbs() < 50) || drawBounds.area() <= (256 * 256);
+    const bool strokeAndFill = type == SkStrokeRec::kStrokeAndFill_Style;
+    if (preferWedges) {
+        return strokeAndFill ? renderers->strokeAndFillTessellatedWedges(shape.fillType())
+                             : renderers->stencilTessellatedWedges(shape.fillType());
     } else {
-        const bool preferWedges =
-                // TODO: Combine this heuristic with what is used in PathStencilCoverOp to choose
-                // between wedges curves consistently in Graphite and Ganesh.
-                (shape.isPath() && shape.path().countVerbs() < 50) ||
-                drawBounds.area() <= (256 * 256);
-
-        if (preferWedges) {
-            return renderers->stencilTessellatedWedges(shape.fillType());
-        } else {
-            return renderers->stencilTessellatedCurvesAndTris(shape.fillType());
-        }
+        return strokeAndFill ? renderers->strokeAndFillTessellatedCurvesAndTris(shape.fillType())
+                             : renderers->stencilTessellatedCurvesAndTris(shape.fillType());
     }
 }
 
@@ -2145,12 +2409,16 @@ void Device::flushPendingWork(DrawContext* drawContext) {
     SkDEBUGCODE(fIsFlushing = false;)
 }
 
+void Device::resetStorageCache() {
+    fDC->storageContext()->resetCache();
+}
+
 void Device::internalFlush() {
     TRACE_EVENT0("skia.gpu", TRACE_FUNC);
     ASSERT_SINGLE_OWNER
 
     // Push any pending uploads from the atlas provider that pending draws reference.
-    fRecorder->priv().atlasProvider()->recordUploads(fDC.get());
+    fRecorder->priv().recordAtlasProviderUploads(fDC.get());
 
     // Clip shapes are depth-only draws, but aren't recorded in the DrawContext until a flush in
     // order to determine the Z values for each element.
@@ -2165,12 +2433,19 @@ void Device::internalFlush() {
     fAtlasedPathCount = 0;
 
     // Any cleanup in the AtlasProvider
-    fRecorder->priv().atlasProvider()->compact();
+    fRecorder->priv().compactAtlasProvider();
 }
 
-bool Device::needsFlushBeforeDraw(int numNewRenderSteps, DstReadStrategy dstReadStrategy) {
+bool Device::needsFlushBeforeDraw(int numNewRenderSteps,
+                                  SkSpan<const ClipStack::Element* const> clipElements,
+                                  DstReadStrategy dstReadStrategy) {
     // Must also account for the elements in the clip stack that might need to be recorded.
-    numNewRenderSteps += fClip.maxDeferredClipDraws() * Renderer::kMaxRenderSteps;
+    // When using DrawListLayer, clip elements are recorded immediately on first use so already-
+    // drawn clip elements are already accounted for in fDC->pendingRenderSteps().
+    int clipElementsToRecord = fRecorder->priv().caps()->useDrawListLayer()
+                                       ? ClipStack::CountPendingElementDraws(clipElements)
+                                       : fClip.maxDeferredClipDraws();
+    numNewRenderSteps += clipElementsToRecord * Renderer::kMaxRenderSteps;
     bool needsFlush =
             // Need flush if we don't have room to record into the current list.
             (DrawList::kMaxRenderSteps - fDC->pendingRenderSteps()) < numNewRenderSteps ||
@@ -2221,10 +2496,8 @@ void Device::drawCoverageMask(const SkSpecialImage* mask,
                               const SkMatrix& maskToDevice,
                               const SkSamplingOptions& sampling,
                               const SkPaint& paint) {
-    CoverageMaskShape::MaskInfo maskInfo{/*fTextureOrigin=*/{SkTo<uint16_t>(mask->subset().fLeft),
-                                                             SkTo<uint16_t>(mask->subset().fTop)},
-                                         /*fMaskSize=*/{SkTo<uint16_t>(mask->width()),
-                                                        SkTo<uint16_t>(mask->height())}};
+    CoverageMaskShape::MaskInfo maskInfo{/*fTextureOrigin=*/mask->subset().topLeft(),
+                                         /*fMaskSize=*/mask->dimensions()};
 
     auto maskProxyView = AsView(mask->asImage());
     if (!maskProxyView) {
@@ -2320,23 +2593,60 @@ sk_sp<sktext::gpu::Slug> Device::convertGlyphRunListToSlug(const sktext::GlyphRu
 
 void Device::drawSlug(SkCanvas* canvas, const sktext::gpu::Slug* slug, const SkPaint& paint) {
     auto slugImpl = static_cast<const sktext::gpu::SlugImpl*>(slug);
+    if (!slugImpl->canDraw(this->localToDevice(),
+                           fRecorder->priv().caps()->supportBilerpFromGlyphAtlas())) {
+        return;
+    }
     slugImpl->subRuns()->draw(canvas, slugImpl->origin(), paint, slugImpl, this->atlasDelegate());
 }
 
-bool Device::drawBlurredRRect(const SkRRect& rrect, const SkPaint& paint, float deviceSigma) {
+bool Device::drawBlurredRRect(const SkRRect& rrect, const SkPaint& paint,
+                              SkV2 localSigma, float deviceSigma) {
     if (skgpu::BlurIsEffectivelyIdentity(deviceSigma)) {
         this->drawRRect(rrect, paint);
         return true;
     }
 
+    SkRRect rrectToBlur;
+    if (paint.isAntiAlias()) {
+        rrectToBlur = rrect;
+    } else {
+        // Snaps the rrect to pixels the same way as the image filter fallback for blurs does,
+        // snapping based on the blur layer's transform. If we don't have rotation, we can snap
+        // with the translation applied, else we only apply the scale and snap.
+        // See skif::Mapping::decomposeCTM().
+        const SkMatrix& matrix = this->localToDevice();
+        Rect snappedRect = rrect.rect();
+        SkSize layerScale;
+        if (matrix.isScaleTranslate()) {
+            snappedRect = snap_rect_to_pixels(this->localToDeviceTransform(), snappedRect);
+        } else {
+            // Analytic blurring doesn't support the perspective case.
+            SkAssertResult(matrix.decomposeScale(&layerScale, nullptr));
+            snappedRect = snap_rect_to_pixels(
+                    Transform(SkM44::Scale(layerScale.width(), layerScale.height())), snappedRect);
+        }
+        rrectToBlur = SkRRect::MakeRectRadii(snappedRect.asSkRect(), rrect.radii().data());
+    }
+
+#if defined(SK_SUPPORT_LEGACY_GRAPHITE_RRECT_BLUR)
     std::optional<AnalyticBlurMask> analyticBlur = AnalyticBlurMask::Make(
-            this->recorder(), this->localToDeviceTransform(), deviceSigma, rrect);
+            this->recorder(), this->localToDeviceTransform(), deviceSigma, rrectToBlur);
     if (!analyticBlur) {
         return false;
     }
+    Geometry geometry = Geometry(*analyticBlur);
+#else
+    std::optional<AnalyticRRectBlurMask> analyticRRectBlur = AnalyticRRectBlurMask::Make(
+            this->recorder(), this->localToDeviceTransform(), localSigma, rrectToBlur);
+    if (!analyticRRectBlur) {
+        return false;
+    }
+    Geometry geometry = Geometry(*analyticRRectBlur);
+#endif
 
     this->drawGeometry(this->localToDeviceTransform(),
-                       Geometry(*analyticBlur),
+                       std::move(geometry),
                        PaintParams(paint),
                        SkStrokeRec(paint));
     return true;

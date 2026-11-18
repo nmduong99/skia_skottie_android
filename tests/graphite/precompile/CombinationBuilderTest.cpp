@@ -17,11 +17,11 @@
 #include "include/gpu/graphite/precompile/PrecompileShader.h"
 #include "src/gpu/graphite/ContextPriv.h"
 #include "src/gpu/graphite/KeyContext.h"
-#include "src/gpu/graphite/PipelineData.h"
 #include "src/gpu/graphite/PrecompileInternal.h"
 #include "src/gpu/graphite/RenderPassDesc.h"
 #include "src/gpu/graphite/Renderer.h"
 #include "src/gpu/graphite/RuntimeEffectDictionary.h"
+#include "src/gpu/graphite/layout/PipelineData.h"
 #include "src/gpu/graphite/precompile/PaintOptionsPriv.h"
 
 #include <array>
@@ -599,11 +599,9 @@ DEF_GRAPHITE_TEST_FOR_ALL_CONTEXTS(CombinationBuilderTest, reporter, context,
     sk_sp<RuntimeEffectDictionary> rtEffectDict = sk_make_sp<RuntimeEffectDictionary>();
 
     SkColorInfo ci(kRGBA_8888_SkColorType, kPremul_SkAlphaType, nullptr);
-    FloatStorageManager floatStorageManager;
     PaintParamsKeyBuilder builder(dict);
     PipelineDataGatherer gatherer(Layout::kMetal);
-    KeyContext keyContext(context->priv().caps(), &floatStorageManager, &builder, &gatherer, dict,
-                          rtEffectDict, ci);
+    KeyContext keyContext(context->priv().caps(), &builder, &gatherer, dict, rtEffectDict, ci);
 
     RenderPassDesc unusedRenderPassDesc;
 

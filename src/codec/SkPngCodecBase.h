@@ -20,7 +20,7 @@
 #include "include/private/SkDebug.h"
 #include "include/private/SkEncodedInfo.h"
 #include "include/private/SkGainmapInfo.h"
-#include "include/private/SkTemplates.h"
+#include "src/codec/SkCodecPriv.h"
 #include "src/codec/SkPngCompositeChunkReader.h"
 
 class SkColorPalette;
@@ -73,7 +73,7 @@ protected:
     void applyXformRow(void* dstRow, const uint8_t* srcRow);
 
     size_t getEncodedRowBytes() const { return fEncodedRowBytes; }
-    size_t getDstRowBytes() const { return fDstRowBytes; }
+    size_t getDstRowSize() const { return fDstRowSize; }
     const SkSwizzler* swizzler() const { return fSwizzler.get(); }
 
     struct PaletteColorEntry {
@@ -99,7 +99,7 @@ private:
     // SkCodec overrides:
     SkEncodedImageFormat onGetEncodedFormat() const final;
 
-    void allocateStorage(const SkImageInfo& dstInfo);
+    Result allocateStorage(const SkImageInfo& dstInfo);
     Result initializeSwizzler(const SkImageInfo& dstInfo,
                               const Options& options,
                               bool skipFormatConversion,
@@ -119,12 +119,12 @@ private:
     XformMode fXformMode;
 
     std::unique_ptr<SkSwizzler> fSwizzler;
-    skia_private::AutoTMalloc<uint8_t> fStorage;
+    SkCodecPriv::BudgetedBuffer fStorage;
     int fXformWidth = -1;
     sk_sp<SkColorPalette> fColorTable;
 
     size_t fEncodedRowBytes = 0;  // Size of encoded/source row in bytes.
-    size_t fDstRowBytes = 0;      // Size of destination row in bytes.
+    size_t fDstRowSize = 0;       // Size of active destination row in bytes (excluding padding).
 
     std::optional<SkImageInfo> fDstInfoOfPreviousColorTableCreation;
 

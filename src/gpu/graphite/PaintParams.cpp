@@ -13,16 +13,17 @@
 #include "src/core/SkBlenderBase.h"
 #include "src/core/SkColorSpacePriv.h"
 #include "src/core/SkImageInfoPriv.h"
+#include "src/core/SkMeshPriv.h"
 #include "src/effects/colorfilters/SkColorFilterBase.h"
 #include "src/gpu/Blend.h"
 #include "src/gpu/DitherUtils.h"
 #include "src/gpu/graphite/ContextUtils.h"
-#include "src/gpu/graphite/DrawContext.h"
 #include "src/gpu/graphite/KeyContext.h"
 #include "src/gpu/graphite/KeyHelpers.h"
 #include "src/gpu/graphite/PaintParamsKey.h"
-#include "src/gpu/graphite/PipelineData.h"
 #include "src/gpu/graphite/RecorderPriv.h"
+#include "src/gpu/graphite/draw/DrawContext.h"
+#include "src/gpu/graphite/layout/PipelineData.h"
 
 namespace skgpu::graphite {
 
@@ -169,6 +170,7 @@ PaintParams::PaintParams(const SkPaint& paint,
                       skipColorXform,
                       ignoreShader) {}
 
+
 PaintParams::PaintParams(const SkPaint& paint, const SimpleImage& imageOverride, float xtraAlpha)
         : PaintParams(paint,
                       &imageOverride,
@@ -179,6 +181,16 @@ PaintParams::PaintParams(const SkPaint& paint, const SimpleImage& imageOverride,
     // Multiply in the extra alpha that's allowed to be set on an ImageSetEntry. Accepting it here
     // avoids needing to modify the SkPaint providing the base color.
     fColor.fA *= xtraAlpha;
+}
+
+PaintParams::PaintParams(const SkPaint& paint, const SkColor4f& colorOverride)
+        : PaintParams(paint,
+                      /*imageOverride=*/nullptr,
+                      /*primitiveBlender=*/nullptr,
+                      /*skipColorXform=*/false,
+                      /*ignoreShader*/true) {
+    float newAlpha = fColor.fA * colorOverride.fA;
+    fColor = colorOverride.withAlpha(newAlpha);
 }
 
 PaintParams::PaintParams(const SkColor4f& color, SkBlendMode finalBlendMode)
@@ -192,6 +204,14 @@ PaintParams::PaintParams(const SkColor4f& color, SkBlendMode finalBlendMode)
         , fSkipColorXform(false)
         , fDither(false) {}
 
+PaintParams PaintParams::makeWithPrimitiveColor(const SkBlender* primitiveBlender,
+                                                const SkColor4f& primitiveColorOverride) const {
+    PaintParams copy = *this;
+    copy.fPrimitiveBlender = primitiveBlender;
+    copy.fPrimitiveColorOverride = primitiveColorOverride;
+    return copy;
+}
+
 SkColor4f PaintParams::Color4fPrepForDst(SkColor4f srcColor, const SkColorInfo& dstColorInfo) {
     // xform from sRGB to the destination colorspace
     SkColorSpaceXformSteps steps(sk_srgb_singleton(),       kUnpremul_SkAlphaType,
@@ -200,6 +220,15 @@ SkColor4f PaintParams::Color4fPrepForDst(SkColor4f srcColor, const SkColorInfo& 
     SkColor4f result = srcColor;
     steps.apply(result.vec());
     return result;
+}
+
+PaintParams PaintParams::makeWithMesh(const SkMesh& mesh) const {
+    PaintParams copy = *this;
+    copy.fMeshSpec = mesh.spec();
+    copy.fMeshChildren = mesh.children();
+    copy.fPrimitiveColorSpace = SkMeshSpecificationPriv::ColorSpace(*mesh.spec());
+    copy.fPrimitiveAlphaType = SkMeshSpecificationPriv::AlphaType(*mesh.spec());
+    return copy;
 }
 
 #if defined(SK_DEBUG)
@@ -283,8 +312,19 @@ bool ShadingParams::handlePrimitiveColor(const KeyContext& keyContext) const {
     const bool canSkipBlendStep = fPaint.skipPrimitiveColorXform() &&
                                   primBlend == SkBlendMode::kDst;
 
+    std::optional<SkPMColor4f> primColorOverride;
+    if (fPaint.primitiveColorOverride()) {
+        primColorOverride = PaintParams::Color4fPrepForDst(*fPaint.primitiveColorOverride(),
+                                                           keyContext.dstColorInfo()).premul();
+    }
+
     if (canSkipBlendStep) {
-        AddPrimitiveColor(keyContext, fPaint.skipPrimitiveColorXform());
+        if (primColorOverride) {
+            SolidColorShaderBlock::AddBlock(keyContext, *primColorOverride);
+        } else {
+            AddPrimitiveColor(keyContext, fPaint.skipPrimitiveColorXform(),
+                              fPaint.primitiveColorSpace(), fPaint.primitiveAlphaType());
+        }
         return false;
     }
 
@@ -297,7 +337,12 @@ bool ShadingParams::handlePrimitiveColor(const KeyContext& keyContext) const {
             srcIsOpaque = this->addPaintColorToKey(keyContext);
         },
         /* addDstToKey= */ [&] () -> void {
-            AddPrimitiveColor(keyContext, fPaint.skipPrimitiveColorXform());
+            if (primColorOverride) {
+                SolidColorShaderBlock::AddBlock(keyContext, *primColorOverride);
+            } else {
+                AddPrimitiveColor(keyContext, fPaint.skipPrimitiveColorXform(),
+                                  fPaint.primitiveColorSpace(), fPaint.primitiveAlphaType());
+            }
         });
     if (primBlend.has_value() && srcIsOpaque) {
         // If the input paint/shader is opaque, the result is only opaque if the primitive blend
@@ -377,58 +422,8 @@ bool ShadingParams::handleDithering(const KeyContext& keyContext) const {
 }
 
 void ShadingParams::handleClipping(const KeyContext& keyContext) const {
+    SkASSERT(!fNonMSAAClip.isEmpty() || fClipShader);
     if (!fNonMSAAClip.isEmpty()) {
-#if defined(SK_GRAPHITE_USE_LEGACY_RRECT_CLIP_SHADER)
-        const AnalyticClip& analyticClip = fNonMSAAClip.fAnalyticClip;
-        SkPoint radiusPair;
-        SkRect analyticBounds;
-        if (!analyticClip.isEmpty()) {
-            float radius = analyticClip.fRadius + 0.5f;
-            // N.B.: Because the clip data is normally used with depth-based clipping,
-            // the shape is inverted from its usual state. We re-invert here to
-            // match what the shader snippet expects.
-            radiusPair = {(analyticClip.fInverted) ? radius : -radius, 1.0f/radius};
-            analyticBounds = analyticClip.fBounds.makeOutset(0.5f).asSkRect();
-        } else {
-            // This will generate no analytic clip.
-            radiusPair = { -0.5f, 1.f };
-            analyticBounds = { 0, 0, 0, 0 };
-        }
-
-        const AtlasClip& atlasClip = fNonMSAAClip.fAtlasClip;
-        SkISize maskSize = atlasClip.fMaskBounds.size();
-        SkRect texMaskBounds = SkRect::MakeXYWH(atlasClip.fOutPos.x(), atlasClip.fOutPos.y(),
-                                                maskSize.width(), maskSize.height());
-        // Outset bounds to capture some of the padding (necessary for inverse clip)
-        texMaskBounds.outset(0.5f, 0.5f);
-        SkPoint texCoordOffset = SkPoint::Make(atlasClip.fOutPos.x() - atlasClip.fMaskBounds.left(),
-                                               atlasClip.fOutPos.y() - atlasClip.fMaskBounds.top());
-
-        NonMSAAClipBlock::NonMSAAClipData data(
-                analyticBounds,
-                radiusPair,
-                analyticClip.edgeSelectRect(),
-                texCoordOffset,
-                texMaskBounds,
-                atlasClip.fAtlasTexture);
-        if (fClipShader) {
-            // For both an analytic clip and clip shader, we need to compose them together into
-            // a single clipping root node.
-            Blend(keyContext,
-                  /* addBlendToKey= */ [&]() -> void {
-                      AddFixedBlendMode(keyContext, SkBlendMode::kModulate);
-                  },
-                  /* addSrcToKey= */ [&]() -> void {
-                      NonMSAAClipBlock::AddBlock(keyContext, data);
-                  },
-                  /* addDstToKey= */ [&]() -> void {
-                      AddToKey(keyContext, fClipShader);
-                  });
-        } else {
-            // Without a clip shader, the analytic clip can be the clipping root node.
-            NonMSAAClipBlock::AddBlock(keyContext, data);
-        }
-#else
         if (fClipShader) {
             // For both an analytic clip and clip shader, we need to compose them together into
             // a single clipping root node.
@@ -446,9 +441,9 @@ void ShadingParams::handleClipping(const KeyContext& keyContext) const {
             // Without a clip shader, the analytic clip can be the clipping root node.
             AddAnalyticClip(keyContext, fNonMSAAClip);
         }
-#endif // SK_GRAPHITE_USE_LEGACY_RRECT_CLIP_SHADER
-    } else if (fClipShader) {
+    } else {
         // Since there's no analytic clip, the clipping root node can be fClipShader directly.
+        SkASSERT(fClipShader);
         AddToKey(keyContext, fClipShader);
     }
 }
@@ -461,9 +456,11 @@ std::optional<ShadingParams::Result> ShadingParams::toKey(const KeyContext& keyC
     SkDEBUGCODE(bool paintDependsOnDst = true;)
 
     // Root Node 0 is the source color, which is the output of all effects post dithering
+    keyContext.paintParamsKeyBuilder()->addRootBlockHeader(RootBlockType::kSrcColor);
     bool isOpaque = this->handleDithering(keyContext);
 
     // Root Node 1 is the final blender
+    keyContext.paintParamsKeyBuilder()->addRootBlockHeader(RootBlockType::kFinalBlend);
     SkEnumBitMask<DstUsage> dstUsage = fDstUsage;
     if (fPaint.finalBlender()) {
         AddToKey(keyContext, fPaint.finalBlender());
@@ -523,7 +520,16 @@ std::optional<ShadingParams::Result> ShadingParams::toKey(const KeyContext& keyC
     }
 
     // Optional Root Node 2 is the clip
-    this->handleClipping(keyContext);
+    if (fClipShader || !fNonMSAAClip.isEmpty()) {
+        keyContext.paintParamsKeyBuilder()->addRootBlockHeader(RootBlockType::kClip);
+        this->handleClipping(keyContext);
+    }
+
+    // Optional Root Node 3 is a mesh shader
+    if (fPaint.meshSpec()) {
+        keyContext.paintParamsKeyBuilder()->addRootBlockHeader(RootBlockType::kMeshShader);
+        MeshShaderBlock::AddBlock(keyContext, fPaint.meshSpec(), fPaint.meshChildren());
+    }
 
     // If dstUsage is not kNone, then kDependsOnDst must be set (all other bits only apply *because*
     // the shading depends on dst).
@@ -605,17 +611,17 @@ UniquePaintParamsID ShadingParams::validateOpacityOptimization(const KeyContext&
                                 keyContext.targetFormat()};
 
     // Create a new KeyContext that writes to a different key builder and pipeline data gatherer.
-    // We have to use the original FloatStorageManager since its global state impacts the other
-    // extracted uniforms, but everything will be a cache hit in the second call to toKey(), so it
-    // shouldn't change size.
-    const int fsmSize = keyContext.floatStorageManager()->size();
+    // Since the opaqueKeyContext will inherit the drawContext (and therefore storageContext) from
+    // the existing keyContext, verify that the cache hit by checking the size of the storageContext
+    // cache before and after creation.
+    SkASSERT(keyContext.drawContext()->storageContext());
+    SkDEBUGCODE(const int scSize = keyContext.drawContext()->storageContext()->size());
 
     const Layout layout = keyContext.pipelineDataGatherer()->uniformManager()->layout();
     PaintParamsKeyBuilder opaqueBuilder{keyContext.dict()};
     PipelineDataGatherer opaqueGatherer{layout};
     KeyContext opaqueContext{keyContext.recorder(),
                              keyContext.drawContext(),
-                             keyContext.floatStorageManager(),
                              &opaqueBuilder,
                              &opaqueGatherer,
                              keyContext.local2Dev(),
@@ -630,7 +636,7 @@ UniquePaintParamsID ShadingParams::validateOpacityOptimization(const KeyContext&
     auto [actualOpaqueID, actualDstUsage] = *result;
     SkASSERT(actualDstUsage == DstUsage::kNone);
     opaqueGatherer.checkEquivalent(keyContext.pipelineDataGatherer());
-    SkASSERT(keyContext.floatStorageManager()->size() == fsmSize);
+    SkASSERT(keyContext.drawContext()->storageContext()->size() == scSize);
 
     return actualOpaqueID;
 }

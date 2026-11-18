@@ -12,9 +12,11 @@
 #include "include/private/SkDebug.h" // IWYU pragma: keep
 #include "include/private/SkTFitsIn.h"
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <numeric>
 
 // SkSafeMath always check that a series of operations do not overflow.
 // This must be correct for all platforms, because this is a check for safety at runtime.
@@ -34,6 +36,11 @@ public:
         size_t result = x + y;
         fOK &= result >= x;
         return result;
+    }
+
+    size_t sub(size_t x, size_t y) {
+        fOK &= x >= y;
+        return x - y;
     }
 
     int addInt(int a, int b) {
@@ -79,6 +86,33 @@ public:
     size_t alignUp(size_t x, size_t alignment) {
         SkASSERT(alignment && !(alignment & (alignment - 1)));
         return add(x, alignment - 1) & ~(alignment - 1);
+    }
+
+    size_t alignUpNonPow2(size_t x, size_t alignment) {
+        if (alignment == 0) {
+            fOK = false;
+            return 0;
+        }
+        size_t aligned = add(x, alignment - 1);
+        return (aligned / alignment) * alignment;
+    }
+
+    size_t ceilPow2(size_t x) {
+        constexpr size_t kMaxPow2 = size_t(1) << (std::numeric_limits<size_t>::digits - 1);
+        if (x > kMaxPow2) {
+            fOK = false;
+            return 0;
+        }
+        return std::bit_ceil(x);
+    }
+
+    size_t lcm(size_t a, size_t b) {
+        if (a == 0 || b == 0) {
+            fOK = false;
+            return 0;
+        }
+        size_t gcd = std::gcd(a, b);
+        return mul(a / gcd, b);
     }
 
     template <typename TDst, typename TSrc> TDst castTo(TSrc value) {

@@ -27,10 +27,10 @@
 
 #import <Metal/Metal.h>
 
+class GrMtlCommandBuffer;
 class GrMtlOpsRenderPass;
 class GrMtlTexture;
 class GrSemaphore;
-class GrMtlCommandBuffer;
 
 class GrMtlGpu : public GrGpu {
 public:
@@ -58,8 +58,6 @@ public:
         kForce_SyncQueue,
         kSkip_SyncQueue
     };
-
-    void deleteBackendTexture(const GrBackendTexture&) override;
 
     bool compile(const GrProgramDesc&, const GrProgramInfo&) override;
 
@@ -141,6 +139,8 @@ private:
                                                       const GrBackendFormat&,
                                                       skgpu::Mipmapped,
                                                       GrProtected) override;
+
+    void onDeleteBackendTexture(const GrBackendTexture&) override;
 
     bool onUpdateCompressedBackendTexture(const GrBackendTexture&,
                                           sk_sp<skgpu::RefCntedCallback> finishedCallback,

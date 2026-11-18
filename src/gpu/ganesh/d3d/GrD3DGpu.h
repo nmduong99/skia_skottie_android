@@ -23,10 +23,10 @@
 #include <optional>
 #include <utility>
 
-struct GrD3DBackendContext;
 class GrD3DOpsRenderPass;
-struct GrD3DOptions;
 class GrPipeline;
+struct GrD3DBackendContext;
+struct GrD3DOptions;
 #if defined(GPU_TEST_UTILS)
 struct IDXGraphicsAnalysis;
 #endif
@@ -61,8 +61,6 @@ public:
     bool protectedContext() const { return false; }
 
     void xferBarrier(GrRenderTarget*, GrXferBarrierType) override {}
-
-    void deleteBackendTexture(const GrBackendTexture&) override;
 
     bool compile(const GrProgramDesc&, const GrProgramInfo&) override;
 
@@ -151,6 +149,8 @@ private:
                                                GrProtected,
                                                const void* data,
                                                size_t dataSize) override;
+
+    void onDeleteBackendTexture(const GrBackendTexture&) override;
 
     sk_sp<GrTexture> onWrapBackendTexture(const GrBackendTexture&,
                                           GrWrapOwnership,

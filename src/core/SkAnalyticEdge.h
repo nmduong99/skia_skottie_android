@@ -44,7 +44,11 @@ struct SkAnalyticEdge {
     Type fEdgeType;          // Remembers the *initial* edge type
 
     int8_t  fCurveCount;    // only used by kQuad(+) and kCubic(-)
-    uint8_t fCurveShift;    // appled to all Dx/DDx/DDDx except for fCubicDShift exception
+    // The parametric subdivision shift (stepExponent) used to scale derivatives during
+    // forward-differencing. In quadratics, it scales the first derivative during position
+    // updates. In cubics, it scales the second derivative, while the first derivative
+    // uses fToFixedShift instead.
+    uint8_t fCurveShift;
     Winding fWinding;
 
     static constexpr int kDefaultAccuracy = 2;  // default accuracy for snapping
@@ -58,12 +62,12 @@ struct SkAnalyticEdge {
     // Update fX, fY of this edge so fY = y
     inline void goY(SkFixed y) {
         if (y == fY + SK_Fixed1) {
-            fX = fX + fDX;
+            fX = Sk32_sat_add(fX, fDX);
             fY = y;
         } else if (y != fY) {
             // Drop lower digits as our alpha only has 8 bits
             // (fDX and y - fUpperY may be greater than SK_Fixed1)
-            fX = fUpperX + SkFixedMul(fDX, y - fUpperY);
+            fX = Sk64_pin_to_s32(fUpperX + ((int64_t)fDX * (y - fUpperY) >> 16));
             fY = y;
         }
     }
@@ -72,7 +76,7 @@ struct SkAnalyticEdge {
         SkASSERT(yShift >= 0 && yShift <= kDefaultAccuracy);
         SkASSERT(fDX == 0 || y - fY == SK_Fixed1 >> yShift);
         fY = y;
-        fX += fDX >> yShift;
+        fX = Sk32_sat_add(fX, fDX >> yShift);
     }
 
     bool setLine(const SkPoint& p0, const SkPoint& p1);
@@ -134,7 +138,7 @@ struct SkAnalyticCubicEdge : public SkAnalyticEdge {
 
     SkFixed fSnappedY; // to make sure that y is increasing with smooth jump and snapping
 
-    uint8_t fCubicDShift;   // applied to fCDx and fCDy
+    uint8_t fToFixedShift;        // applied to fCDx and fCDy
 
     bool setCubicWithoutUpdate(const SkPoint pts[4], int shiftUp);
     bool setCubic(const SkPoint pts[4]);

@@ -225,7 +225,7 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		// Use 4x MSAA for all our testing. It's more consistent and 8x MSAA is nondeterministic (by
 		// design) on NVIDIA hardware. The problem is especially bad on ANGLE.  skbug.com/40038032 skbug.com/40037753
 		sampleCount = 4
-		if b.MatchOs("Android") || b.Os("iOS") {
+		if b.MatchOs("Android", "iOS") {
 			glPrefix = "gles"
 			// MSAA is disabled on Pixel3a (https://b.corp.google.com/issues/143074513).
 			// MSAA is disabled on Pixel5 (https://skbug.com/40042528).
@@ -252,6 +252,9 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 
 		if b.ExtraConfig("NativeFonts") {
 			configs = append(configs, glPrefix)
+		} else if b.ExtraConfig("StandaloneWasm") {
+			// Currently only plain webgl config works for wasm (no dft, msaa, etc).
+			configs = []string{"webgl"}
 		} else {
 			configs = append(configs, glPrefix, glPrefix+"dft")
 			if sampleCount > 0 {
@@ -434,6 +437,10 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 			skip(ALL, "test", ALL, "UserDefinedStableKeyTest")
 		}
 
+		if b.ExtraConfig("AvoidDepth") {
+			args = append(args, "--avoidDepth")
+		}
+
 		// The Tegra3 doesn't support MSAA
 		if b.GPU("Tegra3") ||
 			// We aren't interested in fixing msaa bugs on current iOS devices.
@@ -479,9 +486,17 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 
 				configs = []string{baseConfig}
 
+				if b.MatchOs("Ubuntu26.04") {
+					args = append(args, "--gpuThreads", "0")
+				}
+
 				if b.ExtraConfig("FakeWGPU") {
 					args = append(args, "--neverYieldToWebGPU")
 					args = append(args, "--useWGPUTextureView")
+					skip(ALL, "test", ALL, "PipelineManagerEarlyExitTest_1")
+					skip(ALL, "test", ALL, "PipelineManagerEarlyExitTest_2")
+					skip(ALL, "test", ALL, "PipelineManagerEarlyExitTest_3")
+					skip(ALL, "test", ALL, "PipelineManagerEarlyExitTest_4")
 				}
 
 				// Shader doesn't compile
@@ -506,6 +521,13 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 				}
 
 				if b.ExtraConfig("GL") || b.ExtraConfig("GLES") {
+					// skbug.com/542719737 (Dawn GLES fails w/ threaded PipelineManager)
+					args = append(args, "--gpuThreads", "0")
+					skip(ALL, "test", ALL, "PipelineManagerThreadedTest_1")
+					skip(ALL, "test", ALL, "PipelineManagerThreadedTest_2")
+					skip(ALL, "test", ALL, "PipelineManagerEarlyExitTest_1")
+					skip(ALL, "test", ALL, "PipelineManagerEarlyExitTest_2")
+
 					// These GMs currently have rendering issues in Dawn compat.
 					skip(ALL, "gm", ALL, "glyph_pos_n_s")
 					skip(ALL, "gm", ALL, "persptext")
@@ -534,6 +556,49 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 				if b.ExtraConfig("Vulkan") {
 					// b/425434638 - PaintParamsKeyTest failing on Release Dawn_Vulkan
 					skip(ALL, "test", ALL, "PaintParamsKeyTest")
+
+					if b.MatchOs("Ubuntu26.04") && b.GPU("IntelArcB570") {
+						skip(ALL, "test", ALL, "PersistentPipelineStorageTest")
+
+						if b.ExtraConfig("Dawn") {
+							skip(ALL, "test", ALL, "UserDefinedStableKeyTest")
+							skip(ALL, "test", ALL, "PipelineManagerThreadedTest")
+							skip(ALL, "test", ALL, "PipelineManagerEarlyExitTest")
+							skip(ALL, "test", ALL, "ThreadedPipeline")
+							skip(ALL, "test", ALL, "RecordingSurfacesTest")
+							skip(ALL, "test", ALL, "RecordingOrderTest")
+							skip(ALL, "test", ALL, "ImageOriginTest")
+							skip(ALL, "test", ALL, "ImageProviderTest")
+							skip(ALL, "test", ALL, "ImageShaderTest")
+							skip(ALL, "test", ALL, "MutableImagesTest")
+							skip(ALL, "test", ALL, "NotifyInUseTest")
+							skip(ALL, "test", ALL, "UpdateBackendTexture")
+							skip(ALL, "test", ALL, "UploadBufferManagerTest")
+							skip(ALL, "test", ALL, "Multisample")
+							skip(ALL, "test", ALL, "RuntimeEffect")
+							skip(ALL, "test", ALL, "CacheKeyTest")
+							skip(ALL, "test", ALL, "ImageWrapTextureMipmapsTest")
+							skip(ALL, "test", ALL, "PromiseImage")
+							skip(ALL, "test", ALL, "Precompile")
+							skip(ALL, "test", ALL, "DeviceTest")
+							skip(ALL, "test", ALL, "InnerFill")
+							skip(ALL, "test", ALL, "Key")
+							skip(ALL, "test", ALL, "Texture")
+							skip(ALL, "test", ALL, "ShaderInfo")
+							skip(ALL, "test", ALL, "SkSL")
+							skip(ALL, "test", ALL, "SkRuntime")
+							skip(ALL, "test", ALL, "ShaderTest")
+							skip(ALL, "test", ALL, "SimplifyPaintTest")
+							skip(ALL, "test", ALL, "ImageFilter")
+							skip(ALL, "test", ALL, "Blur")
+							skip(ALL, "test", ALL, "BigImage")
+							skip(ALL, "test", ALL, "TiledDrawCache")
+							skip(ALL, "test", ALL, "crbug_513836996")
+							skip(ALL, "test", ALL, "PipelineCallbackTest")
+							skip(ALL, "test", ALL, "DirectMaskLimitTest")
+							skip(ALL, "test", ALL, "CacheBudgetTest")
+						}
+					}
 
 					if b.GPU("IntelIris540") {
 						// b/485161482 - Compute_SampledTexture fails with an access violation
@@ -604,22 +669,22 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 					skip(ALL, "test", ALL, "ThreadedPipelinePrecompileCompilePurgingTest")
 					skip(ALL, "test", ALL, "ThreadedPipelinePrecompilePurgingTest")
 
-					if b.GPU("QuadroP400") || b.MatchOs("Ubuntu24.04") {
-						// Neither the nVidia driver on the P400s nor the Ubuntu24.04 driver
+					if b.GPU("QuadroP400") || b.MatchOs("Ubuntu24.04") || b.MatchOs("Ubuntu26.04") {
+						// Neither the nVidia driver on the P400s nor the Ubuntu24.04/Ubuntu26.04 drivers
 						// correctly support pipeline caching control (i.e., they *never* return
 						// VK_PIPELINE_COMPILE_REQUIRED from CreateGraphicsPipelines)
 						skip(ALL, "test", ALL, "PersistentPipelineStorageTest")
 					}
 
 					if b.MatchOs("Win11") &&
-						b.GPU("RTX3060", "GTX1660", "IntelIrisXe", "IntelUHDGraphics770", "IntelIris540") {
+						b.GPU("RTX3060", "GTX1660", "IntelArcB570", "IntelIrisXe", "IntelUHDGraphics770", "IntelIris540") {
 						// These GPUs are failing this test on Win11 (b/462240488)
 						skip(ALL, "test", ALL, "PersistentPipelineStorageTest")
 					}
 					if b.MatchOs("Win11") && b.GPU("IntelIris540") {
 						skip(ALL, "test", ALL, "NotifyInUseTestLayer") // b/485241813
 					}
-					if b.MatchOs("Win11") && b.GPU("IntelArc140V", "IntelIrisXe", "IntelUHDGraphics770") {
+					if b.MatchOs("Win11") && b.GPU("IntelArc140V", "IntelArcB570", "IntelIrisXe", "IntelUHDGraphics770") {
 						// skbug.com/470073298
 						skip(ALL, "gm", ALL, "ycbcrimage")
 					}
@@ -685,11 +750,6 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 			skip(ALL, "test", ALL, "ProcessorCloneTest")
 			skip(ALL, "test", ALL, "Programs")
 			skip(ALL, "test", ALL, "ProcessorOptimizationValidationTest")
-		}
-
-		if b.Model("GalaxyS20") {
-			// skbug.com/40041940
-			skip(ALL, "test", ALL, "ProcessorCloneTest")
 		}
 
 		if b.Model("MotoG73") {
@@ -765,7 +825,7 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		// Test 1010102 on our Linux/NVIDIA tasks and the persistent cache config
 		// on the GL tasks.
 		if b.GPU("QuadroP400") && !b.ExtraConfig("PreAbandonGpuContext") && !b.ExtraConfig("TSAN") && b.IsLinux() &&
-			!b.ExtraConfig("FailFlushTimeCallbacks") && !b.ExtraConfig("Graphite") {
+			!b.ExtraConfig("FailFlushTimeCallbacks") && !b.ExtraConfig("Graphite") && !b.ExtraConfig("StandaloneWasm") {
 			if b.ExtraConfig("Vulkan") {
 				configs = append(configs, "vk1010102")
 				// Decoding transparent images to 1010102 just looks bad
@@ -1094,7 +1154,7 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		skip(ALL, "gm", ALL, "wacky_yuv_formats_limited_fromimages")
 	}
 
-	if b.Os("iOS") {
+	if b.MatchOs("iOS") {
 		skip(glPrefix, "skp", ALL, ALL)
 	}
 
@@ -1186,7 +1246,7 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 	// avoid lots of images on Gold.
 	skip(ALL, "image", "gen_platf", "error")
 
-	if b.MatchOs("Android") || b.Os("iOS") {
+	if b.MatchOs("Android", "iOS") {
 		// This test crashes the N9 (perhaps because of large malloc/frees). It also
 		// is fairly slow and not platform-specific. So we just disable it on all of
 		// Android and iOS. skbug.com/40036610
@@ -1627,6 +1687,23 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		skip(ALL, "test", ALL, "SurfaceClear_Gpu")
 	}
 
+	if b.IsWindows() && b.GPU("IntelArcB570") && b.ExtraConfig("ANGLE") {
+		// skbug.com/535536995
+		skip(ALL, "test", ALL, "BigImageTest_Ganesh")
+	}
+
+	if b.ExtraConfig("StandaloneWasm") && b.GPU() {
+		// skbug.com/584258002
+		skip(ALL, "gm", ALL, "compressed_textures")
+		skip(ALL, "gm", ALL, "wacky_yuv_formats")
+		skip(ALL, "gm", ALL, "wacky_yuv_formats_cs")
+		skip(ALL, "gm", ALL, "wacky_yuv_formats_cubic")
+		skip(ALL, "gm", ALL, "wacky_yuv_formats_domain")
+		skip(ALL, "gm", ALL, "wacky_yuv_formats_limited")
+		skip(ALL, "gm", ALL, "wacky_yuv_formats_limited_cs")
+		skip(ALL, "test", ALL, "FlushFinishedProcTest")
+	}
+
 	if b.GPU("PowerVRGX6250") {
 		match = append(match, "~gradients_view_perspective_nodither") //skbug.com/40038203
 	}
@@ -1673,10 +1750,6 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		match = append(match, "~^GrMeshTest$")
 	}
 
-	if b.ExtraConfig("Vulkan") && b.Model("GalaxyS20") {
-		// skbug.com/40041601
-		match = append(match, "~VkPrepareForExternalIOQueueTransitionTest")
-	}
 	if b.MatchExtraConfig("Graphite") {
 		// skbug.com/40043905
 		match = append(match, "~async_rescale_and_read")
@@ -1707,7 +1780,7 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 		match = append(match, "sweep_tiling")
 	}
 
-	if b.MatchExtraConfig("RustPNG") {
+	if b.ExtraConfig("RustPNG") {
 		// TODO(b/356875275) many PNG decoding tests still fail (e.g. those with SkAndroidCodec
 		// or some from DM's image source). For now, just opt-in the tests we know pass and
 		// eventually remove this special handling to run all image tests.
@@ -1725,7 +1798,19 @@ func (b *TaskBuilder) dmFlags(internalHardwareLabel string) {
 			"RustEncodePng",
 			"RustExif",
 			"RustIcc",
+			"RustIcoCodec",
+			"RustJpeg",
 			"RustPngCodec",
+		}
+	}
+
+	if b.ExtraConfig("AppleUnicode") {
+		// Only text tests can reach SkUnicode_apple; the rest of dm already runs on the
+		// other Mac jobs. Assign, not append: any ~ entry makes dm run unmatched names too
+		match = []string{
+			"CoreText",
+			"SkParagraph",
+			"SkUnicode",
 		}
 	}
 

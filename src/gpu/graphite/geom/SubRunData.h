@@ -13,6 +13,7 @@
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkSurfaceProps.h"
 #include "src/gpu/graphite/geom/Rect.h"
+#include "src/gpu/graphite/text/GlyphData.h"
 #include "src/text/gpu/SubRunContainer.h"
 
 #include <utility>
@@ -43,10 +44,9 @@ public:
                SkColor luminanceColor,
                bool useGammaCorrectDistanceTable,
                SkPixelGeometry pixelGeometry,
-               Recorder* recorder,
-               sktext::gpu::RendererData rendererData)
-        : fSubRun(subRun)
-        , fSupportDataKeepAlive(std::move(supportDataKeepAlive))
+               Recorder* recorder)
+        : fSupportDataKeepAlive(std::move(supportDataKeepAlive))
+        , fSubRun(subRun)
         , fBounds(maskBounds)
         , fMaskToDevice(maskToDevice)
         , fStartGlyphIndex(startGlyphIndex)
@@ -54,8 +54,7 @@ public:
         , fLuminanceColor(luminanceColor)
         , fUseGammaCorrectDistanceTable(useGammaCorrectDistanceTable)
         , fPixelGeometry(pixelGeometry)
-        , fRecorder(recorder)
-        , fRendererData(rendererData) {}
+        , fRecorder(recorder) {}
 
     ~SubRunData() = default;
 
@@ -78,12 +77,20 @@ public:
     bool useGammaCorrectDistanceTable() const { return fUseGammaCorrectDistanceTable; }
     SkPixelGeometry pixelGeometry() const { return fPixelGeometry; }
     Recorder* recorder() const { return fRecorder; }
-    const sktext::gpu::RendererData& rendererData() const { return fRendererData; }
+
+    // After creating backend data, this should be used over subRun()->maskFormat() since that
+    // has not been resolved to what's supported on the device.
+    skgpu::MaskFormat resolvedMaskFormat() const { return this->rendererData().maskFormat; }
+    const sktext::gpu::RendererData& rendererData() const {
+        SkASSERT(fSubRun->glyphVector().hasBackendData());
+        return fSubRun->glyphVector().accessBackendData<GlyphData>().rendererData();
+    }
 
 private:
+    // Keep the TextBlob or Slug alive until we're done with the Geometry (declared before fSubRun
+    // so it outlives fSubRun on destruction).
+    sk_sp<SkRefCnt>                 fSupportDataKeepAlive;
     const sktext::gpu::AtlasSubRun* fSubRun;
-    // Keep the TextBlob or Slug alive until we're done with the Geometry.
-    sk_sp<SkRefCnt> fSupportDataKeepAlive;
 
     Rect fBounds;  // bounds of the data stored in the SubRun
     SkM44 fMaskToDevice;
@@ -93,7 +100,6 @@ private:
     bool fUseGammaCorrectDistanceTable; // only used by SDFTextRenderStep
     SkPixelGeometry fPixelGeometry;     // only used by SDFTextLCDRenderStep
     Recorder* fRecorder; // this SubRun can only be associated with this Recorder's atlas
-    sktext::gpu::RendererData fRendererData;
 };
 
 } // namespace skgpu::graphite

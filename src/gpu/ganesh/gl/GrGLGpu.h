@@ -221,8 +221,6 @@ public:
                                            GrProtected isProtected,
                                            GrMemoryless) override;
 
-    void deleteBackendTexture(const GrBackendTexture&) override;
-
     bool compile(const GrProgramDesc&, const GrProgramInfo&) override;
 
     bool precompileShader(const SkData& key, const SkData& data) override {
@@ -271,6 +269,10 @@ public:
 
     std::unique_ptr<GrSemaphore> prepareTextureForCrossContextUsage(GrTexture*) override;
 
+    // All of Ganesh's framebuffer binds and deletions must go through these two functions. With
+    // ensure_previous_framebuffer_not_deleted enabled, bindFramebuffer() binds fCompleteFBOID
+    // before the requested FBO, and deleteFramebuffer() first rebinds 0, so the FBO being deleted
+    // is never the current or previous binding of either the draw or read target.
     void bindFramebuffer(GrGLenum fboTarget, GrGLuint fboid);
     void deleteFramebuffer(GrGLuint fboid);
 
@@ -300,6 +302,8 @@ private:
                                                       const GrBackendFormat&,
                                                       skgpu::Mipmapped,
                                                       GrProtected) override;
+
+    void onDeleteBackendTexture(const GrBackendTexture&) override;
 
     bool onClearBackendTexture(const GrBackendTexture&,
                                sk_sp<skgpu::RefCntedCallback> finishedCallback,
@@ -362,6 +366,10 @@ private:
     }
 
     void onFBOChanged();
+
+    // Creates fCompleteFBOID for ensure_previous_framebuffer_not_deleted. Called at most once, from
+    // the first onResetContext() that resets kRenderTarget_GrGLBackendState.
+    void createCompleteFramebuffer();
 
     // Returns whether the texture is successfully created. On success, a non-zero texture ID is
     // returned. On failure, zero is returned.
@@ -637,6 +645,16 @@ private:
 
     GrGLuint                    fStencilClearFBOID;
 
+    // ensure_previous_framebuffer_not_deleted: some drivers (Imagination) keep a reference to the
+    // previously bound *complete* framebuffer and can touch it after it has been deleted. Like
+    // Chromium's GLES2DecoderImpl (gpu_driver_bug_list.json entry 471), bindFramebuffer() binds
+    // this 1x1 complete FBO before every other framebuffer, so it is always the "previous" binding
+    // and no Skia FBO is ever the previous binding when it is deleted. It is created by the first
+    // onResetContext() and is intentionally never deleted (nor is its renderbuffer): the client
+    // owns the GL context, and deleting it would leave a deleted FBO as the previous binding.
+    GrGLuint                    fCompleteFBOID = 0;
+    bool                        fTriedToCreateCompleteFBO = false;
+
     // last scissor / viewport scissor state seen by the GL.
     struct {
         TriState fEnabled;
@@ -694,9 +712,7 @@ private:
      */
     class HWVertexArrayState {
     public:
-        HWVertexArrayState() : fCoreProfileVertexArray(nullptr) { this->invalidate(); }
-
-        ~HWVertexArrayState() { delete fCoreProfileVertexArray; }
+        HWVertexArrayState() { this->invalidate(); }
 
         void invalidate() {
             fBoundVertexArrayIDIsValid = false;
@@ -747,10 +763,10 @@ private:
         GrGLAttribArrayState fDefaultVertexArrayAttribState;
 
         // This is used when we're using a core profile.
-        GrGLVertexArray*     fCoreProfileVertexArray;
+        std::unique_ptr<GrGLVertexArray> fCoreProfileVertexArray;
     } fHWVertexArrayState;
 
-    struct {
+    struct HWBufferState {
         GrGLenum                fGLTarget;
         GrGpuResource::UniqueID fBoundBufferUniqueID;
         bool                    fBufferZeroKnownBound;
@@ -759,7 +775,8 @@ private:
             fBoundBufferUniqueID.makeInvalid();
             fBufferZeroKnownBound = false;
         }
-    }                                       fHWBufferState[kGrGpuBufferTypeCount];
+    };
+    std::array<HWBufferState, kGrGpuBufferTypeCount> fHWBufferState;
 
     auto* hwBufferState(GrGpuBufferType type) {
         unsigned typeAsUInt = static_cast<unsigned>(type);
@@ -825,7 +842,7 @@ private:
             GrGpuResource::UniqueID fBoundResourceID;
             bool fHasBeenModified = false;
         };
-        TargetBinding fTargetBindings[3];
+        std::array<TargetBinding, 3> fTargetBindings;
     };
     skia_private::AutoTArray<TextureUnitBindings> fHWTextureUnitBindings;
 
@@ -834,20 +851,22 @@ private:
     GrGLuint fBoundDrawFramebuffer = 0;
 
     /** IDs for copy surface program. (3 sampler types) */
-    struct {
+    struct CopyProgram {
         GrGLuint    fProgram = 0;
         GrGLint     fTextureUniform = 0;
         GrGLint     fTexCoordXformUniform = 0;
         GrGLint     fPosXformUniform = 0;
-    }                                       fCopyPrograms[3];
+    };
+    std::array<CopyProgram, 3> fCopyPrograms;
     sk_sp<GrGLBuffer>                       fCopyProgramArrayBuffer;
 
     /** IDs for texture mipmap program. (4 filter configurations) */
-    struct {
+    struct MipmapProgram {
         GrGLuint    fProgram = 0;
         GrGLint     fTextureUniform = 0;
         GrGLint     fTexCoordXformUniform = 0;
-    }                                       fMipmapPrograms[4];
+    };
+    std::array<MipmapProgram, 4> fMipmapPrograms;
     sk_sp<GrGLBuffer>                       fMipmapProgramArrayBuffer;
 
     static int TextureToCopyProgramIdx(GrTexture* texture);
@@ -875,6 +894,9 @@ private:
     // since we defer calling flush until submit time. When we call submitToGpu if this is true then
     // we call glFlush and reset this to false.
     bool fNeedsGLFlush = false;
+
+    bool fHasUnflushedQueries = false;
+    void forcefullyFlushQueries();
 
     SkDEBUGCODE(bool fIsExecutingCommandBuffer_DebugOnly = false;)
 

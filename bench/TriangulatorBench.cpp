@@ -6,7 +6,7 @@
  */
 
 #include "bench/Benchmark.h"
-#include "bench/Tiger.h"
+#include "bench/BenchmarkDataset.h"
 #include "include/core/SkPath.h"
 #include "src/core/SkArenaAlloc.h"
 #include "src/gpu/ganesh/GrEagerVertexAllocator.h"
@@ -31,7 +31,8 @@ public:
 
 protected:
     void onDelayedSetup() override {
-        fPaths = Tiger::GetTigerPaths();
+        fPaths = skgpu::graphite::BenchmarkDatasetInfo<
+                skgpu::graphite::BenchmarkDataset::kTiger>::GetPaths();
     }
 
     void onDraw(int loops, SkCanvas*) final {
@@ -67,8 +68,9 @@ public:
     void doLoop() override {
         for (const SkPath& path : fPaths) {
             bool isLinear;
-            GrTriangulator::PathToTriangles(path, kTigerTolerance, SkRect::MakeEmpty(), this,
-                                            &isLinear);
+            int vertexCount;
+            (void) GrTriangulator::PathToTriangles(path, kTigerTolerance, SkRect::MakeEmpty(), this,
+                                                   &isLinear, &vertexCount);
         }
     }
 };
@@ -81,9 +83,11 @@ public:
 
     void doLoop() override {
         bool isLinear;
+        int vertexCount;
         for (const SkPath& path : fPaths) {
             GrInnerFanTriangulator::BreadcrumbTriangleList breadcrumbList;
-            GrInnerFanTriangulator(path, &fArena).pathToTriangles(this, &breadcrumbList, &isLinear);
+            (void) GrInnerFanTriangulator(path, &fArena).pathToTriangles(this, &breadcrumbList,
+                                                                         &isLinear, &vertexCount);
         }
         fArena.reset();
     }

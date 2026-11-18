@@ -12,12 +12,14 @@
 #include "include/gpu/ganesh/GrTypes.h"
 #include "include/private/SingleOwner.h"
 #include "include/private/SkNoncopyable.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "include/private/SkTo.h"
 #include "src/core/SkMathPriv.h"
 #include "src/core/SkMessageBus.h"
 #include "src/core/SkRandom.h"
 #include "src/core/SkTSort.h"
 #include "src/core/SkTraceEvent.h"
+#include "src/gpu/GlobalResourceStats.h"
 #include "src/gpu/ganesh/GrDirectContextPriv.h"
 #include "src/gpu/ganesh/GrGpuResourceCacheAccess.h"
 #include "src/gpu/ganesh/GrProxyProvider.h"
@@ -38,10 +40,25 @@ DECLARE_SKMESSAGEBUS_MESSAGE(GrResourceCache::UnrefResourceMessage,
 
 #define ASSERT_SINGLE_OWNER SKGPU_ASSERT_SINGLE_OWNER(fSingleOwner)
 
+static skgpu::Protected resource_is_protected(const GrGpuResource* resource) {
+    if (const GrSurface* surface = resource->asSurface()) {
+        return surface->isProtected() ? skgpu::Protected::kYes : skgpu::Protected::kNo;
+    } else {
+        return skgpu::Protected::kNo;
+    }
+}
+
+static skgpu::Budgeted resource_budgeted(const GrGpuResource* resource) {
+    return resource->resourcePriv().budgetedType() == GrBudgetedType::kBudgeted ?
+            skgpu::Budgeted::kYes : skgpu::Budgeted::kNo;
+}
+
 //////////////////////////////////////////////////////////////////////////////
 
 class GrResourceCache::AutoValidate : ::SkNoncopyable {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     AutoValidate(GrResourceCache* cache) : fCache(cache) { cache->validate(); }
     ~AutoValidate() { fCache->validate(); }
 private:
@@ -94,12 +111,17 @@ void GrResourceCache::insertResource(GrGpuResource* resource) {
     if (GrBudgetedType::kBudgeted == resource->resourcePriv().budgetedType()) {
         ++fBudgetedCount;
         fBudgetedBytes += size;
-        TRACE_COUNTER2("skia.gpu.cache", "skia budget", "used",
-                       fBudgetedBytes, "free", fMaxBytes - fBudgetedBytes);
 #if GR_CACHE_STATS
         fBudgetedHighWaterCount = std::max(fBudgetedCount, fBudgetedHighWaterCount);
         fBudgetedHighWaterBytes = std::max(fBudgetedBytes, fBudgetedHighWaterBytes);
 #endif
+    }
+
+    // To match Graphite, only record non-wrapped resouces here
+    if (!resource->resourcePriv().refsWrappedObjects()) {
+        skgpu::GlobalResourceStats::RecordNewResource(resource_is_protected(resource),
+                                                      size,
+                                                      resource_budgeted(resource));
     }
     SkASSERT(!resource->cacheAccess().isUsableAsScratch());
     this->purgeAsNeeded();
@@ -114,6 +136,11 @@ void GrResourceCache::removeResource(GrGpuResource* resource) {
     if (resource->resourcePriv().isPurgeable()) {
         fPurgeableQueue.remove(resource);
         fPurgeableBytes -= size;
+
+        if (!resource->resourcePriv().refsWrappedObjects()) {
+            skgpu::GlobalResourceStats::RecordResourceNonpurgeable(
+                    resource_is_protected(resource), size);
+        }
     } else {
         this->removeFromNonpurgeableArray(resource);
     }
@@ -123,8 +150,16 @@ void GrResourceCache::removeResource(GrGpuResource* resource) {
     if (GrBudgetedType::kBudgeted == resource->resourcePriv().budgetedType()) {
         --fBudgetedCount;
         fBudgetedBytes -= size;
-        TRACE_COUNTER2("skia.gpu.cache", "skia budget", "used",
-                       fBudgetedBytes, "free", fMaxBytes - fBudgetedBytes);
+    }
+
+    if (!resource->resourcePriv().refsWrappedObjects()) {
+        if (GrBudgetedType::kBudgeted != resource->resourcePriv().budgetedType()) {
+            // Pretend it's being transitioned through becoming budgeted before we unref it
+            skgpu::GlobalResourceStats::RecordResourceBudgetChange(resource_is_protected(resource),
+                                                                   resource->gpuMemorySize(),
+                                                                   skgpu::Budgeted::kYes);
+        }
+        skgpu::GlobalResourceStats::RecordPurgeResource(resource_is_protected(resource), size);
     }
 
     if (resource->cacheAccess().isUsableAsScratch()) {
@@ -152,6 +187,8 @@ void GrResourceCache::abandonAll() {
     }
 
     fThreadSafeCache->dropAllRefs();
+
+    skgpu::GlobalResourceStats::TraceStatsSummary();
 
     SkASSERT(!fScratchMap.count());
     SkASSERT(!fUniqueHash.count());
@@ -184,6 +221,8 @@ void GrResourceCache::releaseAll() {
         SkASSERT(!top->wasDestroyed());
         top->cacheAccess().release();
     }
+
+    skgpu::GlobalResourceStats::TraceStatsSummary();
 
     SkASSERT(!fScratchMap.count());
     SkASSERT(!fUniqueHash.count());
@@ -259,8 +298,14 @@ void GrResourceCache::changeUniqueKey(GrGpuResource* resource, const skgpu::Uniq
                 old->resourcePriv().isPurgeable()) {
                 old->cacheAccess().release();
             } else {
-                // removeUniqueKey expects an external owner of the resource.
-                this->removeUniqueKey(sk_ref_sp(old).get());
+                // GrResourceCache::removeUniqueKey() expects a non-zero refcount, we refcount with
+                // GrResourceCache::refResource() instead of sk_ref_sp since the first ref of a
+                // resource must be by the resource cache. In the case that this is the first ref
+                // on the resource, refResource() also transfers the resource to the unpurgeable
+                // queue, which is required as unref() expects the resource to be there.
+                this->refResource(old);
+                this->removeUniqueKey(old);
+                old->unref();
             }
         }
         SkASSERT(nullptr == fUniqueHash.find(newKey));
@@ -298,6 +343,11 @@ void GrResourceCache::refAndMakeResourceMRU(GrGpuResource* resource) {
         fPurgeableBytes -= resource->gpuMemorySize();
         fPurgeableQueue.remove(resource);
         this->addToNonpurgeableArray(resource);
+
+        if (!resource->resourcePriv().refsWrappedObjects()) {
+            skgpu::GlobalResourceStats::RecordResourceNonpurgeable(
+                    resource_is_protected(resource), resource->gpuMemorySize());
+        }
     }
     resource->cacheAccess().ref();
 
@@ -346,6 +396,11 @@ void GrResourceCache::notifyARefCntReachedZero(GrGpuResource* resource,
     fPurgeableQueue.insert(resource);
     resource->cacheAccess().setTimeWhenResourceBecomePurgeable();
     fPurgeableBytes += resource->gpuMemorySize();
+
+    if (!resource->resourcePriv().refsWrappedObjects()) {
+        skgpu::GlobalResourceStats::RecordResourcePurgeable(
+                resource_is_protected(resource), resource->gpuMemorySize());
+    }
 
     bool hasUniqueKey = resource->getUniqueKey().isValid();
 
@@ -413,9 +468,12 @@ void GrResourceCache::didChangeBudgetStatus(GrGpuResource* resource) {
             fScratchMap.remove(resource->resourcePriv().getScratchKey(), resource);
         }
     }
+
+    if (!resource->resourcePriv().refsWrappedObjects()) {
+        skgpu::GlobalResourceStats::RecordResourceBudgetChange(
+                resource_is_protected(resource), size, resource_budgeted(resource));
+    }
     SkASSERT(wasPurgeable == resource->resourcePriv().isPurgeable());
-    TRACE_COUNTER2("skia.gpu.cache", "skia budget", "used",
-                   fBudgetedBytes, "free", fMaxBytes - fBudgetedBytes);
 
     this->validate();
 }
@@ -451,6 +509,7 @@ void GrResourceCache::purgeAsNeeded() {
 
     if (stillOverbudget) {
         fThreadSafeCache->dropUniqueRefs(this);
+        this->processFreedGpuResources();
 
         stillOverbudget = this->overBudget();
         while (stillOverbudget && fPurgeableQueue.count()) {
@@ -472,6 +531,7 @@ void GrResourceCache::purgeUnlockedResources(const skgpu::StdSteadyClock::time_p
         } else {
             fThreadSafeCache->dropUniqueRefs(nullptr);
         }
+        this->processFreedGpuResources();
 
         // We could disable maintaining the heap property here, but it would add a lot of
         // complexity. Moreover, this is rarely called.
@@ -764,6 +824,8 @@ void GrResourceCache::validate() const {
     }
 
     struct Stats {
+        SK_ONLY_STACK_ALLOCATABLE;
+
         size_t fBytes;
         int fBudgetedCount;
         size_t fBudgetedBytes;

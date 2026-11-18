@@ -8,11 +8,11 @@
 #include "src/gpu/graphite/dawn/DawnCommandBuffer.h"
 
 #include "include/gpu/graphite/TextureInfo.h"
+#include "include/private/SkAttributes.h"
 #include "include/private/SkLog.h"
 #include "src/gpu/graphite/ContextUtils.h"
 #include "src/gpu/graphite/RenderPassDesc.h"
 #include "src/gpu/graphite/TextureProxy.h"
-#include "src/gpu/graphite/UniformManager.h"
 #include "src/gpu/graphite/compute/DispatchGroup.h"
 #include "src/gpu/graphite/dawn/DawnBuffer.h"
 #include "src/gpu/graphite/dawn/DawnCaps.h"
@@ -23,6 +23,7 @@
 #include "src/gpu/graphite/dawn/DawnSampler.h"
 #include "src/gpu/graphite/dawn/DawnSharedContext.h"
 #include "src/gpu/graphite/dawn/DawnTexture.h"
+#include "src/gpu/graphite/layout/UniformManager.h"
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/version.h>
@@ -177,11 +178,11 @@ std::optional<GpuStats> DawnCommandBuffer::gpuStats() {
         SKIA_LOG_W("Failed to get timer query results because buffer couldn't be mapped.");
         return {};
     }
-    if (results[1] < results[0]) {
+    if (SK_UNSAFE_TODO(results[1]) < results[0]) {
         return {};
     }
     GpuStats stats;
-    stats.elapsedTime = results[1] - results[0];
+    stats.elapsedTime = SK_UNSAFE_TODO(results[1]) - results[0];
     return stats;
 }
 
@@ -204,6 +205,7 @@ void DawnCommandBuffer::onResetCommandBuffer() {
     for (auto& bufferSlot : fBoundUniforms) {
         bufferSlot = {};
     }
+    fBoundStorageFallbackTexture = nullptr;
     fBoundUniformBuffersDirty = true;
     if (fTimestampQueryBuffer && fTimestampQueryBuffer->isUnmappable()) {
         fTimestampQueryBuffer->unmap();
@@ -230,7 +232,7 @@ bool DawnCommandBuffer::setNewCommandBufferResources() {
 // further tracking.
 const DawnSampler* DawnCommandBuffer::getSampler(
         const DrawPassCommands::BindTexturesAndSamplers& command, int32_t index) {
-    auto desc = command.fSamplers[index];
+    auto desc = SK_UNSAFE_TODO(command.fSamplers[index]);
     if (desc.isImmutable()) {
         const DawnSampler* immutableSampler = fActiveGraphicsPipeline->immutableSampler(index);
         if (immutableSampler) {
@@ -326,18 +328,20 @@ bool DawnCommandBuffer::beginRenderPass(const RenderPassDesc& renderPassDesc,
     SkASSERT(!fActiveRenderPassEncoder);
     SkASSERT(!fActiveComputePassEncoder);
 
-    constexpr static wgpu::LoadOp wgpuLoadActionMap[]{
+    const wgpu::LoadOp wgpuLoadActionMap[]{
             wgpu::LoadOp::Load,
             wgpu::LoadOp::Clear,
-            wgpu::LoadOp::Clear  // Don't care
+            fSharedContext->dawnCaps()->discardLoadOp()
     };
     static_assert((int)LoadOp::kLoad == 0);
     static_assert((int)LoadOp::kClear == 1);
     static_assert((int)LoadOp::kDiscard == 2);
     static_assert(std::size(wgpuLoadActionMap) == kLoadOpCount);
 
-    constexpr static wgpu::StoreOp wgpuStoreActionMap[]{wgpu::StoreOp::Store,
-                                                        wgpu::StoreOp::Discard};
+    const wgpu::StoreOp wgpuStoreActionMap[]{
+            wgpu::StoreOp::Store,
+            fSharedContext->dawnCaps()->discardStoreOp()
+    };
     static_assert((int)StoreOp::kStore == 0);
     static_assert((int)StoreOp::kDiscard == 1);
     static_assert(std::size(wgpuStoreActionMap) == kStoreOpCount);
@@ -405,8 +409,10 @@ bool DawnCommandBuffer::beginRenderPass(const RenderPassDesc& renderPassDesc,
         const std::array<float, 4>& clearColor = renderPassDesc.fClearColor;
         wgpuColorAttachment.clearValue = {
                 clearColor[0], clearColor[1], clearColor[2], clearColor[3]};
-        wgpuColorAttachment.loadOp = wgpuLoadActionMap[static_cast<int>(colorInfo.fLoadOp)];
-        wgpuColorAttachment.storeOp = wgpuStoreActionMap[static_cast<int>(colorInfo.fStoreOp)];
+        wgpuColorAttachment.loadOp =
+                SK_UNSAFE_TODO(wgpuLoadActionMap[static_cast<int>(colorInfo.fLoadOp)]);
+        wgpuColorAttachment.storeOp =
+                SK_UNSAFE_TODO(wgpuStoreActionMap[static_cast<int>(colorInfo.fStoreOp)]);
 
         // Set up resolve attachment
         if (resolveTexture) {
@@ -418,7 +424,8 @@ bool DawnCommandBuffer::beginRenderPass(const RenderPassDesc& renderPassDesc,
 
             // Inclusion of a resolve texture implies the client wants to finish the
             // renderpass with a resolve.
-            SkASSERT(wgpuColorAttachment.storeOp == wgpu::StoreOp::Discard);
+            SkASSERT(wgpuColorAttachment.storeOp ==
+                     fSharedContext->dawnCaps()->discardStoreOp());
             // But it also means we might have to load the resolve texture into the MSAA color attachment
 
             if (fSharedContext->dawnCaps()->emulateLoadStoreResolve()) {
@@ -496,17 +503,17 @@ bool DawnCommandBuffer::beginRenderPass(const RenderPassDesc& renderPassDesc,
         if (TextureFormatHasDepth(depthStencilInfo.fFormat)) {
             wgpuDepthStencilAttachment.depthClearValue = renderPassDesc.fClearDepth;
             wgpuDepthStencilAttachment.depthLoadOp =
-                    wgpuLoadActionMap[static_cast<int>(depthStencilInfo.fLoadOp)];
+                    SK_UNSAFE_TODO(wgpuLoadActionMap[static_cast<int>(depthStencilInfo.fLoadOp)]);
             wgpuDepthStencilAttachment.depthStoreOp =
-                    wgpuStoreActionMap[static_cast<int>(depthStencilInfo.fStoreOp)];
+                    SK_UNSAFE_TODO(wgpuStoreActionMap[static_cast<int>(depthStencilInfo.fStoreOp)]);
         }
 
         if (TextureFormatHasStencil(depthStencilInfo.fFormat)) {
             wgpuDepthStencilAttachment.stencilClearValue = renderPassDesc.fClearStencil;
             wgpuDepthStencilAttachment.stencilLoadOp =
-                    wgpuLoadActionMap[static_cast<int>(depthStencilInfo.fLoadOp)];
+                    SK_UNSAFE_TODO(wgpuLoadActionMap[static_cast<int>(depthStencilInfo.fLoadOp)]);
             wgpuDepthStencilAttachment.stencilStoreOp =
-                    wgpuStoreActionMap[static_cast<int>(depthStencilInfo.fStoreOp)];
+                    SK_UNSAFE_TODO(wgpuStoreActionMap[static_cast<int>(depthStencilInfo.fStoreOp)]);
         }
 
         wgpuRenderPass.depthStencilAttachment = &wgpuDepthStencilAttachment;
@@ -617,6 +624,7 @@ bool DawnCommandBuffer::endRenderPass() {
     SkASSERT(fActiveRenderPassEncoder);
     fActiveRenderPassEncoder.End();
     fActiveRenderPassEncoder = nullptr;
+    fBoundStorageFallbackTexture = nullptr;
 
     // Return early if no resolve step's emulation is needed.
     if (!fResolveStepEmulationInfo.has_value()) {
@@ -660,14 +668,18 @@ bool DawnCommandBuffer::endRenderPass() {
 }
 
 bool DawnCommandBuffer::addDrawPass(DrawPass* drawPass) {
-    // If there is gradient data to bind, it must be done prior to draws.
-    if (drawPass->floatStorageManager()->hasData()) {
-        this->bindUniformBuffer(drawPass->floatStorageManager()->getBufferInfo(),
-                                UniformSlot::kGradient);
-    }
-
     if (!drawPass->addResourceRefs(fResourceProvider, this)) SK_UNLIKELY {
         return false;
+    }
+
+    // If there is storage data to bind, it must be done prior to draws; otherwise clear the slot so
+    // state from a prior DrawPass in the same RenderPass does not leak.
+    if (fSharedContext->caps()->storageBufferSupport()) {
+        this->bindUniformBuffer(drawPass->storageBufferInfo(), UniformSlot::kStorage);
+    } else {
+        const TextureProxy* proxy = drawPass->storageFallbackTexture();
+        fBoundStorageFallbackTexture = proxy ? proxy->texture() : nullptr;
+        fBoundUniformBuffersDirty = true;
     }
 
     for (auto [type, cmdPtr] : drawPass->commands()) {
@@ -816,8 +828,8 @@ void DawnCommandBuffer::bindUniformBuffer(const BindBufferInfo& info, UniformSlo
         case UniformSlot::kCombinedUniforms:
             bufferIndex = DawnGraphicsPipeline::kCombinedUniformIndex;
             break;
-        case UniformSlot::kGradient:
-            bufferIndex = DawnGraphicsPipeline::kGradientBufferIndex;
+        case UniformSlot::kStorage:
+            bufferIndex = DawnGraphicsPipeline::kStorageBufferIndex;
             break;
     }
 
@@ -898,7 +910,8 @@ void DawnCommandBuffer::bindTextureAndSamplers(
         std::vector<wgpu::BindGroupEntry> entries;
 
         for (int i = 0; i < command.fNumTexSamplers; ++i) {
-            const auto* texture = static_cast<const DawnTexture*>(command.fTextures[i]->texture());
+            const auto* texture = static_cast<const DawnTexture*>(
+                    SK_UNSAFE_TODO(command.fTextures[i]->texture()));
             const auto* sampler = this->getSampler(command, i);
             auto& wgpuTextureView = texture->sampleTextureView();
             auto& wgpuSampler = sampler->dawnSampler();
@@ -965,11 +978,13 @@ void DawnCommandBuffer::syncUniformBuffers() {
     // size of our bound uniform array.
     SkASSERT(kMaxUniformsInGroup == fBoundUniforms.size());
 
-    wgpu::BindGroup bindGroup;
+    const bool useStorageBuffers = fSharedContext->caps()->storageBufferSupport();
+    uint32_t numDynamicOffsets = useStorageBuffers ? 3 : 2;
     std::array<uint32_t, kMaxUniformsInGroup> dynamicOffsets {0};
+    wgpu::BindGroup bindGroup;
     // Check if we can use an optimized route for single-uniform buffer bind groups:
     if (usePushConstants &&
-        !fActiveGraphicsPipeline->hasGradientBuffer() &&
+        !fActiveGraphicsPipeline->usesStorageBuffer() &&
         fActiveGraphicsPipeline->hasCombinedUniforms()) {
         const BindBufferInfo& bufferInfo =
                 fBoundUniforms[DawnGraphicsPipeline::kCombinedUniformIndex];
@@ -979,25 +994,38 @@ void DawnCommandBuffer::syncUniformBuffers() {
         std::array<bool, kMaxUniformsInGroup> enabled = {
                 !usePushConstants,                              // intrinsic uniforms
                 fActiveGraphicsPipeline->hasCombinedUniforms(), // paint AND renderstep uniforms!
-                fActiveGraphicsPipeline->hasGradientBuffer(),   // gradient SSBO
+                fActiveGraphicsPipeline->usesStorageBuffer(),   // storage SSBO
         };
         constexpr uint32_t kBindingIndices[] = {
             DawnGraphicsPipeline::kIntrinsicUniformBufferIndex,
             DawnGraphicsPipeline::kCombinedUniformIndex,
-            DawnGraphicsPipeline::kGradientBufferIndex,
+            DawnGraphicsPipeline::kStorageBufferIndex,
         };
 
         std::array<wgpu::BindGroupEntry, kMaxUniformsInGroup> bindGroupEntries {};
         for (int i = 0; i < kMaxUniformsInGroup; ++i) {
-            bindGroupEntries[i].binding = kBindingIndices[i];
-            if (enabled[i] && fBoundUniforms[i]) {
-                bindGroupEntries[i].size = fBoundUniforms[i].fSize;
-                bindGroupEntries[i].buffer =
-                        static_cast<const DawnBuffer*>(fBoundUniforms[i].fBuffer)->dawnBuffer();
-                dynamicOffsets[i] = fBoundUniforms[i].fOffset;
+            bindGroupEntries[i].binding = SK_UNSAFE_TODO(kBindingIndices[i]);
+            if (i == 2 && !useStorageBuffers) {
+                if (fBoundStorageFallbackTexture) {
+                    bindGroupEntries[i].textureView =
+                            static_cast<const DawnTexture*>(fBoundStorageFallbackTexture)
+                                    ->sampleTextureView();
+                } else {
+                    SkASSERT(!fActiveGraphicsPipeline->usesStorageBuffer());
+                    bindGroupEntries[i].textureView =
+                            fResourceProvider->getOrCreateNullTextureView();
+                }
             } else {
-                // Unused or null binding
-                bindGroupEntries[i].buffer = fResourceProvider->getOrCreateNullBuffer();
+                if (enabled[i] && fBoundUniforms[i]) {
+                    bindGroupEntries[i].size = fBoundUniforms[i].fSize;
+                    bindGroupEntries[i].buffer =
+                            static_cast<const DawnBuffer*>(fBoundUniforms[i].fBuffer)->dawnBuffer();
+                    dynamicOffsets[i] = fBoundUniforms[i].fOffset;
+                } else {
+                    // Unused or null binding
+                    bindGroupEntries[i].buffer = fResourceProvider->getOrCreateNullBuffer();
+                    dynamicOffsets[i] = 0;
+                }
             }
         }
 
@@ -1009,7 +1037,7 @@ void DawnCommandBuffer::syncUniformBuffers() {
 
     fActiveRenderPassEncoder.SetBindGroup(DawnGraphicsPipeline::kUniformBufferBindGroupIndex,
                                           bindGroup,
-                                          dynamicOffsets.size(),
+                                          numDynamicOffsets,
                                           dynamicOffsets.data());
 }
 
@@ -1290,16 +1318,17 @@ bool DawnCommandBuffer::onCopyBufferToTexture(const Buffer* buffer,
     dst.texture = wgpuTexture;
 
     for (int i = 0; i < count; ++i) {
-        src.layout.offset = copyData[i].fBufferOffset;
-        src.layout.bytesPerRow = copyData[i].fBufferRowBytes;
+        src.layout.offset = SK_UNSAFE_TODO(copyData[i].fBufferOffset);
+        src.layout.bytesPerRow = SK_UNSAFE_TODO(copyData[i].fBufferRowBytes);
 
-        dst.origin.x = copyData[i].fRect.x();
-        dst.origin.y = copyData[i].fRect.y();
-        dst.mipLevel = copyData[i].fMipLevel;
+        dst.origin.x = SK_UNSAFE_TODO(copyData[i].fRect.x());
+        dst.origin.y = SK_UNSAFE_TODO(copyData[i].fRect.y());
+        dst.mipLevel = SK_UNSAFE_TODO(copyData[i].fMipLevel);
 
-        wgpu::Extent3D copySize = {static_cast<uint32_t>(copyData[i].fRect.width()),
-                                   static_cast<uint32_t>(copyData[i].fRect.height()),
-                                   1};
+        wgpu::Extent3D copySize = {
+                static_cast<uint32_t>(SK_UNSAFE_TODO(copyData[i].fRect.width())),
+                static_cast<uint32_t>(SK_UNSAFE_TODO(copyData[i].fRect.height())),
+                1};
         fCommandEncoder.CopyBufferToTexture(&src, &dst, &copySize);
     }
 

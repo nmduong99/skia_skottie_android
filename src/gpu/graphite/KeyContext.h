@@ -13,10 +13,11 @@
 #include "include/core/SkMatrix.h"
 #include "include/core/SkRect.h"
 #include "include/private/SkEnumBitMask.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "src/core/SkColorData.h"
 #include "src/core/SkColorSpaceXformSteps.h"
-#include "src/gpu/graphite/DrawContext.h"
 #include "src/gpu/graphite/TextureProxy.h"
+#include "src/gpu/graphite/draw/DrawContext.h"
 
 class SkRuntimeEffect;
 
@@ -24,7 +25,6 @@ namespace skgpu::graphite {
 
 class Caps;
 enum class DstReadStrategy : uint8_t;
-class FloatStorageManager;
 class PaintParamsKeyBuilder;
 class PipelineDataGatherer;
 class Recorder;
@@ -58,9 +58,10 @@ SK_MAKE_BITMASK_OPS(KeyGenFlags)
 // backend-specific resource providing object (e.g., a Recorder).
 class KeyContext {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     // Constructor for the pre-compile code path (i.e., no Recorder)
     KeyContext(const Caps*,
-               FloatStorageManager*,
                PaintParamsKeyBuilder*,
                PipelineDataGatherer*,
                ShaderCodeDictionary*,
@@ -70,7 +71,6 @@ public:
     // Constructor for the ExtractPaintData code path (i.e., with a Recorder)
     KeyContext(Recorder*,
                DrawContext*,
-               FloatStorageManager*,
                PaintParamsKeyBuilder*,
                PipelineDataGatherer*,
                const SkM44& local2Dev,
@@ -102,6 +102,7 @@ public:
     // The key generation flags vary in the scope of a SkRuntimeEffect per child based on how the
     // RuntimeEffect's SkSL invokes each child.
     KeyContext forRuntimeEffect(const SkRuntimeEffect* effect, int child) const;
+    KeyContext forMeshSpecChild() const;
 
     KeyContext withExtraFlags(SkEnumBitMask<KeyGenFlags> flags) const {
         return KeyContext(*this, flags);
@@ -115,7 +116,6 @@ public:
     const SkM44& local2Dev() const { return fLocal2Dev; }
     const SkMatrix* localMatrix() const { return fLocalMatrix; }
 
-    FloatStorageManager* floatStorageManager() const { return fFloatStorageManager; }
     PaintParamsKeyBuilder* paintParamsKeyBuilder() const { return fPaintParamsKeyBuilder; }
     PipelineDataGatherer* pipelineDataGatherer() const { return fPipelineDataGatherer; }
     ShaderCodeDictionary* dict() const { return fDictionary; }
@@ -136,7 +136,6 @@ private:
     const Caps* fCaps;
     Recorder* fRecorder;
     DrawContext* fDC;
-    FloatStorageManager* fFloatStorageManager;
     PaintParamsKeyBuilder* fPaintParamsKeyBuilder;
     PipelineDataGatherer* fPipelineDataGatherer;
     ShaderCodeDictionary* fDictionary;

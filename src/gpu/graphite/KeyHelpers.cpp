@@ -7,6 +7,7 @@
 
 #include "src/gpu/graphite/KeyHelpers.h"
 
+#include "include/codec/SkEncodedOrigin.h"
 #include "include/core/SkColorFilter.h"
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkData.h"
@@ -15,12 +16,15 @@
 #include "include/core/SkScalar.h"
 #include "include/effects/SkRuntimeEffect.h"
 #include "include/gpu/graphite/Surface.h"
+#include "include/private/SkAttributes.h"
 #include "include/private/SkLog.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "src/core/SkBlendModeBlender.h"
 #include "src/core/SkBlenderBase.h"
 #include "src/core/SkColorSpacePriv.h"
 #include "src/core/SkDebugUtils.h"
 #include "src/core/SkHalf.h"
+#include "src/core/SkMeshPriv.h"
 #include "src/core/SkRuntimeBlender.h"
 #include "src/core/SkRuntimeEffectPriv.h"
 #include "src/core/SkYUVMath.h"
@@ -35,9 +39,9 @@
 #include "src/effects/colorfilters/SkWorkingFormatColorFilter.h"
 #include "src/gpu/Blend.h"
 #include "src/gpu/DitherUtils.h"
+#include "src/gpu/GradientBitmap.h"
 #include "src/gpu/Swizzle.h"
 #include "src/gpu/graphite/Caps.h"
-#include "src/gpu/graphite/DrawContext.h"
 #include "src/gpu/graphite/Image_Base_Graphite.h"
 #include "src/gpu/graphite/Image_Graphite.h"
 #include "src/gpu/graphite/Image_YUVA_Graphite.h"
@@ -45,7 +49,6 @@
 #include "src/gpu/graphite/KeyHelpers.h"
 #include "src/gpu/graphite/PaintParams.h"
 #include "src/gpu/graphite/PaintParamsKey.h"
-#include "src/gpu/graphite/PipelineData.h"
 #include "src/gpu/graphite/RecorderPriv.h"
 #include "src/gpu/graphite/ResourceProvider.h"
 #include "src/gpu/graphite/RuntimeEffectDictionary.h"
@@ -55,8 +58,10 @@
 #include "src/gpu/graphite/TextureProxy.h"
 #include "src/gpu/graphite/TextureProxyView.h"
 #include "src/gpu/graphite/TextureUtils.h"
-#include "src/gpu/graphite/Uniform.h"
-#include "src/gpu/graphite/UniformManager.h"
+#include "src/gpu/graphite/draw/DrawContext.h"
+#include "src/gpu/graphite/layout/PipelineData.h"
+#include "src/gpu/graphite/layout/Uniform.h"
+#include "src/gpu/graphite/layout/UniformManager.h"
 #include "src/image/SkImage_Base.h"
 #include "src/shaders/SkBlendShader.h"
 #include "src/shaders/SkColorFilterShader.h"
@@ -90,6 +95,8 @@ namespace {
 // Automatically registers uniform expectations in debug builds.
 class ScopedUniformWriter {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     ScopedUniformWriter(const KeyContext& keyContext, BuiltInCodeSnippetID codeSnippetID)
             : ScopedUniformWriter(keyContext.pipelineDataGatherer(),
                                   keyContext.dict()->getEntry(codeSnippetID)) {}
@@ -292,26 +299,26 @@ void add_conical_gradient_uniform_data(const KeyContext& keyContext,
 //
 // Returns a negative offset to signal failure, in which case the paint key must be poisoned
 // to drop the draw.
-static int write_color_and_offset_bufdata(int numStops,
-                                           const SkPMColor4f* colors,
-                                           const float* offsets,
-                                           const SkGradientBaseShader* shader,
-                                           FloatStorageManager* floatStorageManager) {
-    auto [dstData, bufferOffset] = floatStorageManager->allocateGradientData(numStops, shader);
+static int write_color_and_offset_bufdata(StorageContext* storageContext,
+                                          int numStops,
+                                          const SkPMColor4f* colors,
+                                          const float* offsets,
+                                          const SkGradientBaseShader* shader) {
+
+    auto [dstData, bufferOffset] = storageContext->allocateGradientData(numStops, shader);
     if (dstData) {
         SkASSERT(bufferOffset >= 0);
-        // Data doesn't already exist so we need to write it.
-        // Writes all offset data, then color data. This way when binary searching through the
-        // offsets, there is better cache locality.
-        for (int i = 0, colorIdx = numStops; i < numStops; i++, colorIdx+=4) {
-            float offset = offsets ? offsets[i] : SkIntToFloat(i) / (numStops - 1);
+        // Offsets and Colors are contiguous in memory. All offsets precede all color
+        // data. This way when binary searching through the offsets, there is better cache locality.
+        for (int i = 0, colorIdx = numStops; i < numStops; i++, colorIdx += 4) {
+            float offset = offsets ? SK_UNSAFE_TODO(offsets[i]) : SkIntToFloat(i) / (numStops - 1);
             SkASSERT(offset >= 0.0f && offset <= 1.0f);
 
-            dstData[i] = offset;
-            dstData[colorIdx + 0] = colors[i].fR;
-            dstData[colorIdx + 1] = colors[i].fG;
-            dstData[colorIdx + 2] = colors[i].fB;
-            dstData[colorIdx + 3] = colors[i].fA;
+            SK_UNSAFE_TODO(dstData[i] = offset);
+            SK_UNSAFE_TODO(dstData[colorIdx + 0] = colors[i].fR);
+            SK_UNSAFE_TODO(dstData[colorIdx + 1] = colors[i].fG);
+            SK_UNSAFE_TODO(dstData[colorIdx + 2] = colors[i].fB);
+            SK_UNSAFE_TODO(dstData[colorIdx + 3] = colors[i].fA);
         }
     }
 
@@ -365,21 +372,21 @@ GradientShaderBlocks::GradientData::GradientData(SkShaderBase::GradientType type
     fRadii[1] = radius1;
 
     if (fNumStops <= kNumInternalStorageStops) {
-        memcpy(fColors, colors, fNumStops * sizeof(SkColor4f));
+        SK_UNSAFE_TODO(memcpy(fColors, colors, fNumStops * sizeof(SkColor4f)));
         float* rawOffsets = fOffsets[0].ptr();
         if (offsets) {
-            memcpy(rawOffsets, offsets, fNumStops * sizeof(float));
+            SK_UNSAFE_TODO(memcpy(rawOffsets, offsets, fNumStops * sizeof(float)));
         } else {
             for (int i = 0; i < fNumStops; ++i) {
-                rawOffsets[i] = SkIntToFloat(i) / (fNumStops-1);
+                SK_UNSAFE_TODO(rawOffsets[i]) = SkIntToFloat(i) / (fNumStops - 1);
             }
         }
 
         // Extend the colors and offset, if necessary, to fill out the arrays.
         // The unrolled binary search implementation assumes excess stops match the last real value.
         for (int i = fNumStops; i < kNumInternalStorageStops; ++i) {
-            fColors[i] = fColors[fNumStops-1];
-            rawOffsets[i] = rawOffsets[fNumStops-1];
+            SK_UNSAFE_TODO(fColors[i] = fColors[fNumStops - 1]);
+            SK_UNSAFE_TODO(rawOffsets[i] = rawOffsets[fNumStops - 1]);
         }
     } else {
         if (!fUseStorageBuffer) {
@@ -394,11 +401,13 @@ void GradientShaderBlocks::AddBlock(const KeyContext& keyContext, const Gradient
     if (gradData.fNumStops > GradientData::kNumInternalStorageStops && keyContext.recorder()) {
         bool hasStorage;
         if (gradData.fUseStorageBuffer) {
-            bufferOffset = write_color_and_offset_bufdata(gradData.fNumStops,
+            SkASSERT(keyContext.drawContext() && keyContext.drawContext()->storageContext());
+            StorageContext* storageContext = keyContext.drawContext()->storageContext();
+            bufferOffset = write_color_and_offset_bufdata(storageContext,
+                                                          gradData.fNumStops,
                                                           gradData.fSrcColors,
                                                           gradData.fSrcOffsets,
-                                                          gradData.fSrcShader,
-                                                          keyContext.floatStorageManager());
+                                                          gradData.fSrcShader);
             hasStorage = bufferOffset >= 0;
         } else {
             keyContext.pipelineDataGatherer()->add(gradData.fColorsAndOffsetsProxy,
@@ -510,9 +519,12 @@ void add_clamp_image_uniform_data(const KeyContext& keyContext,
     keyContext.pipelineDataGatherer()->write(SkSize::Make(1.f/imgData.fImgSize.width(),
                                                           1.f/imgData.fImgSize.height()));
 
-    // Matches GrTextureEffect::kLinearInset, to make sure we don't touch an outer row or column
-    // with a weight of 0 when linear filtering.
+#if defined(SK_LEGACY_LINEAR_INSET)
+    // NOTE: Was meant to match GrTextureEffect::kLinearInset but was smaller by a factor of 10!
     const float kLinearInset = 0.5f + 0.00001f;
+#else
+    const float kLinearInset = skgpu::kLinearInset;
+#endif
 
     // The subset should clamp texel coordinates to an inset subset to prevent sampling neighboring
     // texels when coords fall exactly at texel boundaries.
@@ -610,6 +622,13 @@ void ImageShaderBlock::AddBlock(const KeyContext& keyContext, const ImageData& i
             : imgData.fImmutableSamplerInfo;
     auto tileModeWithSubstitution = doTilingInHw ? imgData.fTileModes :
                                     std::make_pair(SkTileMode::kClamp, SkTileMode::kClamp);
+
+    // If we're a read only texture, we should have no mipmapping and kNearest sampling.
+    SkASSERT(!imgData.fTextureProxy ||
+             !caps->isReadable(imgData.fTextureProxy->textureInfo()) ||
+             caps->isTexturable(imgData.fTextureProxy->textureInfo()) ||
+             imgData.fSampling == SkSamplingOptions(SkFilterMode::kNearest, SkMipmapMode::kNone));
+
     SamplerDesc samplerDesc{imgData.fSampling, tileModeWithSubstitution, info};
     keyContext.pipelineDataGatherer()->add(imgData.fTextureProxy, samplerDesc);
     add_sampler_data_to_key(keyContext, samplerDesc);
@@ -644,7 +663,23 @@ void add_yuv_image_uniform_data(const KeyContext& keyContext,
     keyContext.pipelineDataGatherer()->write(SkTo<int>(imgData.fSamplingUV.filter));
 
     for (int i = 0; i < 4; ++i) {
-        keyContext.pipelineDataGatherer()->writeHalf(imgData.fChannelSelect[i]);
+        keyContext.pipelineDataGatherer()->writeHalf(SK_UNSAFE_TODO(imgData.fChannelSelect[i]));
+    }
+    keyContext.pipelineDataGatherer()->writeHalf(imgData.fYUVtoRGBMatrix);
+    keyContext.pipelineDataGatherer()->writeHalf(imgData.fYUVtoRGBTranslate);
+}
+
+void add_packed_yuv_image_uniform_data(const KeyContext& keyContext,
+                                       const YUVImageShaderBlock::ImageData& imgData) {
+    BEGIN_WRITE_UNIFORMS(keyContext, BuiltInCodeSnippetID::kPackedYUVImageShader)
+
+    keyContext.pipelineDataGatherer()->write(SkSize::Make(1.f/imgData.fImgSize.width(),
+                                                          1.f/imgData.fImgSize.height()));
+    keyContext.pipelineDataGatherer()->write(imgData.fSubset);
+    keyContext.pipelineDataGatherer()->write(SkTo<int>(imgData.fTileModes.first));
+    keyContext.pipelineDataGatherer()->write(SkTo<int>(imgData.fTileModes.second));
+    for (int i = 0; i < 3; ++i) {
+        keyContext.pipelineDataGatherer()->writeHalf(SK_UNSAFE_TODO(imgData.fChannelSelect[i]));
     }
     keyContext.pipelineDataGatherer()->writeHalf(imgData.fYUVtoRGBMatrix);
     keyContext.pipelineDataGatherer()->writeHalf(imgData.fYUVtoRGBTranslate);
@@ -665,7 +700,7 @@ void add_cubic_yuv_image_uniform_data(const KeyContext& keyContext,
     keyContext.pipelineDataGatherer()->writeHalf(SkImageShader::CubicResamplerMatrix(cubic.B, cubic.C));
 
     for (int i = 0; i < 4; ++i) {
-        keyContext.pipelineDataGatherer()->writeHalf(imgData.fChannelSelect[i]);
+        keyContext.pipelineDataGatherer()->writeHalf(SK_UNSAFE_TODO(imgData.fChannelSelect[i]));
     }
     keyContext.pipelineDataGatherer()->writeHalf(imgData.fYUVtoRGBMatrix);
     keyContext.pipelineDataGatherer()->writeHalf(imgData.fYUVtoRGBTranslate);
@@ -698,7 +733,7 @@ void add_hw_yuv_image_uniform_data(const KeyContext& keyContext,
     keyContext.pipelineDataGatherer()->write(linearFilterUVInset);
 
     for (int i = 0; i < 4; ++i) {
-        keyContext.pipelineDataGatherer()->writeHalf(imgData.fChannelSelect[i]);
+        keyContext.pipelineDataGatherer()->writeHalf(SK_UNSAFE_TODO(imgData.fChannelSelect[i]));
     }
     keyContext.pipelineDataGatherer()->writeHalf(imgData.fYUVtoRGBMatrix);
     keyContext.pipelineDataGatherer()->writeHalf(imgData.fYUVtoRGBTranslate);
@@ -781,9 +816,11 @@ static bool no_yuv_swizzle(const YUVImageShaderBlock::ImageData& imgData) {
 }
 
 void YUVImageShaderBlock::AddBlock(const KeyContext& keyContext, const ImageData& imgData) {
-    if (keyContext.recorder() &&
-        (!imgData.fTextureProxies[0] || !imgData.fTextureProxies[1] ||
-         !imgData.fTextureProxies[2] || !imgData.fTextureProxies[3])) {
+    const bool hasValidPlanes = imgData.fPacked
+            ? SkToBool(imgData.fTextureProxies[0])
+            : (imgData.fTextureProxies[0] && imgData.fTextureProxies[1] &&
+               imgData.fTextureProxies[2] && imgData.fTextureProxies[3]);
+    if (keyContext.recorder() && !hasValidPlanes) {
         keyContext.paintParamsKeyBuilder()->addErrorBlock();
         return;
     }
@@ -799,16 +836,26 @@ void YUVImageShaderBlock::AddBlock(const KeyContext& keyContext, const ImageData
                                             ? SkTileMode::kClamp : imgData.fTileModes.second);
     auto yAlphaTileModes = doTilingInHw ? imgData.fTileModes :
                            std::make_pair(SkTileMode::kClamp, SkTileMode::kClamp);
-    keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[0],
-                                           {imgData.fSampling, yAlphaTileModes});
-    keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[1],
-                                           {imgData.fSamplingUV, uvTileModes});
-    keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[2],
-                                           {imgData.fSamplingUV, uvTileModes});
-    keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[3],
-                                           {imgData.fSampling, yAlphaTileModes});
+    if (imgData.fPacked) {
+        // Packed 4:2:2 stores all channels in a single plane, so bind just the one texture.
+        keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[0],
+                                               {imgData.fSampling, yAlphaTileModes});
+    } else {
+        keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[0],
+                                               {imgData.fSampling, yAlphaTileModes});
+        keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[1],
+                                               {imgData.fSamplingUV, uvTileModes});
+        keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[2],
+                                               {imgData.fSamplingUV, uvTileModes});
+        keyContext.pipelineDataGatherer()->add(imgData.fTextureProxies[3],
+                                               {imgData.fSampling, yAlphaTileModes});
+    }
 
-    if (doTilingInHw && noYUVSwizzle) {
+    if (imgData.fPacked) {
+        add_packed_yuv_image_uniform_data(keyContext, imgData);
+        keyContext.paintParamsKeyBuilder()->addBlock(
+                BuiltInCodeSnippetID::kPackedYUVImageShader);
+    } else if (doTilingInHw && noYUVSwizzle) {
         add_hw_yuv_no_swizzle_image_uniform_data(keyContext, imgData);
         keyContext.paintParamsKeyBuilder()->addBlock(
                 BuiltInCodeSnippetID::kHWYUVNoSwizzleImageShader);
@@ -1030,12 +1077,16 @@ SkV4 swizzle_ootf(Swizzle ootfSwizzle, const float* ootf) {
     if (ootf) {
         // If the OOTF is applied before the gamut transform, the inverse of the read swizzle needs
         // to be included so the channels are scaled correctly.
-        encodedOOTF.w = ootf[3];
+        encodedOOTF.w = SK_UNSAFE_TODO(ootf[3]);
         for (int i = 0; i < 3; ++i) {
             switch (ootfSwizzle[i]) {
                 case 'r': encodedOOTF[i] += ootf[0]; break;
-                case 'g': encodedOOTF[i] += ootf[1]; break;
-                case 'b': encodedOOTF[i] += ootf[2]; break;
+                case 'g':
+                    encodedOOTF[i] += SK_UNSAFE_TODO(ootf[1]);
+                    break;
+                case 'b':
+                    encodedOOTF[i] += SK_UNSAFE_TODO(ootf[2]);
+                    break;
                 case '0': /* leave as 0 */ break;
 
                 // Unexpected swizzles for RGB channels as these are used for alpha handling
@@ -1059,7 +1110,13 @@ BuiltInCodeSnippetID add_xfer_fn(const KeyContext& keyContext,
             SkASSERT(!ootf);
             // Actual sRGB gamma curve to apply
             BEGIN_WRITE_UNIFORMS(keyContext, BuiltInCodeSnippetID::kCSXform_sRGB)
-            keyContext.pipelineDataGatherer()->write(SkV4{xferFn.g, xferFn.a, xferFn.b, xferFn.c});
+            // sk_csxform_srgb skips all work when g == 0, so prefer that for an identity step
+            // (vs. calling $apply_srgb_xfer_fn with values resulting in the identity).
+            float g = xferFn.g;
+            if (SK_UNSAFE_TODO(memcmp(&xferFn, &kLinearTF, sizeof(skcms_TransferFunction)) == 0)) {
+                g = 0.f;
+            }
+            keyContext.pipelineDataGatherer()->write(SkV4{g, xferFn.a, xferFn.b, xferFn.c});
             keyContext.pipelineDataGatherer()->write(SkV3{xferFn.d, xferFn.e, xferFn.f});
             return BuiltInCodeSnippetID::kCSXform_sRGB;
         }
@@ -1098,68 +1155,6 @@ BuiltInCodeSnippetID add_xfer_fn(const KeyContext& keyContext,
     }
 }
 
-// Adds the generalized transfer function.
-BuiltInCodeSnippetID add_generic_xfer_fn(const KeyContext& keyContext,
-                                         const skcms_TransferFunction& xferFn,
-                                         Swizzle ootfSwizzle,
-                                         const float* ootf) {
-    // When not specializing, we will encode the type of transfer function in the gamma value
-    // and branch in the shader. OOTF parameters are always provided, but only used in HLG.
-    float g;
-    float f = xferFn.f;
-
-    switch (skcms_TransferFunction_getType(&xferFn)) {
-        case skcms_TFType_sRGBish:
-            SkASSERT(!ootf);
-            // sk_csxform_transfer skips all work when g == 0, so prefer that for an identity step
-            // (vs. calling $apply_srgb_xfer_fn with values resulting in the identity).
-            if (memcmp(&xferFn, &kLinearTF, sizeof(skcms_TransferFunction)) == 0) {
-                g = 0.f;
-            } else {
-                g = xferFn.g;
-            }
-            break;
-
-        case skcms_TFType_PQ: [[fallthrough]];
-        case skcms_TFType_PQish:
-            SkASSERT(!ootf);
-            g = -3.f; // sk_csxform_transfer selects PQ when g < -2
-            break;
-
-        case skcms_TFType_HLG: [[fallthrough]];
-        case skcms_TFType_HLGish:
-            g = -2.f; // sk_csxform_transfer selects HLG when g < -1
-            break;
-
-        case skcms_TFType_HLGinvish:
-            g = -1.f; // sk_csxform_transfer selects HLG^-1 when g < 0
-            f = 1.f / (f + 1.f); // See add_xfer_fn note.
-            break;
-
-        default:
-            SkUNREACHABLE;
-    }
-
-    BEGIN_WRITE_UNIFORMS(keyContext, BuiltInCodeSnippetID::kCSXform_TransferFn)
-    keyContext.pipelineDataGatherer()->write(swizzle_ootf(ootfSwizzle, ootf));
-    keyContext.pipelineDataGatherer()->write(SkV4{g, xferFn.a, xferFn.b, xferFn.c});
-    keyContext.pipelineDataGatherer()->write(SkV3{xferFn.d, xferFn.e, f});
-
-    return BuiltInCodeSnippetID::kCSXform_TransferFn;
-}
-
-BuiltInCodeSnippetID add_xfer_fn(const KeyContext& keyContext,
-                                 const skcms_TransferFunction& xferFn,
-                                 Swizzle ootfSwizzle,
-                                 const float* ootf,
-                                 bool specialize) {
-    if (specialize) {
-        return add_xfer_fn(keyContext, xferFn, ootfSwizzle, ootf);
-    } else {
-        return add_generic_xfer_fn(keyContext, xferFn, ootfSwizzle, ootf);
-    }
-}
-
 SkMatrix swizzle_gamut_transform(const float* gamut, Swizzle readSwizzle) {
      float gamutTransform[] = { 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
 
@@ -1171,20 +1166,23 @@ SkMatrix swizzle_gamut_transform(const float* gamut, Swizzle readSwizzle) {
         const int ci = 3 * i;
         switch(readSwizzle[i]) {
             // j = 0
-            case 'r': gamutTransform[0] += gamut[ci + 0];
-                      gamutTransform[1] += gamut[ci + 1];
-                      gamutTransform[2] += gamut[ci + 2];
-                      break;
+            case 'r':
+                gamutTransform[0] += SK_UNSAFE_TODO(gamut[ci + 0]);
+                gamutTransform[1] += SK_UNSAFE_TODO(gamut[ci + 1]);
+                gamutTransform[2] += SK_UNSAFE_TODO(gamut[ci + 2]);
+                break;
             // j = 1
-            case 'g': gamutTransform[3] += gamut[ci + 0];
-                      gamutTransform[4] += gamut[ci + 1];
-                      gamutTransform[5] += gamut[ci + 2];
-                      break;
+            case 'g':
+                gamutTransform[3] += SK_UNSAFE_TODO(gamut[ci + 0]);
+                gamutTransform[4] += SK_UNSAFE_TODO(gamut[ci + 1]);
+                gamutTransform[5] += SK_UNSAFE_TODO(gamut[ci + 2]);
+                break;
             // j = 2
-            case 'b': gamutTransform[6] += gamut[ci + 0];
-                      gamutTransform[7] += gamut[ci + 1];
-                      gamutTransform[8] += gamut[ci + 2];
-                      break;
+            case 'b':
+                gamutTransform[6] += SK_UNSAFE_TODO(gamut[ci + 0]);
+                gamutTransform[7] += SK_UNSAFE_TODO(gamut[ci + 1]);
+                gamutTransform[8] += SK_UNSAFE_TODO(gamut[ci + 2]);
+                break;
             case '0':
                 // No contribution to the final gamut matrix
                 break;
@@ -1259,10 +1257,10 @@ void ColorSpaceTransformBlock::AddBlock(const KeyContext& keyContext,
     // generalization overhead).
     const bool specialize = SkToBool(keyContext.flags() & KeyGenFlags::kSpecializeColorSpaceXform);
 
-    // When not hyper-specializing, there are three allowed semi-specializations for the combined
-    // linear + gamut + encode stages: full identity, sRGB -> gamut -> sRGB, and TF -> gamut -> TF
-    // The identity transfer function is lifted to linear sRGB if we aren't hyper-specializing and
-    // not hitting the full identity case.
+    // When not hyper-specializing, there are 10 allowed semi-specializations for the combined
+    // linear + gamut + encode stages: full identity, and TF1 + gamut + TF2 where a TF1 and TF2 are
+    // restricted to sRGB, PQ, or HLG[Inv]. When not the full identity, an identity linear or encode
+    // step is mapped to sRGB.
     const bool identityConversion = !steps.fFlags.linearize &&
                                     !steps.fFlags.gamut_transform &&
                                     !steps.fFlags.encode &&
@@ -1289,20 +1287,20 @@ void ColorSpaceTransformBlock::AddBlock(const KeyContext& keyContext,
     } else {
         stageIDs.push_back(BuiltInCodeSnippetID::kCSXform_PreAlpha);
         BEGIN_WRITE_UNIFORMS(keyContext, BuiltInCodeSnippetID::kCSXform_PreAlpha)
-        float mode = data.fReadSwizzle[3] == '1' ?  1.f : // force-opaque
-                     steps.fFlags.unpremul       ? -1.f   // unpremul
+        const bool inlinePremul = identityConversion && steps.fFlags.premul;
+        float mode = data.fReadSwizzle[3] == '1' ?  2.f : // force-opaque
+                     steps.fFlags.unpremul       ? -1.f : // unpremul
+                     inlinePremul                ?  1.f   // premul w/o a PostAlpha stage
                                                  :  0.f;  // no-op
         keyContext.pipelineDataGatherer()->writeHalf(mode);
     }
 
     // Linear transfer function; this is applied before the gamut, so any ootf must be swizzled
     if (srcTF) {
-        const bool specializeLinearTF = specialize || (srcTF->g >= 0.f && dstTFInv->g >= 0.f);
         stageIDs.push_back(add_xfer_fn(keyContext,
                                        *srcTF,
                                        data.fReadSwizzle,
-                                       steps.fFlags.src_ootf ? steps.fSrcOotf : nullptr,
-                                       specializeLinearTF));
+                                       steps.fFlags.src_ootf ? steps.fSrcOotf : nullptr));
     } // else specialization allows us to elide the transfer function entirely
 
     // Gamut transform and RGB swizzle. This is specialized when overall specialization is
@@ -1321,12 +1319,10 @@ void ColorSpaceTransformBlock::AddBlock(const KeyContext& keyContext,
 
     // Encode transfer function; this is applied after the gamut so the ootf does not need adjusting
     if (dstTFInv) {
-        const bool specializeEncodeTF = specialize || (srcTF->g >= 0.f && dstTFInv->g >= 0.f);
         stageIDs.push_back(add_xfer_fn(keyContext,
                                        *dstTFInv,
                                        Swizzle::RGBA(),
-                                       steps.fFlags.dst_ootf ? steps.fDstOotf : nullptr,
-                                       specializeEncodeTF));
+                                       steps.fFlags.dst_ootf ? steps.fDstOotf : nullptr));
     } // else specialization allows us to elide the transfer function entirely
 
     // Post-alpha
@@ -1334,12 +1330,12 @@ void ColorSpaceTransformBlock::AddBlock(const KeyContext& keyContext,
         if (steps.fFlags.premul) {
             stageIDs.push_back(BuiltInCodeSnippetID::kCSXform_Premul);
         } // else elide the no-op
-    } else {
+    } else if (!identityConversion) {
         stageIDs.push_back(BuiltInCodeSnippetID::kCSXform_PostAlpha);
         BEGIN_WRITE_UNIFORMS(keyContext, BuiltInCodeSnippetID::kCSXform_PostAlpha)
         float premul = steps.fFlags.premul ? 0.f : 1.f;
         keyContext.pipelineDataGatherer()->writeHalf(premul);
-    }
+    } // else any premul is handled by the PreAlpha stage
 
     if (stageIDs.empty()) {
         // We've specialized down to the identity function, but we need to add a block
@@ -1362,59 +1358,6 @@ void ColorSpaceTransformBlock::AddBlock(const KeyContext& keyContext,
 }
 
 //--------------------------------------------------------------------------------------------------
-
-#if defined(SK_GRAPHITE_USE_LEGACY_RRECT_CLIP_SHADER)
-
-namespace {
-
-void add_analytic_clip_data(const KeyContext& keyContext,
-                            const NonMSAAClipBlock::NonMSAAClipData& data) {
-    BEGIN_WRITE_UNIFORMS(keyContext, BuiltInCodeSnippetID::kAnalyticClip)
-    keyContext.pipelineDataGatherer()->write(data.fRect);
-    keyContext.pipelineDataGatherer()->write(data.fRadiusPlusHalf);
-    keyContext.pipelineDataGatherer()->writeHalf(data.fEdgeSelect);
-}
-
-void add_analytic_and_atlas_clip_data(const KeyContext& keyContext,
-                                      const NonMSAAClipBlock::NonMSAAClipData& data) {
-    BEGIN_WRITE_UNIFORMS(keyContext, BuiltInCodeSnippetID::kAnalyticAndAtlasClip)
-    keyContext.pipelineDataGatherer()->write(data.fRect);
-    keyContext.pipelineDataGatherer()->write(data.fRadiusPlusHalf);
-    keyContext.pipelineDataGatherer()->writeHalf(data.fEdgeSelect);
-    keyContext.pipelineDataGatherer()->write(data.fTexCoordOffset);
-    keyContext.pipelineDataGatherer()->write(data.fMaskBounds);
-    if (data.fAtlasTexture) {
-        keyContext.pipelineDataGatherer()->write(
-                SkSize::Make(1.f/data.fAtlasTexture->dimensions().width(),
-                             1.f/data.fAtlasTexture->dimensions().height()));
-    } else {
-        keyContext.pipelineDataGatherer()->write(SkSize::Make(0, 0));
-    }
-}
-
-}  // anonymous namespace
-
-void NonMSAAClipBlock::AddBlock(const KeyContext& keyContext, const NonMSAAClipData& data) {
-    if (data.fAtlasTexture) {
-        add_analytic_and_atlas_clip_data(keyContext, data);
-        keyContext.paintParamsKeyBuilder()->beginBlock(BuiltInCodeSnippetID::kAnalyticAndAtlasClip);
-
-        const Caps* caps = keyContext.caps();
-        ImmutableSamplerInfo info =
-                caps->getImmutableSamplerInfo(data.fAtlasTexture->textureInfo());
-        SamplerDesc samplerDesc {SkSamplingOptions(SkFilterMode::kNearest, SkMipmapMode::kNone),
-                                 {SkTileMode::kClamp, SkTileMode::kClamp},
-                                 info};
-        keyContext.pipelineDataGatherer()->add(data.fAtlasTexture, samplerDesc);
-
-        keyContext.paintParamsKeyBuilder()->endBlock();
-    } else {
-        add_analytic_clip_data(keyContext, data);
-        keyContext.paintParamsKeyBuilder()->addBlock(BuiltInCodeSnippetID::kAnalyticClip);
-    }
-}
-
-#else
 
 namespace {
 
@@ -1477,11 +1420,10 @@ void AddAnalyticClip(const KeyContext& keyContext, const NonMSAAClip& clip) {
     }
 }
 
-#endif // SK_GRAPHITE_USE_LEGACY_RRECT_CLIP_SHADER
-
 //--------------------------------------------------------------------------------------------------
 
-void AddPrimitiveColor(const KeyContext& keyContext, bool skipColorXform) {
+void AddPrimitiveColor(const KeyContext& keyContext, bool skipColorXform,
+                       SkColorSpace* primitiveColorSpace, SkAlphaType primitiveAlphaType) {
     /**
      * When skipColorXform is true, we assume the primitive color is already in the dst color space.
     */
@@ -1491,10 +1433,12 @@ void AddPrimitiveColor(const KeyContext& keyContext, bool skipColorXform) {
     }
 
     /**
-     * If skipColorXform is false (most cases), the primitive color is assumed to be in sRGB.
+     * If skipColorXform is false (most cases), the primitive color is assumed to be in sRGB unless
+     * an explicit primitive color space is provided.
     */
-    ColorSpaceTransformBlock::ColorSpaceTransformData toDst(sk_srgb_singleton(),
-                                                            kPremul_SkAlphaType,
+    SkColorSpace* srcCS = primitiveColorSpace ? primitiveColorSpace : sk_srgb_singleton();
+    ColorSpaceTransformBlock::ColorSpaceTransformData toDst(srcCS,
+                                                            primitiveAlphaType,
                                                             keyContext.dstColorInfo().colorSpace(),
                                                             keyContext.dstColorInfo().alphaType());
 
@@ -1560,7 +1504,7 @@ static void gather_runtime_effect_uniforms(const KeyContext& keyContext,
         for (size_t index = 0; index < rtsUniforms.size(); ++index) {
             const Uniform& uniform = graphiteUniforms[index];
             // Get a pointer to the offset in our data for this uniform.
-            const uint8_t* uniformPtr = uniformBase + rtsUniforms[index].offset;
+            const uint8_t* uniformPtr = SK_UNSAFE_TODO(uniformBase + rtsUniforms[index].offset);
             // Pass the uniform data to the gatherer.
             gatherer->write(uniform, uniformPtr);
         }
@@ -1990,7 +1934,7 @@ static void add_to_key(const KeyContext& keyContext, const SkCoordClampShader* s
 }
 
 static void add_to_key(const KeyContext& keyContext, const SkEmptyShader*) {
-    keyContext.paintParamsKeyBuilder()->addBlock(BuiltInCodeSnippetID::kPriorOutput);
+    keyContext.paintParamsKeyBuilder()->addErrorBlock();
 }
 
 static void add_yuv_image_to_key(const KeyContext& keyContext,
@@ -2013,33 +1957,66 @@ static void add_yuv_image_to_key(const KeyContext& keyContext,
                                            tileModeY,
                                            imageToDraw->dimensions(),
                                            subset);
+#if defined(SK_ENABLE_YUVA_PACKED_422)
+    imgData.fPacked = yuvaInfo.planeConfig() == SkYUVAInfo::PlaneConfig::kYUYV;
+#endif
+    if (imgData.fPacked) {
+        // Hardware filtering averages pixel pairs lane by lane, not adjacent logical pixels.
+        // Use nearest sampling until filtering of the unpacked pixels is supported.
+        imgData.fSampling = SkSamplingOptions(SkFilterMode::kNearest, SkMipmapMode::kNone);
+        imgData.fSamplingUV = imgData.fSampling;
+        imgData.fImgSize = yuvaImage->proxyView(SkYUVAInfo::kY).dimensions();
+        imgData.fSubset = yuvaInfo.inverseOriginMatrix().mapRect(imgData.fSubset);
+        if (SkEncodedOriginSwapsWidthHeight(yuvaInfo.origin())) {
+            // The coords and subset are in plane space, where a 90-degree origin swaps the image's
+            // axes, so the tile modes swap too.
+            std::swap(imgData.fTileModes.first, imgData.fTileModes.second);
+        }
+    }
     for (int locIndex = 0; locIndex < SkYUVAInfo::kYUVAChannelCount; ++locIndex) {
         const TextureProxyView& view = yuvaImage->proxyView(locIndex);
         if (view) {
-            imgData.fTextureProxies[locIndex] = view.refProxy();
+            SK_UNSAFE_TODO(imgData.fTextureProxies[locIndex]) = view.refProxy();
             // The view's swizzle has the data channel for the YUVA location in all slots, so read
             // the 0th slot to determine fChannelSelect
             switch(view.swizzle()[0]) {
-                case 'r': imgData.fChannelSelect[locIndex] = {1.f, 0.f, 0.f, 0.f}; break;
-                case 'g': imgData.fChannelSelect[locIndex] = {0.f, 1.f, 0.f, 0.f}; break;
-                case 'b': imgData.fChannelSelect[locIndex] = {0.f, 0.f, 1.f, 0.f}; break;
-                case 'a': imgData.fChannelSelect[locIndex] = {0.f, 0.f, 0.f, 1.f}; break;
+                case 'r':
+                    SK_UNSAFE_TODO(imgData.fChannelSelect[locIndex]) = {1.f, 0.f, 0.f, 0.f};
+                    break;
+                case 'g':
+                    SK_UNSAFE_TODO(imgData.fChannelSelect[locIndex]) = {0.f, 1.f, 0.f, 0.f};
+                    break;
+                case 'b':
+                    SK_UNSAFE_TODO(imgData.fChannelSelect[locIndex]) = {0.f, 0.f, 1.f, 0.f};
+                    break;
+                case 'a':
+                    SK_UNSAFE_TODO(imgData.fChannelSelect[locIndex]) = {0.f, 0.f, 0.f, 1.f};
+                    break;
                 default:
-                    imgData.fChannelSelect[locIndex] = {0.f, 0.f, 0.f, 0.f};
+                    SK_UNSAFE_TODO(imgData.fChannelSelect[locIndex]) = {0.f, 0.f, 0.f, 0.f};
                     SkDEBUGFAILF("Unexpected swizzle for YUVA data: %c in %s",
-                                 view.swizzle()[0], view.swizzle().asString().c_str());
+                                 view.swizzle()[0],
+                                 view.swizzle().asString().c_str());
                     break;
             }
         } else {
             // Only the A proxy view should be null, in which case we bind the Y proxy view to
             // pass validation and send all 1s for the channel selection to signal opaque alpha.
             SkASSERT(locIndex == 3);
-            imgData.fTextureProxies[locIndex] = yuvaImage->proxyView(SkYUVAInfo::kY).refProxy();
-            imgData.fChannelSelect[locIndex] = {1.f, 1.f, 1.f, 1.f};
+            SK_UNSAFE_TODO(imgData.fTextureProxies[locIndex]) =
+                    yuvaImage->proxyView(SkYUVAInfo::kY).refProxy();
+            SK_UNSAFE_TODO(imgData.fChannelSelect[locIndex]) = {1.f, 1.f, 1.f, 1.f};
             // For the hardcoded sampling no-swizzle case, we use this to set constant alpha
             imgData.fAlphaParam = 1;
         }
     }
+
+#if defined(SK_LEGACY_LINEAR_INSET)
+    // NOTE: Historically YUV shaders didn't have epsilon, but it probably should have
+    static constexpr float kLinearInset = 0.5f;
+#else
+    static constexpr float kLinearInset = skgpu::kLinearInset;
+#endif
 
     auto [ssx, ssy] = yuvaImage->uvSubsampleFactors();
     if (ssx > 1 || ssy > 1) {
@@ -2053,7 +2030,8 @@ static void add_yuv_image_to_key(const KeyContext& keyContext,
         // however we want to filter at a fixed point for each logical image pixel to simulate
         // nearest neighbor. In the shader we detect that the UV filtermode doesn't match the Y
         // filtermode, and snap to Y pixel centers.
-        if (imgData.fSampling.filter == SkFilterMode::kNearest) {
+        if (imgData.fSampling.filter == SkFilterMode::kNearest &&
+            keyContext.caps()->isTexturable(view.proxy()->textureInfo())) {
             imgData.fSamplingUV = SkSamplingOptions(SkFilterMode::kLinear,
                                                     imgData.fSampling.mipmap);
             // Consider a logical image pixel at the edge of the subset. When computing the logical
@@ -2062,8 +2040,8 @@ static void add_yuv_image_to_key(const KeyContext& keyContext,
             // values may come from outside the subset. Hence, we will use the default inset
             // in Y texel space of 1/2. This applies the wrap mode to the subset but allows
             // linear filtering to read pixels that are just outside the subset.
-            imgData.fLinearFilterUVInset.fX = 0.5f;
-            imgData.fLinearFilterUVInset.fY = 0.5f;
+            imgData.fLinearFilterUVInset.fX = kLinearInset;
+            imgData.fLinearFilterUVInset.fY = kLinearInset;
         } else if (imgData.fSampling.filter == SkFilterMode::kLinear) {
             // We need to inset so that we aren't sampling outside the subset, but no farther.
             // Start by mapping the subset to UV texel space
@@ -2077,12 +2055,12 @@ static void add_yuv_image_to_key(const KeyContext& keyContext,
             SkIRect iSubsetUV = subsetUV.roundOut();
             // Inset in UV and map back to Y texel space. This gives us the largest possible
             // inset rectangle that will not sample outside of the subset texels in UV space.
-            SkRect insetRectUV = {(iSubsetUV.fLeft  +0.5f)*ssx,
-                                  (iSubsetUV.fTop   +0.5f)*ssy,
-                                  (iSubsetUV.fRight -0.5f)*ssx,
-                                  (iSubsetUV.fBottom-0.5f)*ssy};
+            SkRect insetRectUV = {(iSubsetUV.fLeft  +kLinearInset)*ssx,
+                                  (iSubsetUV.fTop   +kLinearInset)*ssy,
+                                  (iSubsetUV.fRight -kLinearInset)*ssx,
+                                  (iSubsetUV.fBottom-kLinearInset)*ssy};
             // Compute intersection with original inset
-            SkRect insetRect = imgData.fSubset.makeOutset(-0.5f, -0.5f);
+            SkRect insetRect = imgData.fSubset.makeInset(kLinearInset, kLinearInset);
             (void) insetRect.intersect(insetRectUV);
             // Compute max inset values to ensure we always remain within the subset.
             imgData.fLinearFilterUVInset = {std::max(insetRect.fLeft - imgData.fSubset.fLeft,
@@ -2218,6 +2196,15 @@ static void add_image_to_key(const KeyContext& keyContext,
 
     auto view = AsView(imageToDraw.get());
     SkASSERT(newSampling.mipmap == SkMipmapMode::kNone || view.mipmapped() == Mipmapped::kYes);
+
+    if (view.origin() == Origin::kBottomLeft) {
+        // The origin flip is folded into the local matrix (see get_image_origin_matrix()), so
+        // sample coords reaching the image shader are texture-space (y' = H - y). The subset is
+        // clamped in that same space, so it must be flipped too.
+        const float top = subset.fTop;
+        subset.fTop = view.height() - subset.fBottom;
+        subset.fBottom = view.height() - top;
+    }
 
     ImageShaderBlock::ImageData imgData(newSampling,
                                         tileModeX,
@@ -2519,49 +2506,6 @@ static void add_to_key(const KeyContext& keyContext,
         });
 }
 
-static SkBitmap create_color_and_offset_bitmap(int numStops,
-                                               const SkPMColor4f* colors,
-                                               const float* offsets) {
-    SkBitmap colorsAndOffsetsBitmap;
-
-    colorsAndOffsetsBitmap.allocPixels(
-            SkImageInfo::Make(numStops, 2, kRGBA_F16_SkColorType, kPremul_SkAlphaType));
-
-    for (int i = 0; i < numStops; i++) {
-        // TODO: there should be a way to directly set a premul pixel in a bitmap with
-        // a premul color.
-        SkColor4f unpremulColor = colors[i].unpremul();
-        colorsAndOffsetsBitmap.erase(unpremulColor, SkIRect::MakeXYWH(i, 0, 1, 1));
-
-        float offset = offsets ? offsets[i] : SkIntToFloat(i) / (numStops - 1);
-        SkASSERT(offset >= 0.0f && offset <= 1.0f);
-
-        int exponent;
-        float mantissa = frexp(offset, &exponent);
-
-        SkHalf halfE = SkFloatToHalf(exponent);
-        if ((int)SkHalfToFloat(halfE) != exponent) {
-            SKIA_LOG_W("Encoding gradient to f16 failed");
-            return {};
-        }
-
-#if defined(SK_DEBUG)
-        SkHalf halfM = SkFloatToHalf(mantissa);
-
-        float restored = ldexp(SkHalfToFloat(halfM), (int)SkHalfToFloat(halfE));
-        float error = abs(restored - offset);
-        SkASSERT(error < 0.001f);
-#endif
-
-        // TODO: we're only using 2 of the f16s here. The encoding could be altered to better
-        // preserve precision. This encoding yields < 0.001f error for 2^20 evenly spaced stops.
-        colorsAndOffsetsBitmap.erase(SkColor4f{mantissa, (float)exponent, 0, 1},
-                                     SkIRect::MakeXYWH(i, 1, 1, 1));
-    }
-
-    return colorsAndOffsetsBitmap;
-}
-
 // Please see GrGradientShader.cpp::make_interpolated_to_dst for substantial comments
 // as to why this code is structured this way.
 static void make_interpolated_to_dst(const KeyContext& keyContext,
@@ -2624,12 +2568,14 @@ static void add_gradient_to_key(const KeyContext& keyContext,
 
     sk_sp<TextureProxy> proxy;
 
-    bool useStorageBuffer = keyContext.caps()->gradientBufferSupport();
+    // TODO (thomsmit) delete this in the future, all fallbacks should get routed through the
+    // StorageBufferManager. Also, need to pipe out the fragment shader visibility for this.
+    bool gradUsesStorage = keyContext.caps()->storageBufferSupport();
     if (colorCount > GradientShaderBlocks::GradientData::kNumInternalStorageStops
-            && !useStorageBuffer) {
+            && !gradUsesStorage) {
         if (shader->cachedBitmap().empty()) {
             SkBitmap colorsAndOffsetsBitmap =
-                    create_color_and_offset_bitmap(colorCount, colors, positions);
+                    skgpu::CreateGradientColorAndOffsetBitmap(colorCount, colors, positions);
             if (colorsAndOffsetsBitmap.empty()) {
                 SKIA_LOG_W("Couldn't create GradientShader's color and offset bitmap");
                 keyContext.paintParamsKeyBuilder()->addErrorBlock();
@@ -2660,7 +2606,7 @@ static void add_gradient_to_key(const KeyContext& keyContext,
                                             positions,
                                             shader,
                                             std::move(proxy),
-                                            useStorageBuffer,
+                                            gradUsesStorage,
                                             shader->getInterpolation());
 
     make_interpolated_to_dst(keyContext,
@@ -2825,5 +2771,46 @@ void AddDitherBlock(const KeyContext& keyContext, SkColorType ct) {
     DitherShaderBlock::AddBlock(keyContext, data);
 }
 
+void MeshShaderBlock::AddBlock(const KeyContext& keyContext,
+                               const SkMeshSpecification* spec,
+                               SkSpan<const SkRuntimeEffect::ChildPtr> children) {
+    int meshSnippetID = keyContext.dict()->findOrCreateMeshSnippet(spec);
+    keyContext.rtEffectDict()->set(meshSnippetID, sk_ref_sp(spec));
+
+    keyContext.paintParamsKeyBuilder()->beginBlock(meshSnippetID);
+
+    SkSpan<const SkRuntimeEffect::Child> childInfo = spec->children();
+    SkASSERT(children.size() == childInfo.size());
+
+    for (size_t index = 0; index < children.size(); ++index) {
+        const SkRuntimeEffect::ChildPtr& child = children[index];
+        KeyContext childContext = keyContext.forMeshSpecChild();
+
+        using ChildType = SkRuntimeEffect::ChildType;
+
+        std::optional<ChildType> type = child.type();
+        if (type == ChildType::kShader) {
+            AddToKey(childContext, child.shader());
+        } else if (type == ChildType::kColorFilter) {
+            AddToKey(childContext, child.colorFilter());
+        } else if (type == ChildType::kBlender) {
+            AddToKey(childContext, child.blender());
+        } else {
+            switch (childInfo[index].type) {
+                case ChildType::kShader:
+                    SolidColorShaderBlock::AddBlock(childContext, SK_PMColor4fTRANSPARENT);
+                    break;
+                case ChildType::kColorFilter:
+                    keyContext.paintParamsKeyBuilder()->addBlock(BuiltInCodeSnippetID::kPriorOutput);
+                    break;
+                case ChildType::kBlender:
+                    AddFixedBlendMode(childContext, SkBlendMode::kSrcOver);
+                    break;
+            }
+        }
+    }
+
+    keyContext.paintParamsKeyBuilder()->endBlock();
+}
 
 } // namespace skgpu::graphite

@@ -10,12 +10,14 @@
 
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkShader.h"
+#include "include/core/SkSpan.h"
 #include "include/private/SkAssert.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "include/private/SkTArray.h"
 #include "src/core/SkTBlockList.h"
-#include "src/gpu/graphite/DrawListTypes.h"
-#include "src/gpu/graphite/DrawOrder.h"
-#include "src/gpu/graphite/DrawParams.h"
+#include "src/gpu/graphite/draw/DrawListTypes.h"
+#include "src/gpu/graphite/draw/DrawOrder.h"
+#include "src/gpu/graphite/draw/DrawParams.h"
 #include "src/gpu/graphite/geom/Rect.h"
 #include "src/gpu/graphite/geom/Shape.h"
 #include "src/gpu/graphite/geom/Transform.h"
@@ -101,8 +103,12 @@ public:
     using ElementList = skia_private::STArray<4, const Element*>;
     Clip visitClipStackForDraw(const Transform&,
                                Geometry*,
-                               const SkStrokeRec&,
+                               SkStrokeRec* style,
                                ElementList* outEffectiveElements) const;
+
+    // Returns the number of elements in `elements` that have not yet been drawn in the current
+    // pass.
+    static int CountPendingElementDraws(SkSpan<const Element* const> elements);
 
     // Update the per-clip element state for later rendering using pre-computed clip state data for
     // a particular draw. The provided 'z' value is the depth value that the draw will use if it's
@@ -113,7 +119,7 @@ public:
     //
     // If the provided `clipState` indicates that the draw will be clipped out, then this method has
     // no effect and returns DrawOrder::kNoIntersection.
-    std::pair<CompressedPaintersOrder, Insertion> updateClipStateForDraw(
+    std::pair<CompressedPaintersOrder, Layer*> updateClipStateForDraw(
             const Clip& clip,
             const ElementList& effectiveElements,
             const BoundsManager*,
@@ -141,8 +147,8 @@ private:
     //
     // TransformedShape is a lightweight wrapper that can convert these different types into a
     // common type that Simplify() can reason about.
-    struct TransformedShape;
     class DrawShape;
+    struct TransformedShape;
 
     // This captures which of the two elements in (A op B) would be required when they are combined,
     // where op is intersect or difference.
@@ -229,7 +235,7 @@ private:
         //
         // Assuming that this element does not clip out the draw, returns the painters order the
         // draw must sort after.
-        std::pair<CompressedPaintersOrder, Insertion> updateForDraw(
+        std::pair<CompressedPaintersOrder, Layer*> updateForDraw(
                 Device* device,
                 const BoundsManager* boundsManager,
                 const Rect& deviceBounds,
@@ -279,12 +285,12 @@ private:
         // fCaptureParams: Points to the drawParams of the depth-only draw. Allows: 1) The initial
         //                 coarse bounds (recorded in drawClipImmediate) to be updated to tighter
         //                 bounds later. 2) Deferred assignment of the Z value the draw will use.
-        // fInsertion: The combined layer and binding list inserted into by the depth-only draw.
+        // fInsertion: The layer holding fCaptureParams for this element's depth-only draw.
         //             This acts as a dependency barrier; clipped draws affected by this rawElement
         //             must be inserted into or after the latest layer+list across all their
         //             dependcy depth draws.
         DrawParams* fCaptureParams;
-        Insertion fInsertion;
+        Layer* fInsertion;
     };
 
     // Represents a saved point in the clip stack, and manages the life time of elements added to
@@ -383,6 +389,8 @@ private:
 // Clip element iteration
 class ClipStack::ElementIter {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     bool operator!=(const ElementIter& o) const {
         return o.fItem != fItem && o.fRemaining != fRemaining;
     }

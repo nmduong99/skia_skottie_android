@@ -90,14 +90,14 @@ public:
      * GrContext will detect when it must perform a resolve before reading pixels back from the
      * surface or using it as a texture.
      */
-    GrSemaphoresSubmitted flushSurfaces(
+    [[nodiscard]] GrDirectContext::FlushResult flushSurfaces(
             SkSpan<GrSurfaceProxy*>,
             SkSurfaces::BackendSurfaceAccess = SkSurfaces::BackendSurfaceAccess::kNoAccess,
             const GrFlushInfo& = {},
             const skgpu::MutableTextureState* newState = nullptr);
 
     /** Version of above that flushes for a single proxy. Null is allowed. */
-    GrSemaphoresSubmitted flushSurface(
+    [[nodiscard]] GrDirectContext::FlushResult flushSurface(
             GrSurfaceProxy* proxy,
             SkSurfaces::BackendSurfaceAccess access = SkSurfaces::BackendSurfaceAccess::kNoAccess,
             const GrFlushInfo& info = {},
@@ -111,6 +111,8 @@ public:
      * did we find a pair of round-trip preserving conversion effects?
      */
     bool validPMUPMConversionExists();
+
+    bool hasCheckedPMUPMConversion() const { return this->context()->fDidTestPMConversions; }
 
     /**
      * These functions create premul <-> unpremul effects, using specialized round-trip effects.
@@ -193,6 +195,8 @@ public:
     sk_sp<SkImage> testingOnly_getFontAtlasImage(skgpu::MaskFormat format, unsigned int index = 0);
 
     void testingOnly_flushAndRemoveOnFlushCallbackObject(GrOnFlushCallbackObject*);
+    // No-op if the context has been abandoned (e.g., by a failed flush).
+    void testingOnly_removeOnFlushCallbackObject(GrOnFlushCallbackObject*);
 #endif
 
 private:

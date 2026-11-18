@@ -69,7 +69,10 @@ void MtlCaps::initGPUFamily(id<MTLDevice> device) {
 
 void MtlCaps::initCaps(const id<MTLDevice> device) {
 #if defined(GPU_TEST_UTILS)
-    this->setDeviceName([[device name] UTF8String]);
+    const char* name = [[device name] UTF8String];
+    if (name) {
+        this->setDeviceName(name);
+    }
 #endif
 
     if (this->isMac() || fGPUFamily >= MTLGPUFamilyApple3) {
@@ -107,12 +110,17 @@ void MtlCaps::initCaps(const id<MTLDevice> device) {
     fResourceBindingReqs.fIntrinsicBufferBinding =
             MtlGraphicsPipeline::kIntrinsicUniformBufferIndex;
     fResourceBindingReqs.fCombinedUniformBufferBinding = MtlGraphicsPipeline::kCombinedUniformIndex;
-    fResourceBindingReqs.fGradientBufferBinding = MtlGraphicsPipeline::kGradientBufferIndex;
+    fResourceBindingReqs.fStorageBufferBinding = MtlGraphicsPipeline::kStorageBufferIndex;
+    fResourceBindingReqs.fMaxStorageBufferBytes = SkTo<int>(
+            std::min<uint64_t>([device maxBufferLength],
+                               ResourceBindingRequirements::kDefaultMaxStorageBufferBytes));
 
     // Metal does not distinguish between uniform and storage buffers.
     fRequiredStorageBufferAlignment = fRequiredUniformBufferAlignment;
 
+    // Metal technically always has storage buffer support for Graphite.
     fStorageBufferSupport = true;
+    SkASSERT(fStorageBufferSupport);
 
     fComputeSupport = true;
 
@@ -124,11 +132,7 @@ void MtlCaps::initCaps(const id<MTLDevice> device) {
         fMaxVaryings = 15;
     }
 
-    if (@available(macOS 10.12, iOS 14.0, tvOS 14.0, *)) {
-        fClampToBorderSupport = (this->isMac() || fGPUFamily >= MTLGPUFamilyApple7);
-    } else {
-        fClampToBorderSupport = false;
-    }
+    fClampToBorderSupport = (this->isMac() || fGPUFamily >= MTLGPUFamilyApple7);
 
     const bool isIntel = [device.name containsString:@"Intel"];
     if (isIntel) {
@@ -147,6 +151,19 @@ void MtlCaps::initCaps(const id<MTLDevice> device) {
         shaderCaps->fFBFetchSupport = true;
         shaderCaps->fFBFetchColorName = "sk_LastFragColor";
     }
+
+    // SIMD-scoped permute operations (broadcast/shuffle/ballot) require Apple6+ or Mac2, and
+    // SIMD-scoped reduction operations (sum/min/max/prefix sums) require Apple7+ or Mac2. See
+    // https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf. fSubgroupSupport covers both.
+    // Intel Gen-9 GPUs miscompute simd_broadcast on half values (crbug.com/391680973), and Dawn
+    // disables subgroups there by default; we conservatively skip all Intel Macs.
+    shaderCaps->fSubgroupSupport =
+            fComputeSupport && !isIntel && (this->isMac() || fGPUFamily >= MTLGPUFamilyApple7);
+
+    // Metal has no reconvergence model to query or opt into. We assume the GPUs above reconverge
+    // SIMD-groups where structured control flow merges (i.e. maximal reconvergence), so compute
+    // shaders don't need barriers to force it. Clear this if a device turns out not to.
+    shaderCaps->fSubgroupMaximalReconvergence = shaderCaps->fSubgroupSupport;
 }
 
 
@@ -185,6 +202,13 @@ void MtlCaps::initFormatTable(const id<MTLDevice> device) {
         // Convert from the Metal format feature flags to Graphite's TextureUsage.
         SkASSERT(format != MTLPixelFormatInvalid);
 
+        // Per "Texture capabilities by pixel format" in
+        // https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf:
+        // All graphics and compute kernels can read or sample a texture with any available pixel
+        // format (i.e. nearest filtering, texel reads), so by this point, we can claim that the
+        // read usage must be supported. Note, linear filtering requires the filter feature flag.
+        supportedUsage |= TextureUsage::kRead;
+
         // Every available pixel format can be used as a copy src and dst in Metal.
         // Graphite chooses to exclude kCopySrc on compressed formats
         if (TextureFormatCompressionType(tf) != SkTextureCompressionType::kNone) {
@@ -194,7 +218,6 @@ void MtlCaps::initFormatTable(const id<MTLDevice> device) {
             supportedUsage |= TextureUsage::kCopySrc | TextureUsage::kCopyDst;
         }
 
-        // Graphite assumes you can filter in a shader (not just read texels)
         if (features & MTLFeatureFlag::Filter) {
             supportedUsage |= TextureUsage::kSample;
         }
@@ -241,8 +264,9 @@ std::pair<SkEnumBitMask<TextureUsage>, Tiling> MtlCaps::getTextureUsage(
     // Other than rendering, every other usage is blocked if it's framebuffer-only
     if (!mtlInfo.fFramebufferOnly) {
         if (mtlInfo.fUsage & MTLTextureUsageShaderRead) {
-            usage |= TextureUsage::kSample;
-
+            // If UsageShaderRead is present, we always add the Read and Sample usages, and rely on
+            // the format's supported flags to mask to the correct capabilities.
+            usage |= TextureUsage::kRead | TextureUsage::kSample;
             if (mtlInfo.fUsage & MTLTextureUsageShaderWrite) {
                 usage |= TextureUsage::kStorage;
             }
@@ -271,7 +295,7 @@ TextureInfo MtlCaps::onGetDefaultTextureInfo(SkEnumBitMask<TextureUsage> usage,
     MTLStorageMode storageMode = MTLStorageModePrivate;
     MTLTextureUsage mtlUsage = MTLTextureUsageUnknown;
 
-    if (usage & TextureUsage::kSample) {
+    if (usage & (TextureUsage::kSample | TextureUsage::kRead)) {
         mtlUsage |= MTLTextureUsageShaderRead;
     }
     if (usage & TextureUsage::kStorage) {
@@ -371,6 +395,11 @@ bool MtlCaps::extractGraphicsDescs(const UniqueKey& key,
 
     keyData.fWriteSwizzle = SwizzleCtorAccessor::Make(rawKeyData[3]);
 
+    if ((keyData.fColorSampleCount > SampleCount::k1 && this->avoidMSAA()) ||
+        (keyData.fDSFormat != TextureFormat::kUnsupported && this->avoidDepthMode())) {
+        return false;
+    }
+
     // Recreate the RenderPassDesc, picking arbitrary load/store ops. Since Metal doesn't need
     // to include resolve attachment details, assume that if color attachment's sample count is > 1
     // that there is a matching resolve attachment (no MSAA-render-to-single-sample support in MTL).
@@ -381,10 +410,12 @@ bool MtlCaps::extractGraphicsDescs(const UniqueKey& key,
                                         LoadOp::kClear,
                                         StoreOp::kStore,
                                         keyData.fColorSampleCount};
-    renderPassDesc->fDepthStencilAttachment = {keyData.fDSFormat,
-                                               LoadOp::kClear,
-                                               StoreOp::kDiscard,
-                                               keyData.fDSSampleCount};
+    if (!this->avoidDepthMode()) {
+        renderPassDesc->fDepthStencilAttachment = {keyData.fDSFormat,
+                                                   LoadOp::kClear,
+                                                   StoreOp::kDiscard,
+                                                   keyData.fDSSampleCount};
+    }
     if (keyData.fColorSampleCount > SampleCount::k1) {
         renderPassDesc->fColorResolveAttachment = {keyData.fColorFormat,
                                                    LoadOp::kClear,

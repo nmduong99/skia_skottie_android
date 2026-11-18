@@ -18,12 +18,10 @@
 #include "src/core/SkRandom.h"
 #include "src/gpu/graphite/ContextPriv.h"
 #include "src/gpu/graphite/ContextUtils.h"
-#include "src/gpu/graphite/DrawContext.h"
 #include "src/gpu/graphite/GraphicsPipelineDesc.h"
 #include "src/gpu/graphite/KeyContext.h"
 #include "src/gpu/graphite/KeyHelpers.h"
 #include "src/gpu/graphite/PaintParams.h"
-#include "src/gpu/graphite/PipelineData.h"
 #include "src/gpu/graphite/PrecompileContextPriv.h"
 #include "src/gpu/graphite/RecorderPriv.h"
 #include "src/gpu/graphite/RenderPassDesc.h"
@@ -33,6 +31,8 @@
 #include "src/gpu/graphite/ShaderCodeDictionary.h"
 #include "src/gpu/graphite/TextureInfoPriv.h"
 #include "src/gpu/graphite/UniquePaintParamsID.h"
+#include "src/gpu/graphite/draw/DrawContext.h"
+#include "src/gpu/graphite/layout/PipelineData.h"
 #include "src/gpu/graphite/precompile/PaintOptionsPriv.h"
 #include "tools/graphite/GraphiteTestContext.h"
 #include "tools/graphite/UniqueKeyUtils.h"
@@ -69,13 +69,14 @@ sk_sp<DrawContext> get_precompile_draw_context(const skgpu::graphite::Caps* caps
                                                     resourceProvider,
                                                     drawSize,
                                                     texInfo,
-                                                    "PrecompileTarget",
-                                                    skgpu::Budgeted::kYes);
+                                                    skgpu::Budgeted::kYes,
+                                                    "PrecompileTarget");
     return DrawContext::Make(caps,
                              std::move(target),
                              drawSize,
                              colorInfo,
-                             {});
+                             {},
+                             /*allowUnpremul=*/false);
 }
 
 void log_run(const char* label,
@@ -288,11 +289,7 @@ void extract_vs_build_subtest(skiatest::Reporter* reporter,
         NonMSAAClip clipData;
         if (hasAnalyticClip) {
             clipData.fAnalyticClip.fBounds = SkRect::MakeWH(15, 15);
-#if defined(SK_GRAPHITE_USE_LEGACY_RRECT_CLIP_SHADER)
-            clipData.fAnalyticClip.fRadius = 5;
-#else
             clipData.fAnalyticClip.fRadii = SkV4{5.f, 5.f, 5.f, 5.f};
-#endif
         }
 
         PaintParams paintParams{paint, primitiveBlender.get()};
@@ -306,7 +303,6 @@ void extract_vs_build_subtest(skiatest::Reporter* reporter,
         precompileKeyContext.paintParamsKeyBuilder()->resetForDraw();
         KeyContext keyContext(recorder,
                               drawContext,
-                              precompileKeyContext.floatStorageManager(),
                               precompileKeyContext.paintParamsKeyBuilder(),
                               &paramsGatherer,
                               {},
@@ -391,14 +387,17 @@ void precompile_vs_real_draws_subtest(skiatest::Reporter* reporter,
 
     const SkColorType kColorType = kBGRA_8888_SkColorType;
 
-    static const RenderPassProperties kDepth_Stencil_4 { DepthStencilFlags::kDepthStencil,
-                                                         kColorType,
-                                                         /* dstColorSpace= */ nullptr,
-                                                         /* requiresMSAA= */ true };
-    static const RenderPassProperties kDepth_1 { DepthStencilFlags::kDepth,
-                                                 kColorType,
-                                                 /* dstColorSpace= */ nullptr,
-                                                 /* requiresMSAA= */ false };
+    bool avoidDepthMode = context->priv().caps()->avoidDepthMode();
+    static const RenderPassProperties kDepth_Stencil_4{
+            avoidDepthMode ? DepthStencilFlags::kNone : DepthStencilFlags::kDepthStencil,
+            kColorType,
+            /* dstColorSpace= */ nullptr,
+            /* requiresMSAA= */ true};
+    static const RenderPassProperties kDepth_1{
+            avoidDepthMode ? DepthStencilFlags::kNone : DepthStencilFlags::kDepth,
+            kColorType,
+            /* dstColorSpace= */ nullptr,
+            /* requiresMSAA= */ false};
 
     TextureInfo textureInfo = caps->getDefaultSampledTextureInfo(kColorType,
                                                                  skgpu::Mipmapped::kNo,
@@ -436,6 +435,10 @@ void precompile_vs_real_draws_subtest(skiatest::Reporter* reporter,
                    {{ { kDepth_1.fDSFlags, kRGBA_8888_SkColorType, kDepth_1.fDstCS,
                        kDepth_1.fRequiresMSAA } }});
     }
+
+    // We need to explicitly wait for the precompilation to finish here
+    context->priv().sharedContext()->pipelineManager()->wait_TestOnly();
+
     int after = globalCache->numGraphicsPipelines();
 
     REPORTER_ASSERT(reporter, before == 0);
@@ -511,13 +514,11 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_ALL_CONTEXTS(PaintParamsKeyTestReduced,
     // Currently, we just use this as a valid parameter for keyContext (will hit asserts otherwise)
     sk_sp<DrawContext> precompileDrawContext = get_precompile_draw_context(caps, context);
 
-    FloatStorageManager floatStorageManager;
     ShaderCodeDictionary* dict = context->priv().shaderCodeDictionary();
     PaintParamsKeyBuilder builder(dict);
     PipelineDataGatherer gatherer(Layout::kMetal);
     sk_sp<RuntimeEffectDictionary> rtDict = sk_make_sp<RuntimeEffectDictionary>();
     KeyContext keyContext(caps,
-                          &floatStorageManager,
                           &builder,
                           &gatherer,
                           dict,
@@ -602,13 +603,11 @@ DEF_CONDITIONAL_GRAPHITE_TEST_FOR_ALL_CONTEXTS(PaintParamsKeyTest,
     // Currently, we just use this as a valid parameter for keyContext (will hit asserts otherwise)
     sk_sp<DrawContext> precompileDrawContext = get_precompile_draw_context(caps, context);
 
-    FloatStorageManager floatStorageManager;
     ShaderCodeDictionary* dict = context->priv().shaderCodeDictionary();
     PaintParamsKeyBuilder builder(dict);
     PipelineDataGatherer gatherer(Layout::kMetal);
     sk_sp<RuntimeEffectDictionary> rtDict = sk_make_sp<RuntimeEffectDictionary>();
     KeyContext precompileKeyContext(caps,
-                                    &floatStorageManager,
                                     &builder,
                                     &gatherer,
                                     dict,

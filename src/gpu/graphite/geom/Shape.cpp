@@ -10,11 +10,11 @@
 #include "include/core/SkPathBuilder.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkScalar.h"
+#include "include/core/SkStrokeRec.h"
 #include "include/private/SkAlign.h"
 #include "include/private/SkDebug.h"
 #include "include/private/SkMalloc.h"
 #include "src/core/SkPathPriv.h"
-#include "src/core/SkRRectPriv.h"
 
 #include <cstring>
 
@@ -73,7 +73,7 @@ bool Shape::conservativeContains(skvx::float2 point) const {
         case Type::kEmpty: return false;
         case Type::kLine:  return false;
         case Type::kRect:  return fRect.contains(Rect::Point(point));
-        case Type::kRRect: return SkRRectPriv::ContainsPoint(fRRect, {point.x(), point.y()});
+        case Type::kRRect: return fRRect.contains(SkPoint::Make(point.x(), point.y()));
         case Type::kPath:  // We need to ensure the path is non-inverted.
                            if (this->inverted()) {
                                SkPath nonInverted(fPath);
@@ -138,6 +138,23 @@ SkPath Shape::asPath() const {
         case Type::kArc:   SkUNREACHABLE;
     }
     return builder.detach();
+}
+
+float Shape::getInflationRadius(SkPaint::Join join,
+                                float miterLimit,
+                                SkPaint::Cap cap,
+                                float strokeWidth) const {
+    SkASSERT(miterLimit >= 0.f && strokeWidth > 0.f);
+    // Rectangles, rounded rectangles, and lines do not produce miters so don't count the
+    // pessimistic limit against their draw bounds. Arcs that don't fill the center do not
+    // form miters (but wedges can).
+    const float effectiveMiterLimit =
+            (this->isPath() || (this->isArc() && this->arc().isWedge())) ? miterLimit : 1.f;
+    // Rectangles and rounded rectangles don't have caps, so don't count that against their
+    // draw bounds (if we could efficiently know a path was a closed contour, it could
+    // be included here too).
+    const SkPaint::Cap effectiveCap = this->isRect() || this->isRRect() ? SkPaint::kButt_Cap : cap;
+    return SkStrokeRec::GetInflationRadius(join, effectiveMiterLimit, effectiveCap, strokeWidth);
 }
 
 namespace {
@@ -209,7 +226,7 @@ uint16_t Shape::keySize() const {
                 if (dataKeySize >= 0) {
                     count += SkTo<uint16_t>(dataKeySize);
                 } else {
-                    count++; // Just adds the gen ID.
+                    count += sizeof(uint64_t) / sizeof(uint32_t); // Just adds the gen ID.
                 }
             }
             break;
@@ -243,7 +260,9 @@ void Shape::writeKey(uint32_t* key, bool includeInverted) const {
                     write_path_key_from_data(this->path(), key);
                     return;
                 } else {
-                    *key++ = this->path().getGenerationID();
+                    uint64_t genID = this->path().getGenerationID();
+                    memcpy(key, &genID, sizeof(uint64_t));
+                    key += sizeof(uint64_t) / sizeof(uint32_t);
                 }
             }
             break;

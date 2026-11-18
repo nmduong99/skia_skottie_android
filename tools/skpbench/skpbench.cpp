@@ -27,8 +27,8 @@
 #include "src/gpu/ganesh/SkGr.h"
 #include "src/gpu/ganesh/image/GrImageUtils.h"
 #include "src/utils/SkOSPath.h"
-#include "tools/DeserialProcsUtils.h"
 #include "tools/EncodeUtils.h"
+#include "tools/ProcsUtils.h"
 #include "tools/SkSharingProc.h"
 #include "tools/flags/CommandLineFlags.h"
 #include "tools/flags/CommonFlags.h"
@@ -295,14 +295,16 @@ static void run_ddl_benchmark(sk_gpu_test::TestContext* testContext,
 
     // In comparable modes, there is no GPU thread. The following pointers are all null.
     // Otherwise, we transfer testContext onto the GPU thread until after the bench.
-    std::unique_ptr<SkExecutor> gpuThread;
+    std::unique_ptr<SkFunctionalExecutor> gpuThread;
     std::unique_ptr<SkTaskGroup> gpuTaskGroup;
-    std::unique_ptr<SkExecutor> recordingThreadPool;
+    std::unique_ptr<SkFunctionalExecutor> recordingThreadPool;
     std::unique_ptr<SkTaskGroup> recordingTaskGroup;
     if (!FLAGS_comparableDDL && !FLAGS_comparableSKP) {
-        gpuThread = SkExecutor::MakeFIFOThreadPool(1, false);
+        gpuThread = SkFunctionalExecutors::MakeFIFOThreadPool(1, /* allowBorrowing= */ false);
         gpuTaskGroup = std::make_unique<SkTaskGroup>(*gpuThread);
-        recordingThreadPool = SkExecutor::MakeFIFOThreadPool(FLAGS_ddlNumRecordingThreads, false);
+        recordingThreadPool =
+            SkFunctionalExecutors::MakeFIFOThreadPool(FLAGS_ddlNumRecordingThreads,
+                                                       /* allowBorrowing= */ false);
         recordingTaskGroup = std::make_unique<SkTaskGroup>(*recordingThreadPool);
         testContext->makeNotCurrent();
         gpuTaskGroup->add([=]{ testContext->makeCurrent(); });
@@ -557,7 +559,7 @@ int main(int argc, char** argv) {
             // populate skp with it's first frame, for width height determination.
             skp = mskp->frame(0);
         } else {
-            SkDeserialProcs procs = ToolUtils::get_default_skp_deserial_procs();
+            SkDeserialProcs procs = ToolUtils::default_deserial_procs();
             skp = SkPicture::MakeFromStream(srcstream.get(), &procs);
         }
         if (!skp) {

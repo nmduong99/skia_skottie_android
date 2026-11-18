@@ -14,10 +14,10 @@
 #include "include/core/SkTileMode.h"
 
 class SkCanvas;
+class SkShader;
+class SkSurface;
 struct SkIRect;
 struct SkRect;
-class SkSurface;
-class SkShader;
 
 /**
  *  SkAndroidFrameworkUtils expose private APIs used only by Android framework.
@@ -38,8 +38,6 @@ public:
 #endif //defined(SK_GANESH)
 
     static void SafetyNetLog(const char*);
-
-    static sk_sp<SkSurface> getSurfaceFromCanvas(SkCanvas* canvas);
 
     static int SaveBehind(SkCanvas* canvas, const SkRect* subset);
 

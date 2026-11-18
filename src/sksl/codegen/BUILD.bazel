@@ -61,6 +61,7 @@ skia_cc_library(
         "//:core",
         "//src/core:core_priv",
         "//src/gpu",
+        "//src/partition_alloc:raw_ptr",
     ],
 )
 
@@ -76,12 +77,14 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//bench:__pkg__",
         "//src/gpu/ganesh/gl:__pkg__",
         "//tools/skslc:__pkg__",
     ],
     deps = [
         "//:core",
         "//src/core:core_priv",
+        "//src/partition_alloc:raw_ptr",
     ],
 )
 
@@ -99,12 +102,14 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//src/gpu/ganesh/d3d:__pkg__",
         "//tools/skslc:__pkg__",
     ],
     deps = [
         ":spirv",
         "//:core",
         "//src/core:core_priv",
+        "//src/partition_alloc:raw_ptr",
         "@spirv_cross",
     ],
 )
@@ -121,6 +126,8 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//bench:__pkg__",
+        "//dm:__pkg__",
         "//src/gpu/ganesh/mtl:__pkg__",
         "//src/gpu/mtl:__pkg__",
         "//tools/skslc:__pkg__",
@@ -128,6 +135,7 @@ skia_cc_library(
     deps = [
         "//:core",
         "//src/core:core_priv",
+        "//src/partition_alloc:raw_ptr",
     ],
 )
 
@@ -144,12 +152,15 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//bench:__pkg__",
+        "//dm:__pkg__",
         "//src/gpu/vk:__pkg__",
         "//tools/skslc:__pkg__",
     ],
     deps = [
         "//:core",
         "//src/core:core_priv",
+        "//src/partition_alloc:raw_ptr",
         "//src/utils:shader_utils",
     ],
 )
@@ -186,12 +197,15 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//bench:__pkg__",
+        "//dm:__pkg__",
         "//src/gpu/graphite/dawn:__pkg__",
         "//tools/skslc:__pkg__",
     ],
     deps = [
         "//:core",
         "//src/core:core_priv",
+        "//src/partition_alloc:raw_ptr",
     ],
 )
 

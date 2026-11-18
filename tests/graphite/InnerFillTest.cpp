@@ -27,6 +27,10 @@ DEF_GRAPHITE_TEST_FOR_ALL_CONTEXTS(InnerFillTest,
                                    reporter,
                                    context,
                                    CtsEnforcement::kApiLevel_202604) {
+    if (context->priv().caps()->avoidDepthMode()) {
+        SkDebugf("Skipping InnerFillTest under avoidDepthMode\n");
+        return;
+    }
     std::unique_ptr<Recorder> recorder = context->makeRecorder();
     sk_sp<Device> device = Device::Make(recorder.get(),
                                         SkImageInfo::Make(512, 512,
@@ -137,10 +141,10 @@ DEF_GRAPHITE_TEST_FOR_ALL_CONTEXTS(OptimizeForOpacity,
                                                Mipmapped::kNo,
                                                Protected::kNo,
                                                Renderable::kYes),
-            "OptimizeForOpacityTarget",
-            Budgeted::kYes);
+            Budgeted::kYes,
+            "OptimizeForOpacityTarget");
     sk_sp<DrawContext> drawContext = DrawContext::Make(
-            caps, std::move(target), {16, 16}, targetInfo, {});
+            caps, std::move(target), {16, 16}, targetInfo, {}, /*allowUnpremul=*/false);
 
     auto genPaintID = [&](const PaintParams& paint,
                           Coverage rendererCoverage,
@@ -155,7 +159,6 @@ DEF_GRAPHITE_TEST_FOR_ALL_CONTEXTS(OptimizeForOpacity,
         // pixel-aligned case appropriately).
         KeyContext keyContext{recorder.get(),
                               drawContext.get(),
-                              recorder->priv().floatStorageManager(),
                               &keyAndDataBuilder->second,
                               &keyAndDataBuilder->first,
                               SkM44(),

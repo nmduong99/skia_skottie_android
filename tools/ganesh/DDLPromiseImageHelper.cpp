@@ -23,6 +23,8 @@
 #include "src/gpu/ganesh/image/SkImage_GaneshYUVA.h"
 #include "src/image/SkImage_Base.h"
 
+#include <array>
+
 DDLPromiseImageHelper::PromiseImageInfo::PromiseImageInfo(int index,
                                                           uint32_t originalUniqueID,
                                                           const SkImageInfo& ii)
@@ -296,21 +298,21 @@ sk_sp<SkPicture> DDLPromiseImageHelper::reinflateSKP(
 
     SkDeserialProcs procs;
     procs.fImageCtx = (void*) &procContext;
-    procs.fImageProc = CreatePromiseImages;
+    procs.fImageDataProc = CreatePromiseImages;
 
     return SkPicture::MakeFromData(compressedPictureData, &procs);
 }
 
 // This generates promise images to replace the indices in the compressed picture.
-sk_sp<SkImage> DDLPromiseImageHelper::CreatePromiseImages(const void* rawData,
-                                                          size_t length,
+sk_sp<SkImage> DDLPromiseImageHelper::CreatePromiseImages(sk_sp<SkData> data,
+                                                          std::optional<SkAlphaType>,
                                                           void* ctxIn) {
     DeserialImageProcContext* procContext = static_cast<DeserialImageProcContext*>(ctxIn);
     DDLPromiseImageHelper* helper = procContext->fHelper;
 
-    SkASSERT(length == sizeof(int));
+    SkASSERT(data->size() == sizeof(int));
 
-    const int* indexPtr = static_cast<const int*>(rawData);
+    const int* indexPtr = static_cast<const int*>(data->data());
     if (!helper->isValidID(*indexPtr)) {
         return nullptr;
     }
@@ -328,16 +330,16 @@ sk_sp<SkImage> DDLPromiseImageHelper::CreatePromiseImages(const void* rawData,
 
     sk_sp<SkImage> image;
     if (curImage.isYUV()) {
-        GrBackendFormat backendFormats[SkYUVAInfo::kMaxPlanes];
+        std::array<GrBackendFormat, SkYUVAInfo::kMaxPlanes> backendFormats;
         const SkYUVAInfo& yuvaInfo = curImage.yuvaInfo();
-        void* contexts[SkYUVAInfo::kMaxPlanes] = {nullptr, nullptr, nullptr, nullptr};
+        std::array<void*, SkYUVAInfo::kMaxPlanes> contexts = {};
         int textureCount = yuvaInfo.numPlanes();
         for (int i = 0; i < textureCount; ++i) {
             backendFormats[i] = curImage.backendFormat(i);
             contexts[i] = curImage.refCallbackContext(i).release();
         }
         GrYUVABackendTextureInfo yuvaBackendTextures(
-                yuvaInfo, backendFormats, skgpu::Mipmapped::kNo, kTopLeft_GrSurfaceOrigin);
+                yuvaInfo, backendFormats.data(), skgpu::Mipmapped::kNo, kTopLeft_GrSurfaceOrigin);
         image = SkImages::PromiseTextureFromYUVA(
                 procContext->fThreadSafeProxy,
                 yuvaBackendTextures,

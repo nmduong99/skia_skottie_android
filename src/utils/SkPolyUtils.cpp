@@ -5,6 +5,7 @@
  * found in the LICENSE file.
  */
 
+#include <array>
 #include "src/utils/SkPolyUtils.h"
 
 #include "include/core/SkRect.h"
@@ -12,6 +13,7 @@
 #include "include/private/SkDebug.h"
 #include "include/private/SkFloatingPoint.h"
 #include "include/private/SkMalloc.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "include/private/SkTArray.h"
 #include "include/private/SkTDArray.h"
 #include "include/private/SkTemplates.h"
@@ -688,7 +690,7 @@ struct ActiveEdge {
     OffsetSegment fSegment;
     uint16_t fIndex0;   // indices for previous and next vertex in polygon
     uint16_t fIndex1;
-    ActiveEdge* fChild[2];
+    std::array<ActiveEdge *, 2> fChild;
     ActiveEdge* fAbove;
     ActiveEdge* fBelow;
     int32_t  fRed;
@@ -696,6 +698,8 @@ struct ActiveEdge {
 
 class ActiveEdgeList {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     ActiveEdgeList(int maxEdges) {
         fAllocation = (char*) sk_malloc_throw(sizeof(ActiveEdge)*maxEdges);
         fCurrFree = 0;

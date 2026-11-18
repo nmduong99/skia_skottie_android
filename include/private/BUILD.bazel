@@ -49,6 +49,7 @@ BASE_PRIVATE_HDRS = [
     "SkDebug.h",
     "SkFeatures.h",
     "SkFixed.h",
+    "SkGPUContext.h",
     "SkLoadUserConfig.h",
     "SkLog.h",
     "SkLogPriority.h",
@@ -57,6 +58,7 @@ BASE_PRIVATE_HDRS = [
     "SkMutex.h",
     "SkNoncopyable.h",
     "SkOnce.h",
+    "SkOnlyStackAllocatable.h",
     "SkSafe32.h",
     "SkTArray.h",
     "SkTFitsIn.h",
@@ -85,6 +87,7 @@ skia_filegroup(
     name = "private_hdrs",
     srcs = BASE_PRIVATE_HDRS,
     visibility = [
+        "//experimental/rust_jpeg:__subpackages__",
         "//src/core:__pkg__",
         "//src/opts:__pkg__",
     ],
@@ -111,7 +114,10 @@ skia_filegroup(
 skia_filegroup(
     name = "jpeg_decode_srcs",
     srcs = JPEG_DECODE_SRCS_HDRS,
-    visibility = ["//src/codec:__pkg__"],
+    visibility = [
+        "//experimental/rust_jpeg/decoder/impl:__pkg__",
+        "//src/codec:__pkg__",
+    ],
 )
 
 skia_filegroup(
@@ -134,6 +140,7 @@ skia_filegroup(
         "SkMacros.h",
         "SkMalloc.h",
         "SkMath.h",
+        "SkOnlyStackAllocatable.h",
         "SkSafe32.h",
         "SkTArray.h",
         "SkTFitsIn.h",

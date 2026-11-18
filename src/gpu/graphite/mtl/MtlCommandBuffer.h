@@ -10,7 +10,7 @@
 
 #include "include/private/SkLog.h"
 #include "src/gpu/graphite/CommandBuffer.h"
-#include "src/gpu/graphite/DrawPass.h"
+#include "src/gpu/graphite/draw/DrawPass.h"
 #include "src/gpu/graphite/mtl/MtlResourceProvider.h"
 
 #include <memory>
@@ -24,6 +24,7 @@ namespace skgpu::graphite {
 class ComputePipeline;
 class MtlBlitCommandEncoder;
 class MtlComputeCommandEncoder;
+class MtlGraphicsPipeline;
 class MtlRenderCommandEncoder;
 class MtlSharedContext;
 struct WorkgroupSize;
@@ -156,10 +157,17 @@ private:
     MtlBlitCommandEncoder* getBlitCommandEncoder();
     void endBlitCommandEncoder();
 
+    void bindUniformBuffers();
+
     sk_cfp<id<MTLCommandBuffer>> fCommandBuffer;
     sk_sp<MtlRenderCommandEncoder> fActiveRenderCommandEncoder;
     sk_sp<MtlComputeCommandEncoder> fActiveComputeCommandEncoder;
     sk_sp<MtlBlitCommandEncoder> fActiveBlitCommandEncoder;
+    const MtlGraphicsPipeline* fActiveGraphicsPipeline = nullptr;
+
+    std::array<BindBufferInfo, 5> fBoundUniformBuffers;
+    bool fBoundUniformBuffersDirty = false;
+    const Texture* fBoundStorageFallbackTexture = nullptr;
 
     id<MTLBuffer> fCurrentIndexBuffer;
     id<MTLBuffer> fCurrentIndirectBuffer;

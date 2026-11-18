@@ -508,8 +508,8 @@ private:
                    sk_gpu_test::TestContext* gpuTestCtx,
                    GrDirectContext* gpuThreadCtx) const;
 
-    std::unique_ptr<SkExecutor> fRecordingExecutor;
-    std::unique_ptr<SkExecutor> fGPUExecutor;
+    std::unique_ptr<SkFunctionalExecutor> fRecordingExecutor;
+    std::unique_ptr<SkFunctionalExecutor> fGPUExecutor;
 
     using INHERITED = GPUSink;
 };
@@ -675,7 +675,8 @@ private:
                    skiatest::graphite::GraphiteTestContext*,
                    skgpu::graphite::Recorder*) const;
 
-    Result resetAndRecreatePipelines(skgpu::graphite::PrecompileContext*) const;
+    Result resetAndRecreatePipelines(skgpu::graphite::Context*,
+                                     skgpu::graphite::PrecompileContext*) const;
 
 #ifdef SK_DEBUG
     static void LogMissingKey(skgpu::graphite::PrecompileContext*,

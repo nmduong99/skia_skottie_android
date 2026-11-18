@@ -6,6 +6,7 @@
  */
 
 #include "dm/DMSrcSink.h"
+
 #include "include/codec/SkAndroidCodec.h"
 #include "include/codec/SkCodec.h"
 #include "include/codec/SkPixmapUtils.h"
@@ -57,9 +58,9 @@
 #include "src/utils/SkJSONWriter.h"
 #include "src/utils/SkMultiPictureDocumentPriv.h"
 #include "src/utils/SkOSPath.h"
-#include "tools/DeserialProcsUtils.h"
 #include "tools/EncodeUtils.h"
 #include "tools/GpuToolUtils.h"
+#include "tools/ProcsUtils.h"
 #include "tools/Resources.h"
 #include "tools/RuntimeBlendUtils.h"
 #include "tools/ToolUtils.h"
@@ -1174,7 +1175,7 @@ Result SKPSrc::draw(SkCanvas* canvas, GraphiteTestContext*) const {
 #endif
     };
 
-    SkDeserialProcs procs = ToolUtils::get_default_skp_deserial_procs();
+    SkDeserialProcs procs = ToolUtils::default_deserial_procs();
 
     // We override the default fImageDataProc set above
     procs.fImageDataProc =
@@ -1484,7 +1485,7 @@ Result MSKPSrc::draw(int i, SkCanvas* canvas, GraphiteTestContext*) const {
         if (!stream) {
             return Result::Fatal("Unable to open file: %s", fPath.c_str());
         }
-        SkDeserialProcs dprocs = ToolUtils::get_default_skp_deserial_procs();
+        SkDeserialProcs dprocs = ToolUtils::default_deserial_procs();
         if (!SkMultiPictureDocument::Read(stream.get(), &fPages[0], fPages.size(), &dprocs)) {
             return Result::Fatal("SkMultiPictureDocument reader failed on page %d: %s", i,
                                  fPath.c_str());
@@ -1820,8 +1821,8 @@ Result GaneshPrecompileTestingSink::draw(const Src& src, SkBitmap* dst, SkWStrea
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 GPUDDLSink::GPUDDLSink(const SkCommandLineConfigGpu* config, const GrContextOptions& ctxOptions)
         : INHERITED(config, ctxOptions)
-        , fRecordingExecutor(SkExecutor::MakeLIFOThreadPool(1))
-        , fGPUExecutor(SkExecutor::MakeFIFOThreadPool(1, false)) {
+        , fRecordingExecutor(SkFunctionalExecutors::MakeLIFOThreadPool(1))
+        , fGPUExecutor(SkFunctionalExecutors::MakeFIFOThreadPool(1, /* allowBorrowing= */ false)) {
 }
 
 Result GPUDDLSink::ddlDraw(const Src& src,
@@ -2035,7 +2036,7 @@ Result PDFSink::draw(const Src& src, SkBitmap*, SkWStream* dst, SkString*) const
     metadata.jpegDecoder = SkPDF::JPEG::Decode;
     metadata.jpegEncoder = SkPDF::JPEG::Encode;
 #if SK_PDF_TEST_EXECUTOR
-    std::unique_ptr<SkExecutor> executor = SkExecutor::MakeFIFOThreadPool();
+    std::unique_ptr<SkFunctionalExecutor> executor = SkFunctionalExecutors::MakeFIFOThreadPool();
     metadata.fExecutor = executor.get();
 #endif
     auto doc = SkPDF::MakeDocument(dst, metadata);
@@ -2090,34 +2091,6 @@ Result XPSSink::draw(const Src& src, SkBitmap*, SkWStream* dst, SkString*) const
 }
 #endif
 
-static SkSerialProcs serial_procs_using_png() {
-    static SkSerialProcs procs{.fImageProc = [](SkImage* img, void*) -> sk_sp<const SkData> {
-#if defined(SK_CODEC_ENCODES_PNG_WITH_LIBPNG)
-        return SkPngEncoder::Encode(as_IB(img)->directContext(), img, {});
-#elif defined(SK_CODEC_ENCODES_PNG_WITH_RUST)
-        return SkPngRustEncoder::Encode(as_IB(img)->directContext(), img, {});
-#else
-        // TODO: This catches SkImageEncoder_NDK (or other).
-        return SkPngEncoder::Encode(as_IB(img)->directContext(), img, {});
-#endif
-    }};
-    return procs;
-}
-
-static SkDeserialProcs deserial_procs_using_png() {
-    static SkDeserialProcs procs{.fImageDataProc = [](sk_sp<SkData> data,
-                                                      std::optional<SkAlphaType> alphaType,
-                                                      void*) -> sk_sp<SkImage> {
-#if defined(SK_CODEC_DECODES_PNG_WITH_RUST)
-        std::unique_ptr<SkStream> stream = SkMemoryStream::Make(data);
-        auto codec = SkPngRustDecoder::Decode(std::move(stream), nullptr, nullptr);
-#else
-        auto codec = SkPngDecoder::Decode(data, nullptr, nullptr);
-#endif
-        return SkCodecs::DeferredImage(std::move(codec), alphaType);
-    }};
-    return procs;
-}
 
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
@@ -2131,7 +2104,7 @@ Result SKPSink::draw(const Src& src, SkBitmap*, SkWStream* dst, SkString*) const
     if (!result.isOk()) {
         return result;
     }
-    SkSerialProcs procs = serial_procs_using_png();
+    SkSerialProcs procs = ToolUtils::default_serial_procs();
     recorder.finishRecordingAsPicture()->serialize(dst, &procs);
     return Result::Ok();
 }
@@ -2146,7 +2119,7 @@ Result DebugSink::draw(const Src& src, SkBitmap*, SkWStream* dst, SkString*) con
     }
     std::unique_ptr<SkCanvas> nullCanvas = SkMakeNullCanvas();
     UrlDataManager dataManager(SkString("data"));
-    SkJSONWriter writer(dst, SkJSONWriter::Mode::kPretty);
+    SkJSONWriter              writer(dst, ToolUtils::default_serial_procs(), SkJSONWriter::Mode::kPretty);
     writer.beginObject(); // root
     debugCanvas.toJSON(writer, dataManager, nullCanvas.get());
     writer.endObject(); // root
@@ -2410,6 +2383,7 @@ Result GraphitePrecompileTestingSink::drawSrc(
 }
 
 Result GraphitePrecompileTestingSink::resetAndRecreatePipelines(
+        skgpu::graphite::Context* context,
         skgpu::graphite::PrecompileContext* precompileContext) const {
     using namespace skgpu::graphite;
 
@@ -2438,6 +2412,9 @@ Result GraphitePrecompileTestingSink::resetAndRecreatePipelines(
         bool result = precompileContext->precompile(d);
         SkAssertResult(result);
     }
+
+    // We need to explicitly wait for the precompilation to finish here
+    context->priv().sharedContext()->pipelineManager()->wait_TestOnly();
 
     int postRecreate = globalCache->numGraphicsPipelines();
 
@@ -2580,7 +2557,7 @@ Result GraphitePrecompileTestingSink::draw(const Src& src,
 
         // Call resetAndRecreatePipelines to clear out all the Pipelines in the global cache and
         // then regenerate them using the Precompilation system.
-        result = this->resetAndRecreatePipelines(precompileContext.get());
+        result = this->resetAndRecreatePipelines(context, precompileContext.get());
         if (!result.isOk()) {
             return result;
         }
@@ -2725,8 +2702,8 @@ Result ViaSerialization::draw(
     }
     sk_sp<SkPicture> pic(recorder.finishRecordingAsPicture());
 
-    SkSerialProcs procs = serial_procs_using_png();
-    SkDeserialProcs dProcs = deserial_procs_using_png();
+    SkSerialProcs procs = ToolUtils::default_serial_procs();
+    SkDeserialProcs dProcs = ToolUtils::default_deserial_procs();
     // Serialize it and then deserialize it.
     sk_sp<SkPicture> deserialized = SkPicture::MakeFromData(pic->serialize(&procs).get(), &dProcs);
 

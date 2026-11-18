@@ -6,9 +6,13 @@
  * found in the LICENSE file.
  */
 
+#include "include/core/SkContext.h"
 #include "tools/ganesh/mock/MockTestContext.h"
 
+#include "include/gpu/ganesh/GrContextOptions.h"
 #include "include/gpu/ganesh/GrDirectContext.h"
+#include "src/core/SkContextPriv.h"
+#include "src/gpu/ganesh/SkGaneshGPUContextAdapter.h"
 
 namespace {
 
@@ -42,3 +46,18 @@ namespace sk_gpu_test {
 TestContext* CreateMockTestContext(TestContext*) { return new MockTestContext(); }
 
 }  // namespace sk_gpu_test
+
+namespace SkContexts {
+
+std::unique_ptr<SkContext> MakeGanesh(const SkContextOptions& contextOptions,
+                                      const GrContextOptions& grOptions,
+                                      sk_gpu_test::TestContext*) {
+    auto direct = GrDirectContext::MakeMock(nullptr, grOptions);
+    if (!direct) {
+        return nullptr;
+    }
+    return SkContextCtorAccessor::MakeContext(
+            contextOptions, std::make_unique<SkGaneshGPUContextAdapter>(std::move(direct)));
+}
+
+}  // namespace SkContexts

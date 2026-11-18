@@ -151,7 +151,7 @@ DEF_GANESH_TEST_FOR_RENDERING_CONTEXTS(GrContext_colorTypeSupportedAsSurface,
 
     Protected isProtected = Protected(context->priv().caps()->supportsProtectedContent());
 
-    for (int ct = 0; ct < kLastEnum_SkColorType; ++ct) {
+    for (int ct = 0; ct <= kLastEnum_SkColorType; ++ct) {
         static constexpr int kSize = 10;
 
         SkColorType colorType = static_cast<SkColorType>(ct);
@@ -253,7 +253,7 @@ DEF_GANESH_TEST_FOR_RENDERING_CONTEXTS(GrContext_maxSurfaceSamplesForColorType,
 
     static constexpr int kSize = 10;
 
-    for (int ct = 0; ct < kLastEnum_SkColorType; ++ct) {
+    for (int ct = 0; ct <= kLastEnum_SkColorType; ++ct) {
 
         SkColorType colorType = static_cast<SkColorType>(ct);
         int maxSampleCnt = context->maxSurfaceSampleCountForColorType(colorType);
@@ -1367,4 +1367,23 @@ DEF_TEST(surface_image_unity, reporter) {
             }
         }
     }
+}
+
+DEF_TEST(SurfaceLegacyBitmapCopy, reporter) {
+    auto surface = SkSurfaces::Raster(SkImageInfo::Make({1, 1},
+                                                        kRGBA_8888_SkColorType,
+                                                        kPremul_SkAlphaType));
+    surface->getCanvas()->clear(SK_ColorGREEN);
+    // This snapshot shares ownership of the surface's PixelRef.
+    sk_sp<SkImage> snapshot = surface->makeImageSnapshot();
+    // Historically, this SkBitmap would also have shared the same PixelRef
+    SkBitmap snapshotBM;
+    REPORTER_ASSERT(reporter, snapshot->asLegacyBitmap(&snapshotBM));
+    // Releasing the `snapshot` causes SkSurface to think that it no longer needs to perform
+    // copy-on-writes (the bug was that `snapshotBM` would then see changes it shouldn't have).
+    snapshot = nullptr;
+
+    surface->getCanvas()->clear(SK_ColorRED);
+    // Confirm that snapshotBM is still be green.
+    REPORTER_ASSERT(reporter, snapshotBM.getColor(0, 0) == SK_ColorGREEN);
 }

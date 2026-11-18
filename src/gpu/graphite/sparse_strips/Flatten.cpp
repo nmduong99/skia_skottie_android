@@ -7,14 +7,27 @@
 #include "src/gpu/graphite/sparse_strips/Flatten.h"
 
 #include "src/core/SkVx.h"
+#include "src/gpu/graphite/sparse_strips/FlattenUtils.h"
 #include "src/gpu/graphite/sparse_strips/Polyline.h"
 
 namespace skgpu::graphite {
 
 namespace {
 
+using flatten_utils::approx_parabola_integral;
+using flatten_utils::approx_parabola_inv_integral;
+using flatten_utils::estimate_num_quads_from_cubic;
+using flatten_utils::is_completely_culled;
+using flatten_utils::is_completely_left;
+using flatten_utils::split_conic_to_cubics;
+
+// The tolerances of lowering cubics to quads, and conics to cubics (see Flatten.h).
+constexpr double kInvCubicErrThreshold =
+        flatten_utils::inv_cubic_err_threshold(Flatten::kCubicErrTolerance);
+constexpr float kInvConicToCubicTol = 1.0f / Flatten::kConicToCubicErrTolerance;
+
 // An intermediate helper struct used to pass values between anonymous namespace functions and
-// Flatten class functions. Used for flattenning both quads and cubics.
+// Flatten class functions. Used for flattening both quads and cubics.
 struct FlattenParams {
     // The starting value of the parabolic integral for each quadratic segment. Maps the start of
     // the curve into uniform arc-length space.
@@ -30,103 +43,6 @@ struct FlattenParams {
     // of subdivisions.
     double fCurvatureIntegral;
 };
-
-SK_ALWAYS_INLINE double approx_parabola_integral(double x) {
-    constexpr double kD = 0.67;
-    constexpr double kDPow4 = kD * kD * kD * kD;
-    return x / ( 1.0 - kD + std::sqrt(std::sqrt(kDPow4 + 0.25 * x * x)));
-}
-
-SK_ALWAYS_INLINE double approx_parabola_inv_integral(double x) {
-    constexpr double kB = 0.39;
-    return x * (1.0 - kB + std::sqrt(kB * kB + 0.25 * x * x));
-}
-
-/*
- * Determing the number of quads from a cubic:
- *
- * 1. Error Budgeting (kCubicAccuracy):
- *    Flattening cubics happens in two steps: Cubic -> Quads, then Quads -> Lines. If the first step
- *    uses the full visual tolerance, the final lines will look jagged. kCubicAccuracy allocates
- *    only 10% (kCubicErrTolerance) of the total allowed pixel error to the Cubic -> Quads steps,
- *    saving 90% (kQuadToLineTolFromCubic) for the final lines.
- *
- * 2. Wang's Formula and the Vector Error (errV):
- *    Wang's formula gives the minimum number of evenly spaced (in parametric space) line segments
- *    that a bezier curve of degree "n" must be chopped into to guarantee all lines stay within a
- *    distance of "1/precision" pixels from the true curve:
- *
- *    maxLength = max([length(p[i+2] - 2p[i+1] + p[i]) for (0 <= i <= n-2)])
- *    numParametricSegments = sqrt(maxLength * precision * n*(n - 1)/8)
- *
- *    (Goldman, Ron. (2003). 5.6.3 Wang's Formula. "Pyramid Algorithms: A Dynamic Programming
- *    Approach to Curves and Surfaces for Geometric Modeling". Morgan Kaufmann Publishers.)
- *
- *    Since we are flattening a cubic to a *quadratic*, we shift the math up one degree and evaluate
- *    the third derivative instead: (3*P2 - P3) - (3*P1 - P0). If this evaluates to zero, the second
- *    derivative is constant, meaning the curve is a perfect parabola. We use this expression 'errV'
- *    as a measure of how much the cubic "bulges" away from an ideal quadratic shape.
- *
- * 3. Error Quantization and Lookup Table
- *    From Wang's formula, the maximum geometric error of the un-chopped cubic is
- *    ||errV|| / (12*sqrt(3)). By Taylor's theorem, if we chop the curve into n segments, the
- *    approximation error shrinks cubically (Base Error / n^3). Thus, to satisfy our desired
- *    tolerance, we must find the minimum n where:
- *
- *    ((||errV|| / (12*sqrt(3)) / n^3) <= kCubicErrTolerance.
- *
- *    To avoid calling sqrt, we square the equation: (12*sqrt(3))^2 = 432. Correspondingly,
- *    (n^3)^2 = n^6, so errDiv scales at n^6. To avoid calculating 6th roots, and because we know we
- *    can only have an integer number of subdivisions, we precompute a lookup table (kPowSixLut) of
- *    6th powers to find the required number of subdivisions.
- *
- * 4. Subdivision limit:
- *    As a guard against pathological inputs, and to avoid dynamic memory allocation, we bound the
- *    maximum number of quads that can be produced by a cubic. If errDiv exceeds the table, the
- *    function returns kMaxQuadsFromCubic.
- */
-SK_ALWAYS_INLINE uint32_t estimate_num_quads_from_cubic(const SkPoint pts[4]) {
-    // (12 * sqrt(3))^2 * kCubicErrTolerance^2, inverted to avoid division
-    constexpr double kWangErrThreshold =
-            1.0 / (432.0 * Flatten::kCubicErrTolerance * Flatten::kCubicErrTolerance);
-
-    // A cubic is a perfect quadratic if (3*P1 - P0) == (3*P2 - P3)
-    SkPoint leftQuadCtrlX2 = pts[1] * 3.0f - pts[0];
-    SkPoint rightQuadCtrlX2 = pts[2] * 3.0f - pts[3];
-    SkPoint errV = rightQuadCtrlX2 - leftQuadCtrlX2;
-
-    // Squared error distance
-    double errSq = SkPoint::DotProduct(errV, errV);
-
-    // The relative error mapped into n^6
-    double errDiv = errSq * kWangErrThreshold;
-
-    constexpr double kPowSixLut[Flatten::kMaxQuadsFromCubic] = {
-            1.0,
-            64.0,
-            729.0,
-            4096.0,
-            15625.0,
-            46656.0,
-            117649.0,
-            262144.0,
-            531441.0,
-            1000000.0,
-            1771561.0,
-            2985984.0,
-            4826809.0,
-            7529536.0,
-            11390625.0,
-            16777216.0,
-    };
-
-    for (uint32_t i = 0; i < Flatten::kMaxQuadsFromCubic; ++i) {
-        if (errDiv <= kPowSixLut[i]) {
-            return i + 1;
-        }
-    }
-    return Flatten::kMaxQuadsFromCubic;
-}
 
 SK_ALWAYS_INLINE FlattenParams estimate_lines_from_quad(const SkPoint pts[3],
                                                         double kSqrtErrTolerance) {
@@ -148,7 +64,10 @@ SK_ALWAYS_INLINE FlattenParams estimate_lines_from_quad(const SkPoint pts[3],
 
     double x0 = SkPoint::DotProduct(d01, dd) / cross;
     double x2 = SkPoint::DotProduct(d12, dd) / cross;
-    double scale = std::abs(cross / (dd.length() * (x2 - x0)));
+
+    // Equivalent to |cross / (|dd| * (x2 - x0))|, but avoids a scenario where (x2 - x0) == 0.
+    double ddSq = SkPoint::DotProduct(dd, dd);
+    double scale = (cross * cross) / (std::sqrt(ddSq) * ddSq);
 
     double a0 = approx_parabola_integral(x0);
     double a2 = approx_parabola_integral(x2);
@@ -193,28 +112,6 @@ SK_ALWAYS_INLINE SkPoint eval_cubic_scalar(const SkPoint pts[4], float t) {
            pts[3] * (t2 * t);
 }
 
-template <int N>
-SK_ALWAYS_INLINE bool is_completely_culled(const SkPoint pts[N], float width, float height) {
-    bool top = true;
-    bool right = true;
-    bool bottom = true;
-    for (int i = 0; i < N; ++i) {
-        top    &= (pts[i].fY < 0.0f);
-        right  &= (pts[i].fX > width);
-        bottom &= (pts[i].fY > height);
-    }
-    return top || right || bottom;
-}
-
-template <int N>
-SK_ALWAYS_INLINE bool is_completely_left(const SkPoint pts[N]) {
-    bool left = true;
-    for (int i = 0; i < N; ++i) {
-        left &= (pts[i].fX < 0.0f);
-    }
-    return left;
-}
-
 SK_ALWAYS_INLINE bool is_within_dist_sq(SkPoint p, SkPoint a, SkPoint b, float kErrTolerance) {
     SkPoint ab = b - a;
     SkPoint ap = p - a;
@@ -246,47 +143,52 @@ SK_ALWAYS_INLINE skvx::float8 splat_pt_simd(SkPoint pt) {
     return skvx::join(xyxy, xyxy);
 }
 
-SK_ALWAYS_INLINE skvx::float4 approx_parabola_integral_simd(skvx::float4 x) {
-    constexpr float kD = 0.67f;
-    constexpr float kDPow4 = kD * kD * kD * kD;
-    skvx::float4 x2 = x * x;
-    skvx::float4 temp =
-            skvx::sqrt(skvx::sqrt(skvx::fma(x2, skvx::float4(0.25f), skvx::float4(kDPow4))));
-    skvx::float4 denom = temp + (1.0f - kD);
-
-    return x / denom;
-}
-
-SK_ALWAYS_INLINE skvx::float8 approx_parabola_inv_integral_simd(skvx::float8 x) {
-    constexpr float kB = 0.39f;
-    constexpr float kOneMinusB = 1.0f - kB;
-    constexpr float kB2 = kB * kB;
-
-    skvx::float8 x2 = x * x;
-    skvx::float8 temp = skvx::sqrt(skvx::fma(x2, skvx::float8(0.25f), skvx::float8(kB2)));
-    skvx::float8 factor = temp + kOneMinusB;
-
-    return x * factor;
-}
-
 SK_ALWAYS_INLINE skvx::int4 is_finite_simd(skvx::float4 x) {
-    // x is guaranteed positive area/length, no abs() needed to clear sign bit
-    return sk_bit_cast<skvx::int4>(x) < skvx::int4(0x7f800000);
+    // Mask out the sign bit so negative NaNs and -Inf are correctly rejected
+    return (sk_bit_cast<skvx::int4>(x) & 0x7fffffff) < skvx::int4(0x7f800000);
 }
 
 template <bool kIsIdentity,
+          bool kShouldCull,
           typename ProcessQuadFn,
           typename ProcessConicFn,
           typename ProcessCubicFn>
 SK_ALWAYS_INLINE void processPathsImpl(const SkPath& path,
                                        const SkMatrix& ctm,
+                                       const SkIRect& clip,
                                        Polyline* polyline,
                                        ProcessQuadFn&& processQuad,
                                        ProcessConicFn&& processConic,
                                        ProcessCubicFn&& processCubic) {
     bool closed = true;
+    bool needStartPt = false;
     SkPoint startPt = {0, 0};
     SkPoint lastPt = {0, 0};
+
+    // Note: The closing edge must be considered even if every verb in the contour was culled.
+    // Culled verbs lie entirely above, right of, or below the clip and contribute no winding inside
+    // it, but the closing edge can still cross (or lie left of) the clip, in which case it may be
+    // the only geometry contributing winding.
+    auto closeContour = [&]() {
+        if (!closed && lastPt != startPt) {
+            SkPoint closePts[2] = {lastPt, startPt};
+            if constexpr (kShouldCull) {
+                if (!is_completely_culled<2>(closePts, clip)) {
+                    if (needStartPt) {
+                        polyline->appendPoint(lastPt);
+                    }
+                    polyline->appendPoint(startPt);
+                }
+            } else {
+                if (needStartPt) {
+                    polyline->appendPoint(lastPt);
+                }
+                polyline->appendPoint(startPt);
+            }
+        }
+        closed = true;
+        needStartPt = false;
+    };
 
     SkPath::Iter iter(path, false);
     SkPoint localPts[4];
@@ -302,9 +204,7 @@ SK_ALWAYS_INLINE void processPathsImpl(const SkPath& path,
                     pts = mappedPts;
                 }
 
-                if (!closed && lastPt != startPt) {
-                    polyline->appendPoint(startPt);
-                }
+                closeContour();
                 polyline->appendSentinel();
 
                 closed = false;
@@ -321,6 +221,10 @@ SK_ALWAYS_INLINE void processPathsImpl(const SkPath& path,
                     pts = mappedPts;
                 }
 
+                if (needStartPt) {
+                    polyline->appendPoint(pts[0]);
+                    needStartPt = false;
+                }
                 lastPt = pts[1];
                 polyline->appendPoint(pts[1]);
                 break;
@@ -333,7 +237,12 @@ SK_ALWAYS_INLINE void processPathsImpl(const SkPath& path,
                     pts = mappedPts;
                 }
 
-                processQuad(pts);
+                if (processQuad(pts, needStartPt)) {
+                    needStartPt = false;
+                } else if (!needStartPt) {
+                    polyline->appendSentinel();
+                    needStartPt = true;
+                }
                 lastPt = pts[2];
                 break;
             }
@@ -345,7 +254,12 @@ SK_ALWAYS_INLINE void processPathsImpl(const SkPath& path,
                     pts = mappedPts;
                 }
 
-                processConic(pts, iter.conicWeight());
+                if (processConic(pts, iter.conicWeight(), needStartPt)) {
+                    needStartPt = false;
+                } else if (!needStartPt) {
+                    polyline->appendSentinel();
+                    needStartPt = true;
+                }
                 lastPt = pts[2];
                 break;
             }
@@ -357,15 +271,17 @@ SK_ALWAYS_INLINE void processPathsImpl(const SkPath& path,
                     pts = mappedPts;
                 }
 
-                processCubic(pts);
+                if (processCubic(pts, needStartPt)) {
+                    needStartPt = false;
+                } else if (!needStartPt) {
+                    polyline->appendSentinel();
+                    needStartPt = true;
+                }
                 lastPt = pts[3];
                 break;
             }
             case SkPath::kClose_Verb: {
-                closed = true;
-                if (lastPt != startPt) {
-                    polyline->appendPoint(startPt);
-                }
+                closeContour();
                 break;
             }
             default:
@@ -373,10 +289,7 @@ SK_ALWAYS_INLINE void processPathsImpl(const SkPath& path,
         }
     }
 
-    if (!closed && lastPt != startPt) {
-        polyline->appendPoint(startPt);
-    }
-
+    closeContour();
     polyline->appendSentinel();
 }
 
@@ -402,8 +315,9 @@ SK_ALWAYS_INLINE void Flatten::flattenQuadScalar(const SkPoint pts[3], Polyline*
     polyline->appendPoint(pts[2]);
 }
 
+template <double kSqrtQuadTol>
 SK_ALWAYS_INLINE uint32_t Flatten::flattenCubicScalar(const SkPoint pts[4]) {
-    uint32_t numQuads = estimate_num_quads_from_cubic(pts);
+    uint32_t numQuads = estimate_num_quads_from_cubic(pts, kInvCubicErrThreshold);
     fContext.fNumQuads = numQuads;
     static constexpr float kHalfOverN[kMaxQuadsFromCubic + 1] = {
         0.0f,
@@ -431,7 +345,7 @@ SK_ALWAYS_INLINE uint32_t Flatten::flattenCubicScalar(const SkPoint pts[4]) {
         fContext.fEvenPts[i + 1] = p2;
 
         SkPoint quad[3] = {p0, p1, p2};
-        FlattenParams params = estimate_lines_from_quad(quad, kSqrtQuadFromCubicTol);
+        FlattenParams params = estimate_lines_from_quad(quad, kSqrtQuadTol);
 
         fContext.fA0[i] = params.fA0;
         fContext.fDa[i] = params.fDa;
@@ -445,7 +359,7 @@ SK_ALWAYS_INLINE uint32_t Flatten::flattenCubicScalar(const SkPoint pts[4]) {
     }
 
     uint32_t numSegments = std::max<uint32_t>(
-        1u, static_cast<uint32_t>(std::ceil(0.5 * curvatureIntegralSum / kSqrtQuadFromCubicTol)));
+        1u, static_cast<uint32_t>(std::ceil(0.5 * curvatureIntegralSum / kSqrtQuadTol)));
     uint32_t targetLen = numSegments + 4;
     fContext.fFlattenedCubics.resize(targetLen);
 
@@ -478,7 +392,7 @@ SK_ALWAYS_INLINE uint32_t Flatten::flattenCubicScalar(const SkPoint pts[4]) {
             for (uint32_t j = 0; j < dn; ++j) {
                 float x = x0 + j * dx;
                 float a = a0 + da * x;
-                float u = approx_parabola_inv_integral(a);
+                float u = approx_parabola_inv_integral<double>(a);
                 float t = (u - u0) * uScale;
 
                 float mt = 1.0f - t;
@@ -519,7 +433,7 @@ SK_ALWAYS_INLINE void Flatten::flattenQuadSimd(const SkPoint pts[3], Polyline* p
         skvx::float8 x = (kIota2 + skvx::float8(static_cast<float>(i))) * step;
 
         skvx::float8 a = skvx::fma(vDa, x, vA0);
-        skvx::float8 u = approx_parabola_inv_integral_simd(a);
+        skvx::float8 u = approx_parabola_inv_integral(a);
         skvx::float8 t = (u - vU0) * vUScale;
 
         skvx::float8 p = skvx::fma(skvx::fma(A, t, B), t, C);
@@ -537,8 +451,8 @@ SK_ALWAYS_INLINE void Flatten::flattenQuadSimd(const SkPoint pts[3], Polyline* p
     polyline->appendPoint(pts[2]);
 }
 
-SK_ALWAYS_INLINE void Flatten::evalCubicsSimd(const SkPoint pts[4], uint32_t numQuads) {
-    fContext.fNumQuads = numQuads;
+SK_ALWAYS_INLINE void Flatten::evalCubicsSimd(const SkPoint pts[4], uint32_t numQuads,
+                                              uint32_t startIdx) {
     float dt = 0.5f / numQuads;
 
     skvx::float8 p0 = splat_pt_simd(pts[0]);
@@ -555,8 +469,8 @@ SK_ALWAYS_INLINE void Flatten::evalCubicsSimd(const SkPoint pts[4], uint32_t num
     skvx::float8 t = step;
     skvx::float8 tInc(4.0f * dt);
 
-    float* evenPts = reinterpret_cast<float*>(fContext.fEvenPts.data());
-    float* oddPts = reinterpret_cast<float*>(fContext.fOddPts.data());
+    float* evenPts = reinterpret_cast<float*>(fContext.fEvenPts.data()) + startIdx * 2;
+    float* oddPts = reinterpret_cast<float*>(fContext.fOddPts.data()) + startIdx * 2;
 
     uint32_t loopCount = (numQuads + 1) / 2;
     for (uint32_t i = 0; i < loopCount; ++i) {
@@ -569,6 +483,7 @@ SK_ALWAYS_INLINE void Flatten::evalCubicsSimd(const SkPoint pts[4], uint32_t num
     p3.store(evenPts + numQuads * 2);
 }
 
+template <double kSqrtQuadTol>
 SK_ALWAYS_INLINE void Flatten::estimateLinesFromQuadSimd() {
     uint32_t numQuads = fContext.fNumQuads;
     const float* evenPts = reinterpret_cast<const float*>(fContext.fEvenPts.data());
@@ -605,8 +520,8 @@ SK_ALWAYS_INLINE void Flatten::estimateLinesFromQuadSimd() {
         skvx::float4 ddHypot = skvx::sqrt(ddSq);
         skvx::float4 scale = (cross * cross) / (ddHypot * ddSq);
 
-        skvx::float4 a0 = approx_parabola_integral_simd(x0);
-        skvx::float4 a2 = approx_parabola_integral_simd(x2);
+        skvx::float4 a0 = approx_parabola_integral(x0);
+        skvx::float4 a2 = approx_parabola_integral(x2);
         skvx::float4 da = a2 - a0;
         skvx::float4 absDa = skvx::abs(da);
         skvx::float4 sqrtScale = skvx::sqrt(scale);
@@ -616,21 +531,23 @@ SK_ALWAYS_INLINE void Flatten::estimateLinesFromQuadSimd() {
         skvx::int4 mask = (signX0 == signX2);
 
         skvx::float4 nonCusp = absDa * sqrtScale;
-        skvx::float4 xMin = static_cast<float>(kSqrtQuadFromCubicTol) / sqrtScale;
-        skvx::float4 approxInt = approx_parabola_integral_simd(xMin);
-        skvx::float4 cusp = (static_cast<float>(kSqrtQuadFromCubicTol) * absDa) / approxInt;
+        skvx::float4 xMin = static_cast<float>(kSqrtQuadTol) / sqrtScale;
+        skvx::float4 approxInt = approx_parabola_integral(xMin);
+        skvx::float4 cusp = (static_cast<float>(kSqrtQuadTol) * absDa) / approxInt;
 
         skvx::float4 valRaw = skvx::if_then_else(mask, nonCusp, cusp);
         valRaw = skvx::if_then_else(collinearMask, skvx::float4(0.0f), valRaw);
         skvx::int4 finiteMask = is_finite_simd(valRaw);
         skvx::float4 val = skvx::if_then_else(finiteMask, valRaw, skvx::float4(0.0f));
 
-        skvx::float8 u0U2 = approx_parabola_inv_integral_simd(skvx::join(a0, a2));
+        skvx::float8 u0U2 = approx_parabola_inv_integral(skvx::join(a0, a2));
         skvx::float4 u0 = u0U2.lo;
         skvx::float4 u2 = u0U2.hi;
         skvx::float4 uScale = 1.0f / (u2 - u0);
         u0 = skvx::if_then_else(collinearMask, skvx::float4(0.0f), u0);
         uScale = skvx::if_then_else(collinearMask, skvx::float4(1.0f), uScale);
+        a0 = skvx::if_then_else(collinearMask, skvx::float4(0.0f), a0);
+        da = skvx::if_then_else(collinearMask, skvx::float4(0.0f), da);
 
         a0.store(fContext.fA0.data() + i * 4);
         da.store(fContext.fDa.data() + i * 4);
@@ -659,7 +576,7 @@ SK_ALWAYS_INLINE void Flatten::outputLinesFromQuadSimd(
 
     uint32_t chunks = (numSegments + 3) / 4;
     for (uint32_t j = 0; j < chunks; ++j) {
-        skvx::float8 u = approx_parabola_inv_integral_simd(a);
+        skvx::float8 u = approx_parabola_inv_integral(a);
         skvx::float8 t = (u - u0) * uScale;
         skvx::float8 p = skvx::fma(skvx::fma(A, t, B), t, C);
 
@@ -668,13 +585,27 @@ SK_ALWAYS_INLINE void Flatten::outputLinesFromQuadSimd(
     }
 }
 
+template <double kSqrtQuadTol>
 uint32_t Flatten::flattenCubicSimd(const SkPoint pts[4]) {
-    uint32_t numQuads = estimate_num_quads_from_cubic(pts);
-    this->evalCubicsSimd(pts, numQuads);
-    this->estimateLinesFromQuadSimd();
+    const SkPoint(*cubic)[4] = reinterpret_cast<const SkPoint(*)[4]>(pts);
+    return this->flattenCubicsSimd<kSqrtQuadTol>({cubic, 1});
+}
+
+template <double kSqrtQuadTol>
+uint32_t Flatten::flattenCubicsSimd(SkSpan<const SkPoint[4]> cubics) {
+    uint32_t totalQuads = 0;
+    for (size_t i = 0; i < cubics.size(); ++i) {
+        uint32_t numQuads = estimate_num_quads_from_cubic(cubics[i], kInvCubicErrThreshold);
+        this->evalCubicsSimd(cubics[i], numQuads, totalQuads);
+        totalQuads += numQuads;
+    }
+    SkASSERT(totalQuads <= kMaxQuadsInCtx);
+    fContext.fNumQuads = totalQuads;
+
+    this->estimateLinesFromQuadSimd<kSqrtQuadTol>();
 
     float curvatureIntegralSum = 0.0f;
-    for (uint32_t i = 0; i < numQuads; ++i) {
+    for (uint32_t i = 0; i < totalQuads; ++i) {
         float val = std::max(fContext.fCurvatureIntegral[i], static_cast<float>(kEpsilonF));
         fContext.fCurvatureIntegral[i] = val;
         curvatureIntegralSum += val;
@@ -682,7 +613,7 @@ uint32_t Flatten::flattenCubicSimd(const SkPoint pts[4]) {
 
     uint32_t numSegments = std::max<uint32_t>(
             1,
-            static_cast<uint32_t>(std::ceil(0.5f * curvatureIntegralSum / kSqrtQuadFromCubicTol)));
+            static_cast<uint32_t>(std::ceil(0.5f * curvatureIntegralSum / kSqrtQuadTol)));
     uint32_t targetLen = numSegments + 4;
     fContext.fFlattenedCubics.resize(targetLen);
 
@@ -692,7 +623,7 @@ uint32_t Flatten::flattenCubicSimd(const SkPoint pts[4]) {
     uint32_t lastN = 0;
     float x0Base = 0.0f;
 
-    for (uint32_t i = 0; i < numQuads; ++i) {
+    for (uint32_t i = 0; i < totalQuads; ++i) {
         float val = fContext.fCurvatureIntegral[i];
         cumulativeCurvature += val;
         float thisN = cumulativeCurvature * stepRecip;
@@ -708,133 +639,232 @@ uint32_t Flatten::flattenCubicSimd(const SkPoint pts[4]) {
         lastN = static_cast<uint32_t>(thisNNext);
     }
 
-    fContext.fFlattenedCubics[numSegments] = fContext.fEvenPts[numQuads];
+    fContext.fFlattenedCubics[numSegments] = fContext.fEvenPts[totalQuads];
     return numSegments + 1;
 }
 
-void Flatten::processPathsSimd(
-        const SkPath& path, const SkMatrix& ctm, float width, float height, Polyline* polyline) {
+template <bool kShouldCull, bool kShouldSimplify>
+SK_ALWAYS_INLINE void Flatten::processPathsSimdImpl(
+        const SkPath& path, const SkMatrix& ctm, const SkIRect& clip, Polyline* polyline) {
     fContext.fFlattenedCubics.clear();
 
-    auto processQuad = [this, width, height, polyline](const SkPoint pts[3]) {
-        skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[2].fX); // Duplicate last pt
-        skvx::float4 Y(pts[0].fY, pts[1].fY, pts[2].fY, pts[2].fY);
-        if (skvx::all(X > width) || skvx::all(Y < 0.0f) || skvx::all(Y > height)) {
-            return;
-        }
-        if (skvx::all(X < 0.0f) ||
-            is_within_dist_sq(pts[1], pts[0], pts[2], kQuadSubdivThreshold)) {
-            polyline->appendPoint(pts[2]);
-        } else {
-            // Note: testing shows that the scalar function is *slightly* faster here, probably
-            // because most quads don't produce enough segments to make simd worth it.
-            this->flattenQuadScalar(pts, polyline);
-        }
-    };
-
-    // TODO (thomsmit): this could probably simd-fied a little more.
-    auto processConic = [this, width, height, polyline](const SkPoint pts[3], float weight) {
-        skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[2].fX); // Duplicate last pt
-        skvx::float4 Y(pts[0].fY, pts[1].fY, pts[2].fY, pts[2].fY);
-        if (skvx::all(X > width) || skvx::all(Y < 0.0f) || skvx::all(Y > height)) {
-            return;
-        }
-        if (skvx::all(X < 0.0f) ||
-            is_within_dist_sq(pts[1], pts[0], pts[2], kQuadSubdivThreshold)) {
-            polyline->appendPoint(pts[2]);
-        } else {
-            const SkPoint* quadPts = fConicToQuad.computeQuads(pts, weight, kQuadErrTolerance);
-            int quadCount = fConicToQuad.countQuads();
-            for (int i = 0; i < quadCount; ++i) {
-                this->flattenQuadSimd(&quadPts[i * 2], polyline);
+    auto processQuad = [&](const SkPoint pts[3], bool needStartPt) -> bool {
+        if constexpr (kShouldCull) {
+            skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[2].fX); // Duplicate last pt
+            skvx::float4 Y(pts[0].fY, pts[1].fY, pts[2].fY, pts[2].fY);
+            if (skvx::all(X > clip.right()) || skvx::all(Y < clip.top()) ||
+                skvx::all(Y > clip.bottom())) {
+                return false;
             }
         }
+        if (needStartPt) {
+            polyline->appendPoint(pts[0]);
+        }
+        if constexpr (kShouldSimplify) {
+            skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[2].fX);
+            if (skvx::all(X < clip.left()) ||
+                is_within_dist_sq(pts[1], pts[0], pts[2], kQuadSubdivThreshold)) {
+                polyline->appendPoint(pts[2]);
+                return true;
+            }
+        }
+        // Note: testing shows that the scalar function is *slightly* faster here, probably
+        // because most quads don't produce enough segments to make simd worth it.
+        this->flattenQuadScalar(pts, polyline);
+        return true;
     };
 
-    auto processCubic = [this, width, height, polyline](const SkPoint pts[4]) {
-        skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[3].fX);
-        skvx::float4 Y(pts[0].fY, pts[1].fY, pts[2].fY, pts[3].fY);
-        if (skvx::all(X > width) || skvx::all(Y < 0.0f) || skvx::all(Y > height)) {
-            return;
+    auto processConic = [&](const SkPoint pts[3], float weight, bool needStartPt) -> bool {
+        if constexpr (kShouldCull) {
+            // Cull if completely outside the viewport
+            skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[2].fX); // Duplicate last pt
+            skvx::float4 Y(pts[0].fY, pts[1].fY, pts[2].fY, pts[2].fY);
+
+            if (skvx::all(X > clip.right()) || skvx::all(Y < clip.top()) ||
+                skvx::all(Y > clip.bottom())) {
+                return false;
+            }
         }
-        if (skvx::all(X < 0.0f) ||
-            (is_within_dist_sq(pts[1], pts[0], pts[3], kCubicSubdivThreshold) &&
-             is_within_dist_sq(pts[2], pts[0], pts[3], kCubicSubdivThreshold))) {
-            polyline->appendPoint(pts[3]);
-        } else {
-            uint32_t numSegments = this->flattenCubicSimd(pts);
-            polyline->appendPoints(SkSpan(fContext.fFlattenedCubics.data() + 1, numSegments - 1));
+        if (needStartPt) {
+            polyline->appendPoint(pts[0]);
         }
+
+        if constexpr (kShouldSimplify) {
+            // Simplify if completely to the left or visually a line
+            skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[2].fX);
+            if (skvx::all(X < clip.left()) ||
+                is_within_dist_sq(pts[1], pts[0], pts[2], kQuadSubdivThreshold)) {
+                polyline->appendPoint(pts[2]);
+                return true;
+            }
+        }
+
+        SkPoint cubics[kMaxCubicsFromConic][4];
+        uint32_t numCubics = split_conic_to_cubics(pts, weight, kInvConicToCubicTol, cubics);
+
+        uint32_t numSegments = this->flattenCubicsSimd<kSqrtQuadFromCubicTolForConic>(
+                {cubics, (size_t)numCubics});
+        polyline->appendPoints(SkSpan(fContext.fFlattenedCubics.data() + 1, numSegments - 1));
+        return true;
+    };
+
+    auto processCubic = [&](const SkPoint pts[4], bool needStartPt) -> bool {
+        if constexpr (kShouldCull) {
+            skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[3].fX);
+            skvx::float4 Y(pts[0].fY, pts[1].fY, pts[2].fY, pts[3].fY);
+            if (skvx::all(X > clip.right()) || skvx::all(Y < clip.top()) ||
+                skvx::all(Y > clip.bottom())) {
+                return false;
+            }
+        }
+        if (needStartPt) {
+            polyline->appendPoint(pts[0]);
+        }
+        if constexpr (kShouldSimplify) {
+            skvx::float4 X(pts[0].fX, pts[1].fX, pts[2].fX, pts[3].fX);
+            if (skvx::all(X < clip.left()) ||
+                (is_within_dist_sq(pts[1], pts[0], pts[3], kCubicSubdivThreshold) &&
+                 is_within_dist_sq(pts[2], pts[0], pts[3], kCubicSubdivThreshold))) {
+                polyline->appendPoint(pts[3]);
+                return true;
+            }
+        }
+        uint32_t numSegments = this->flattenCubicSimd<kSqrtQuadFromCubicTol>(pts);
+        polyline->appendPoints(SkSpan(fContext.fFlattenedCubics.data() + 1, numSegments - 1));
+        return true;
     };
 
     if (ctm.isIdentity()) {
-        processPathsImpl<true>(path, ctm, polyline, processQuad, processConic, processCubic);
+        processPathsImpl</*kIsIdentity=*/true, kShouldCull>(
+                path, ctm, clip, polyline, processQuad, processConic, processCubic);
     } else {
-        processPathsImpl<false>(path, ctm, polyline, processQuad, processConic, processCubic);
+        processPathsImpl</*kIsIdentity=*/false, kShouldCull>(
+                path, ctm, clip, polyline, processQuad, processConic, processCubic);
     }
 }
 
-void Flatten::processPathsScalar(
-        const SkPath& path, const SkMatrix& ctm, float width, float height, Polyline* polyline) {
+template <bool kShouldCull, bool kShouldSimplify>
+SK_ALWAYS_INLINE void Flatten::processPathsScalarImpl(
+        const SkPath& path, const SkMatrix& ctm, const SkIRect& clip, Polyline* polyline) {
     fContext.fFlattenedCubics.clear();
 
-    auto processQuad = [this, width, height, polyline](const SkPoint pts[3]) {
-        if (is_completely_culled<3>(pts, width, height)) {
+    auto processQuad = [&](const SkPoint pts[3], bool needStartPt) -> bool {
+        if constexpr (kShouldCull) {
             // If the quad is completely top, right, or bottom of the viewport, cull.
-            return;
+            if (is_completely_culled<3>(pts, clip)) {
+                return false;
+            }
         }
-        if (is_completely_left<3>(pts) ||
-            is_within_dist_sq(pts[1], pts[0], pts[2], kQuadSubdivThreshold)) {
+        if (needStartPt) {
+            polyline->appendPoint(pts[0]);
+        }
+        if constexpr (kShouldSimplify) {
             // If the quad is visually a line or completely left of the viewport, simplify.
-            polyline->appendPoint(pts[2]);
-        } else {
-            this->flattenQuadScalar(pts, polyline);
+            if (is_completely_left<3>(pts, clip) ||
+                is_within_dist_sq(pts[1], pts[0], pts[2], kQuadSubdivThreshold)) {
+                polyline->appendPoint(pts[2]);
+                return true;
+            }
         }
+        this->flattenQuadScalar(pts, polyline);
+        return true;
     };
 
-    auto processConic = [this, width, height, polyline](const SkPoint pts[3], float weight) {
-        if (is_completely_culled<3>(pts, width, height)) {
+    auto processConic = [&](const SkPoint pts[3], float weight, bool needStartPt) -> bool {
+        if constexpr (kShouldCull) {
             // If the conic is completely top, right, or bottom of the viewport, cull.
-            return;
+            if (is_completely_culled<3>(pts, clip)) {
+                return false;
+            }
         }
-        if (is_completely_left<3>(pts) ||
-            is_within_dist_sq(pts[1], pts[0], pts[2], kQuadSubdivThreshold)) {
+        if (needStartPt) {
+            polyline->appendPoint(pts[0]);
+        }
+        if constexpr (kShouldSimplify) {
             // If the conic is visually a line or completely left of the viewport, simplify.
             // Note: A low weight can produce a visually flat conic even if the control point is far
             // away, causing a false negative. This is acceptable as we fall back to subdivision.
-            polyline->appendPoint(pts[2]);
-        } else {
-            const SkPoint* quadPts = fConicToQuad.computeQuads(pts, weight, kQuadErrTolerance);
-            int quadCount = fConicToQuad.countQuads();
-            for (int i = 0; i < quadCount; ++i) {
-                this->flattenQuadScalar(&quadPts[i * 2], polyline);
+            if (is_completely_left<3>(pts, clip) ||
+                is_within_dist_sq(pts[1], pts[0], pts[2], kQuadSubdivThreshold)) {
+                polyline->appendPoint(pts[2]);
+                return true;
             }
         }
+        const SkPoint* quadPts = fConicToQuad.computeQuads(pts, weight, kQuadErrTolerance);
+        int quadCount = fConicToQuad.countQuads();
+        for (int i = 0; i < quadCount; ++i) {
+            this->flattenQuadScalar(&quadPts[i * 2], polyline);
+        }
+        return true;
     };
 
-    auto processCubic = [this, width, height, polyline](const SkPoint pts[4]) {
-        if (is_completely_culled<4>(pts, width, height)) {
+    auto processCubic = [&](const SkPoint pts[4], bool needStartPt) -> bool {
+        if constexpr (kShouldCull) {
             // If the cubic is completely top, right, or bottom of the viewport, cull.
-            return;
+            if (is_completely_culled<4>(pts, clip)) {
+                return false;
+            }
         }
-        if (is_completely_left<4>(pts) ||
-            (is_within_dist_sq(pts[1], pts[0], pts[3], kCubicSubdivThreshold) &&
-             is_within_dist_sq(pts[2], pts[0], pts[3], kCubicSubdivThreshold))) {
+        if (needStartPt) {
+            polyline->appendPoint(pts[0]);
+        }
+        if constexpr (kShouldSimplify) {
             // If the cubic is visually a line or completely left of the viewport, simplify.
-            polyline->appendPoint(pts[3]);
-        } else {
-            uint32_t numSegments = this->flattenCubicScalar(pts);
-            polyline->appendPoints(SkSpan(fContext.fFlattenedCubics.data() + 1, numSegments - 1));
+            if (is_completely_left<4>(pts, clip) ||
+                (is_within_dist_sq(pts[1], pts[0], pts[3], kCubicSubdivThreshold) &&
+                 is_within_dist_sq(pts[2], pts[0], pts[3], kCubicSubdivThreshold))) {
+                polyline->appendPoint(pts[3]);
+                return true;
+            }
         }
+        uint32_t numSegments = this->flattenCubicScalar<kSqrtQuadFromCubicTol>(pts);
+        polyline->appendPoints(SkSpan(fContext.fFlattenedCubics.data() + 1, numSegments - 1));
+        return true;
     };
 
     if (ctm.isIdentity()) {
-        processPathsImpl</*kIsIdentity=*/true>(
-                path, ctm, polyline, processQuad, processConic, processCubic);
+        processPathsImpl</*kIsIdentity=*/true, kShouldCull>(
+                path, ctm, clip, polyline, processQuad, processConic, processCubic);
     } else {
-        processPathsImpl</*kIsIdentity=*/false>(
-                path, ctm, polyline, processQuad, processConic, processCubic);
+        processPathsImpl</*kIsIdentity=*/false, kShouldCull>(
+                path, ctm, clip, polyline, processQuad, processConic, processCubic);
     }
 }
+
+void Flatten::processPathsSimd(
+        const SkPath& path, const SkMatrix& ctm, const SkIRect& clip, Polyline* polyline) {
+    this->processPathsSimdImpl</*kShouldCull=*/true, /*kShouldSimplify=*/true>(
+            path, ctm, clip, polyline);
+}
+
+void Flatten::processPathsScalar(
+        const SkPath& path, const SkMatrix& ctm, const SkIRect& clip, Polyline* polyline) {
+    this->processPathsScalarImpl</*kShouldCull=*/true, /*kShouldSimplify=*/true>(
+            path, ctm, clip, polyline);
+}
+
+#if defined(GPU_TEST_UTILS)
+void Flatten::processPathsSimdTest(
+        const SkPath& path, const SkMatrix& ctm, const SkIRect& clip, Polyline* polyline) {
+    this->processPathsSimdImpl</*kShouldCull=*/false, /*kShouldSimplify=*/false>(
+            path, ctm, clip, polyline);
+}
+
+void Flatten::processPathsScalarTest(
+        const SkPath& path, const SkMatrix& ctm, const SkIRect& clip, Polyline* polyline) {
+    this->processPathsScalarImpl</*kShouldCull=*/false, /*kShouldSimplify=*/false>(
+            path, ctm, clip, polyline);
+}
+
+void Flatten::processPathsSimdTest(
+        const SkPath& path, const SkMatrix& ctm, float width, float height, Polyline* polyline) {
+    this->processPathsSimdTest(path, ctm, SkIRect::MakeWH(width, height), polyline);
+}
+
+void Flatten::processPathsScalarTest(
+        const SkPath& path, const SkMatrix& ctm, float width, float height, Polyline* polyline) {
+    this->processPathsScalarTest(path, ctm, SkIRect::MakeWH(width, height), polyline);
+}
+#endif
 
 }  // namespace skgpu::graphite

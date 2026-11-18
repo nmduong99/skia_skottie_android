@@ -22,7 +22,6 @@
 #include "src/core/SkRectPriv.h"
 #include "src/core/SkScaleToSides.h"
 #include "src/core/SkStringUtils.h"
-#include "src/utils/SkFloatUtils.h"
 
 #include <algorithm>
 #include <cstring>
@@ -68,6 +67,8 @@ void SkRRect::setRectXY(const SkRect& rect, SkScalar xRad, SkScalar yRad) {
         SkASSERT(scale < SK_Scalar1);
         xRad *= scale;
         yRad *= scale;
+        xRad = std::min(xRad, SkRectPriv::HalfWidth(fRect));
+        yRad = std::min(yRad, SkRectPriv::HalfHeight(fRect));
     }
 
     if (xRad <= 0 || yRad <= 0) {
@@ -80,13 +81,8 @@ void SkRRect::setRectXY(const SkRect& rect, SkScalar xRad, SkScalar yRad) {
         fRadii[i].set(xRad, yRad);
     }
     fType = kSimple_Type;
-    if (xRad >= (fRect.width() / 2.f) && yRad >= (fRect.height() / 2.f)) {
+    if (xRad >= SkRectPriv::HalfWidth(fRect) && yRad >= SkRectPriv::HalfHeight(fRect)) {
         fType = kOval_Type;
-        xRad = SkRectPriv::HalfWidth(fRect);
-        yRad = SkRectPriv::HalfHeight(fRect);
-        for (int i = 0; i < 4; ++i) {
-            fRadii[i].set(xRad, yRad);
-        }
     }
 
     SkASSERT(this->isValid());
@@ -213,11 +209,6 @@ void SkRRect::setRectRadii(const SkRect& rect, const SkVector radii[4]) {
     }
 
     this->scaleRadii();
-
-    if (!this->isValid()) {
-        this->setRect(rect);
-        return;
-    }
 }
 
 bool SkRRect::initializeRect(const SkRect& rect) {
@@ -274,12 +265,10 @@ bool SkRRect::scaleRadii() {
     flush_to_zero(fRadii[2].fX, fRadii[3].fX);
     flush_to_zero(fRadii[3].fY, fRadii[0].fY);
 
-    if (scale < 1.0) {
-        SkScaleToSides::AdjustRadii(width,  scale, &fRadii[0].fX, &fRadii[1].fX);
-        SkScaleToSides::AdjustRadii(height, scale, &fRadii[1].fY, &fRadii[2].fY);
-        SkScaleToSides::AdjustRadii(width,  scale, &fRadii[2].fX, &fRadii[3].fX);
-        SkScaleToSides::AdjustRadii(height, scale, &fRadii[3].fY, &fRadii[0].fY);
-    }
+    SkScaleToSides::AdjustRadii(scale, &fRadii[0].fX, &fRadii[1].fX, fRect.fLeft, fRect.fRight);
+    SkScaleToSides::AdjustRadii(scale, &fRadii[1].fY, &fRadii[2].fY, fRect.fTop, fRect.fBottom);
+    SkScaleToSides::AdjustRadii(scale, &fRadii[3].fX, &fRadii[2].fX, fRect.fLeft, fRect.fRight);
+    SkScaleToSides::AdjustRadii(scale, &fRadii[0].fY, &fRadii[3].fY, fRect.fTop, fRect.fBottom);
 
     // adjust radii may set x or y to zero; set companion to zero as well
     clamp_to_zero(fRadii);
@@ -287,8 +276,7 @@ bool SkRRect::scaleRadii() {
     // May be simple, oval, or complex, or become a rect/empty if the radii adjustment made them 0
     this->computeType();
 
-    // TODO:  Why can't we assert this here?
-    //SkASSERT(this->isValid());
+    SkASSERT(this->isValid());
 
     return scale < 1.0;
 }
@@ -371,12 +359,8 @@ bool SkRRectPriv::IsRelativelyCircular(float rx, float ry, float tolerance) {
     // `tolerance` of 1.0, but this is equivalent to comparing the absolute difference between
     // `rx` and `ry` to `tolerance` multiplied by the largest radii. We also consider the case
     // where both `rx` and `ry` are less than tolerance to be "circular" with a radius of 0.
-#if defined(SK_GRAPHITE_USE_LEGACY_RRECT_CLIP_SHADER)
-    return std::abs(rx - ry) <= tolerance * std::max(rx, ry);
-#else
     return (rx <= tolerance && ry <= tolerance) ||
            std::abs(rx - ry) <= tolerance * std::max(rx, ry);
-#endif
 }
 
 bool SkRRectPriv::AllCornersRelativelyCircular(const SkRRect& rr, float tolerance) {
@@ -384,6 +368,23 @@ bool SkRRectPriv::AllCornersRelativelyCircular(const SkRRect& rr, float toleranc
            IsRelativelyCircular(rr.fRadii[1].fX, rr.fRadii[1].fY, tolerance) &&
            IsRelativelyCircular(rr.fRadii[2].fX, rr.fRadii[2].fY, tolerance) &&
            IsRelativelyCircular(rr.fRadii[3].fX, rr.fRadii[3].fY, tolerance);
+}
+
+bool SkRRect::contains(const SkPoint& point) const {
+    if (!this->getBounds().contains(point.fX, point.fY)) {
+        // If 'point' isn't contained by the RR's bounds then the RR definitely
+        // doesn't contain it.
+        return false;
+    }
+
+    if (this->isRect()) {
+        // The prior test was sufficient.
+        return true;
+    }
+
+    // At this point we know `point` is inside the bounds of this RR. Check to
+    // see it is inside all the curves.
+    return this->checkCornerContainment(point.fX, point.fY);
 }
 
 bool SkRRect::contains(const SkRect& rect) const {
@@ -440,7 +441,8 @@ void SkRRect::computeType() {
     }
 
     if (allRadiiEqual) {
-        if (fRadii[0].fX >= (fRect.width() / 2.f) && fRadii[0].fY >= (fRect.height() / 2.f)) {
+        if (fRadii[0].fX >= SkRectPriv::HalfWidth(fRect) &&
+            fRadii[0].fY >= SkRectPriv::HalfHeight(fRect)) {
             fType = kOval_Type;
             for (int i = 0; i < 4; ++i) {
                 fRadii[i].set(SkRectPriv::HalfWidth(fRect), SkRectPriv::HalfHeight(fRect));
@@ -458,10 +460,7 @@ void SkRRect::computeType() {
         fType = kComplex_Type;
     }
 
-    if (!this->isValid()) {
-        this->setRect(this->rect());
-        SkASSERT(this->isValid());
-    }
+    SkASSERT(this->isValid());
 }
 
 std::optional<SkRRect> SkRRect::transform(const SkMatrix& matrix) const {
@@ -481,13 +480,16 @@ std::optional<SkRRect> SkRRect::transform(const SkMatrix& matrix) const {
         return {};
     }
 
+    if (this->isEmpty()) {
+        return MakeEmpty();
+    }
+
     const SkRect newRect = matrix.mapRect(fRect);
-    if (!newRect.isFinite()) {
+    if (!newRect.isFinite() || newRect.isEmpty()) {
         return {};
     }
 
     switch (this->getType()) {
-        case kEmpty_Type: return MakeEmpty();
         case kRect_Type:  return MakeRect(newRect);
         case kOval_Type:  return MakeOval(newRect);
         default:
@@ -547,8 +549,8 @@ bool SkRRect::transform(const SkMatrix& matrix, SkRRect* dst) const {
     }
     if (kOval_Type == fType) {
         for (int i = 0; i < 4; ++i) {
-            dst->fRadii[i].fX = newRect.width() / 2.f;
-            dst->fRadii[i].fY = newRect.height() / 2.f;
+            dst->fRadii[i].fX = SkRectPriv::HalfWidth(newRect);
+            dst->fRadii[i].fY = SkRectPriv::HalfHeight(newRect);
         }
         SkASSERT(dst->isValid());
         return true;
@@ -625,7 +627,7 @@ bool SkRRect::transform(const SkMatrix& matrix, SkRRect* dst) const {
 
     dst->scaleRadii();
 
-    if (!AreRectAndRadiiValid(dst->fRect, dst->fRadii)) {
+    if (!SkRRectPriv::AreRectAndRadiiValid(dst->fRect, dst->fRadii)) {
         return false;
     }
 
@@ -677,6 +679,21 @@ void SkRRect::inset(SkScalar dx, SkScalar dy, SkRRect* dst) const {
         }
     }
     dst->setRectRadii(r, radii);
+}
+
+void SkRRect::offset(SkScalar dx, SkScalar dy) {
+    // we need to confirm rect is finite and not empty so we can reuse the checks within
+    // initializeRect
+    if (!this->initializeRect(fRect.makeOffset(dx, dy))) {
+        return;
+    }
+    if (fType == kOval_Type) {
+        this->setOval(fRect);
+        return;
+    }
+    if (!SkRRectPriv::AreRectAndRadiiValid(fRect, fRadii)) {
+        this->setRectRadii(fRect, fRadii);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -737,16 +754,24 @@ void SkRRect::dump(bool asHex) const { SkDebugf("%s\n", this->dumpToString(asHex
 
 ///////////////////////////////////////////////////////////////////////////////
 
-/**
- *  We need all combinations of predicates to be true to have a "safe" radius value.
- */
-static bool are_radius_check_predicates_valid(SkScalar rad, SkScalar min, SkScalar max) {
-    return (min <= max) && (rad <= max - min) && (min + rad <= max) && (max - rad >= min) &&
-           rad >= 0;
+static bool are_radii_predicates_valid(SkScalar radiusFromMin,
+                                       SkScalar radiusFromMax,
+                                       SkScalar minCoord,
+                                       SkScalar maxCoord) {
+    if (minCoord > maxCoord || radiusFromMin < 0 || radiusFromMax < 0) {
+        return false;
+    }
+
+    const SkScalar limit = maxCoord - minCoord;
+    const SkScalar sum = radiusFromMin + radiusFromMax;
+    const SkScalar ptFromMin = minCoord + radiusFromMin;
+    const SkScalar ptFromMax = maxCoord - radiusFromMax;
+
+    return sum <= limit && minCoord <= ptFromMax && ptFromMin <= maxCoord;
 }
 
 bool SkRRect::isValid() const {
-    if (!AreRectAndRadiiValid(fRect, fRadii)) {
+    if (!SkRRectPriv::AreRectAndRadiiValid(fRect, fRadii)) {
         return false;
     }
 
@@ -784,25 +809,15 @@ bool SkRRect::isValid() const {
                 return false;
             }
             break;
-        case kOval_Type: {
-                if (fRect.isEmpty() || allRadiiZero || !allRadiiSame || allCornersSquare) {
+        case kOval_Type:
+            if (fRect.isEmpty() || allRadiiZero || !allRadiiSame || allCornersSquare) {
+                return false;
+            }
+
+            for (int i = 0; i < 4; ++i) {
+                if (fRadii[i].fX != SkRectPriv::HalfWidth(fRect) ||
+                    fRadii[i].fY != SkRectPriv::HalfHeight(fRect)) {
                     return false;
-                }
-
-                float desiredWidthVal = SkRectPriv::HalfWidth(fRect);
-                float desiredHeightVal = SkRectPriv::HalfHeight(fRect);
-                const SkFloatingPoint<float, 4> desiredWidth(desiredWidthVal);
-                const SkFloatingPoint<float, 4> desiredHeight(desiredHeightVal);
-
-                for (int i = 0; i < 4; ++i) {
-                    const SkFloatingPoint<float, 4> x(fRadii[i].fX), y(fRadii[i].fY);
-                    bool xMatches = SkScalarNearlyEqual(fRadii[i].fX, desiredWidthVal) ||
-                                    x.AlmostEquals(desiredWidth);
-                    bool yMatches = SkScalarNearlyEqual(fRadii[i].fY, desiredHeightVal) ||
-                                    y.AlmostEquals(desiredHeight);
-                    if (!xMatches || !yMatches) {
-                        return false;
-                    }
                 }
             }
             break;
@@ -828,18 +843,28 @@ bool SkRRect::isValid() const {
     return true;
 }
 
-bool SkRRect::AreRectAndRadiiValid(const SkRect& rect, const SkVector radii[4]) {
+bool SkRRectPriv::AreRectAndRadiiValid(const SkRect& rect, const SkVector radii[4]) {
     if (!rect.isFinite() || !rect.isSorted()) {
         return false;
     }
-    for (int i = 0; i < 4; ++i) {
-        if (!are_radius_check_predicates_valid(radii[i].fX, rect.fLeft, rect.fRight) ||
-            !are_radius_check_predicates_valid(radii[i].fY, rect.fTop, rect.fBottom)) {
-            return false;
-        }
-    }
-    return true;
+    return are_radii_predicates_valid(radii[SkRRect::kUpperLeft_Corner].fX,
+                                      radii[SkRRect::kUpperRight_Corner].fX,
+                                      rect.fLeft,
+                                      rect.fRight) &&
+           are_radii_predicates_valid(radii[SkRRect::kLowerLeft_Corner].fX,
+                                      radii[SkRRect::kLowerRight_Corner].fX,
+                                      rect.fLeft,
+                                      rect.fRight) &&
+           are_radii_predicates_valid(radii[SkRRect::kUpperLeft_Corner].fY,
+                                      radii[SkRRect::kLowerLeft_Corner].fY,
+                                      rect.fTop,
+                                      rect.fBottom) &&
+           are_radii_predicates_valid(radii[SkRRect::kUpperRight_Corner].fY,
+                                      radii[SkRRect::kLowerRight_Corner].fY,
+                                      rect.fTop,
+                                      rect.fBottom);
 }
+
 ///////////////////////////////////////////////////////////////////////////////
 
 SkRect SkRRectPriv::InnerBounds(const SkRRect& rr) {
@@ -1006,7 +1031,7 @@ SkRRect SkRRectPriv::ConservativeIntersect(const SkRRect& a, const SkRRect& b) {
     // If the radii are scaled, the combination of radii from two adjacent corners doesn't fit.
     // Normally for a regularly constructed SkRRect, we want this scaling, but in this case it means
     // the intersection shape is definitively not a round rect.
-    if (!SkRRect::AreRectAndRadiiValid(intersection.fRect, intersection.fRadii) ||
+    if (!SkRRectPriv::AreRectAndRadiiValid(intersection.fRect, intersection.fRadii) ||
         intersection.scaleRadii()) {
         return SkRRect::MakeEmpty();
     }

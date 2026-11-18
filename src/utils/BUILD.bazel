@@ -8,6 +8,7 @@ licenses(["notice"])
 
 # In own group for exporting to sksl.gni:skslc_deps.
 CORE_SKSLC_FILES = [
+    "SkLogHandler.cpp",
     "SkParse.cpp",
     "SkOSPath.h",
     "SkOSPath.cpp",
@@ -46,6 +47,7 @@ skia_filegroup(
         "SkEventTracer.cpp",
         "SkFloatUtils.h",
         "SkJSONWriter.cpp",
+        "SkLogHandler.cpp",
         "SkMatrix22.cpp",
         "SkNWayCanvas.cpp",
         "SkNullCanvas.cpp",
@@ -70,6 +72,7 @@ skia_filegroup(
     srcs = [
         "SkCanvasStateUtils.cpp",
     ],
+    visibility = ["//dm:__pkg__"],
 )
 
 skia_cc_library(
@@ -82,6 +85,7 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//bench:__pkg__",
         "//src/gpu:__pkg__",
         "//src/gpu/ganesh/gl:__pkg__",
         "//src/gpu/ganesh/vk:__pkg__",
@@ -126,6 +130,7 @@ skia_cc_library(
     ],
     features = ["layering_check"],
     visibility = [
+        "//bench:__pkg__",
         "//src/pdf:__pkg__",
     ],
     deps = [
@@ -173,7 +178,10 @@ skia_cc_library(
     hdrs = ["SkCharToGlyphCache.h"],
     features = ["layering_check"],
     visibility = [
+        "//bench:__pkg__",
+        "//dm:__pkg__",
         "//src/ports:__pkg__",
+        "//tests:__pkg__",
     ],
     deps = [
         "//:core",

@@ -25,16 +25,16 @@
 #include "src/core/SkBlenderBase.h"
 #include "src/gpu/graphite/ContextPriv.h"
 #include "src/gpu/graphite/ContextUtils.h"
-#include "src/gpu/graphite/DrawContext.h"
 #include "src/gpu/graphite/KeyContext.h"
 #include "src/gpu/graphite/PaintParams.h"
 #include "src/gpu/graphite/PaintParamsKey.h"
-#include "src/gpu/graphite/PipelineData.h"
 #include "src/gpu/graphite/RecorderPriv.h"
 #include "src/gpu/graphite/RenderPassDesc.h"
 #include "src/gpu/graphite/Renderer.h"
 #include "src/gpu/graphite/RuntimeEffectDictionary.h"
+#include "src/gpu/graphite/draw/DrawContext.h"
 #include "src/gpu/graphite/geom/Geometry.h"
+#include "src/gpu/graphite/layout/PipelineData.h"
 #include "src/gpu/graphite/precompile/PaintOptionsPriv.h"
 #include "tools/ganesh/GrContextFactory.h"
 #include "tools/graphite/ContextFactory.h"
@@ -317,13 +317,14 @@ sk_sp<DrawContext> get_precompile_draw_context(
                                                     resourceProvider,
                                                     drawSize,
                                                     texInfo,
-                                                    "PrecompileTarget",
-                                                    skgpu::Budgeted::kYes);
+                                                    skgpu::Budgeted::kYes,
+                                                    "PrecompileTarget");
     sk_sp<DrawContext> precompileDrawContext = DrawContext::Make(caps,
                                                                  std::move(target),
                                                                  drawSize,
                                                                  colorInfo,
-                                                                 {});
+                                                                 {},
+                                                                 /*allowUnpremul=*/false);
     return precompileDrawContext;
 }
 
@@ -341,11 +342,10 @@ void fuzz_graphite(Fuzz* fuzz, Context* context, int depth = 9) {
     // Currently, we just use this as a valid parameter for keyContext (will hit asserts otherwise)
     sk_sp<DrawContext> drawContext = get_precompile_draw_context(caps, context);
 
-    FloatStorageManager floatStorageManager;
     PaintParamsKeyBuilder builder(dict);
     PipelineDataGatherer gatherer(layout);
     sk_sp<RuntimeEffectDictionary> rtDict = sk_make_sp<RuntimeEffectDictionary>();
-    KeyContext precompileKeyContext(caps, &floatStorageManager, &builder, &gatherer, dict, rtDict,
+    KeyContext precompileKeyContext(caps, &builder, &gatherer, dict, rtDict,
                                     ci);
 
     DrawTypeFlags kDrawType = DrawTypeFlags::kSimpleShape;
@@ -368,7 +368,6 @@ void fuzz_graphite(Fuzz* fuzz, Context* context, int depth = 9) {
                                 TextureFormat::kRGBA8);
     KeyContext keyContext(recorder.get(),
                           drawContext.get(),
-                          &floatStorageManager,
                           &builder,
                           &gatherer,
                           {},

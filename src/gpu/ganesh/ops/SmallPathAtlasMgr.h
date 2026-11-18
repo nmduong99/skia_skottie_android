@@ -81,6 +81,10 @@ public:
         }
     }
 
+    void onFlushFailed() override {
+        this->reset();
+    }
+
     // This object has the same lifetime as the GrContext so we want it to survive freeGpuResources
     // calls
     bool retainOnFreeGpuResources() override { return true; }
@@ -90,10 +94,12 @@ public:
         return fAtlas->getViews();
     }
 
+    bool hasAtlas() const { return fAtlas != nullptr; }
+
     void deleteCacheEntry(SmallPathShapeData*);
 
 private:
-    SmallPathShapeData* findOrCreate(const SmallPathShapeDataKey&);
+    SmallPathShapeData* findOrCreate(const SmallPathShapeDataKey&, const GrStyledShape&);
 
     void evict(GrPlotLocator) override;
 
