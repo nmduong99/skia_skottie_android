@@ -21,19 +21,20 @@ explicit owner decisions is semantic authority. Local feature docs map implement
 record reconciliations; they do not silently fork schema semantics. Refresh snapshots deliberately,
 review diffs and update the manifest. Do not claim the captured proposal was already implemented.
 
-## Resolved baseline differences
+## Reconciled implementation differences
 
-| Source wording | Verified fact / accepted direction |
+The captured work order preserves pre-implementation wording. Current producer decisions are in
+[HOST_TOOL_NOTES.md](../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md), and
+[feature state](../features/host-render-tool/STATE.md) records verification.
+
+| Captured wording | Current reconciliation |
 |---|---|
-| Host tool not started; suggests `wmotion_host/` | Still unimplemented; owner selected `skottie_player/wskottie_render_tool/` |
-| May modify root `BUILD.gn` | Separate GN root already used for Android; owner selected it for host too, with no root edit |
-| SkResources carries debug edits and smaller nearest-sampled decode cap | True at old checkout, false at selected `a46b40d2b3`; restoration uses upstream 2048² cap and linear filtering |
-| Android producer described as HEAD `26ae5b827f` in an older paragraph | Delivered runtime is documented at `a46b40d2b3`; local checkout still happens to be the earlier HEAD |
-| CPU/Linux and baseline recommendations open | Owner selected CPU m151 first, paired upgrade next, GPU evaluation last; Linux and folder delivery accepted |
-
-The table above records the original bootstrap reconciliation. Current implementation/build facts
-are in `HOST_TOOL_NOTES.md` and the state docs.
-The original snapshot remains unchanged to make the reconciliation auditable.
+| Tool not started; suggests `wmotion_host/` | V1 is implemented under `skottie_player/wskottie_render_tool/` |
+| May modify root `BUILD.gn` | Android and host use separate GN roots; no upstream build-file edit |
+| SkResources has debug edits and a smaller decode cap | Those edits were removed at `a46b40d2b3`; embedded-data decoding uses upstream semantics |
+| Earlier Android SHA / m151 baseline | Accepted paired m160 source is `40615ba147`; retain the historical m151 artifact identities |
+| Bad `measure` jobs and impossible sheets are ambiguous | Producer notes record `report.json` for unusable jobs and explicit rejection of impossible sheet geometry |
+| Host needs richer logs than Android | Host has its own structured sink; shared core preserves Android adapter behavior |
 
 ## Paired m160 upgrade, approved 2026-11-18
 
@@ -46,21 +47,17 @@ Document `tr` now affects rendered text. `measure` and `nMeasureText` still have
 argument and measure at zero tracking; their existing agreement check applies to that scope.
 No consumer library replacement or new GPU backend follows automatically from the source upgrade.
 
-## Implementation questions to resolve at their owning step
+## Consumer follow-up and future changes
 
-- Android logger drops JSON detail and caps/truncates text; host needs complete structured Skottie
-  messages with detail and ordered folding. Preserve Android output through separate adapters/sinks.
-- Host says read only job-named files, while permitting embedded data URIs. Embedded data is input
-  bytes, not permission to fetch filesystem/network paths from a Lottie resource URL.
-- `measure` specifies `measure.json`, while bad-job wording refers to `report.json` generally.
-  Resolve the failure-file rule before wiring the consumer's error reader.
-- Very small `maxEdge`/large columns can make the ≥160px sheet-cell requirement impossible.
-  Specify rejection and limits rather than silently violate it. Fixtures should include this case.
-- Finite numeric validation, duplicate registry keys, output symlinks and interrupted-job cleanup
-  need implementation-level handling consistent with path limits and existing-file preservation.
-  Ask only if a choice changes the public contract; routine safe handling needs no new approval.
-- `forkCommit` must identify the actual tool build, with the Android reference/base separately
-  recorded in build notes/manifest; do not label modified code as the unmodified baseline commit.
+The current foundation host contract was compared with this capture on 2026-11-18. Its changes
+record implementation status, the m160 source and acceptance limits; the v1 CLI/job/report schema
+is unchanged. Its M-B4 host task is marked done, with clean-machine check 19 deferred. No new
+host v2 work order was found. Pending native/device work is tracked in
+[feature tasks](../features/host-render-tool/TASKS.md), including M-B2b and M-N1.
 
-The missing NotoSerif font is deliberate in the source sample folder. Pin licensed font bytes and
-their checksum for acceptance; no successful font/render check can be claimed from the JSON alone.
+Per-layer metrics, slot/edit jobs, image sequences, image comparison, GPU and long-running mode
+remain future scope. Reconcile concrete additions with the consumer contract when requested;
+do not infer them from old bootstrap questions or delete the captured inputs during docs cleanup.
+
+The supplied sample omits the font intentionally. Acceptance uses the pinned Noto Serif fixture
+and records its identity; input JSON alone is not evidence of a successful font/render check.

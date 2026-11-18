@@ -18,8 +18,9 @@ baseline change is recorded in [ADR-007](../../../docs/wmotion/DECISIONS.md#adr-
 | Symbols | `symbols/android/<abi>/libskottie_android.so` (unstripped) |
 | All artifact hashes / build facts | [artifact manifest](../../../docs/wmotion/delivery/SKIA_M160_ARTIFACTS.json) and host `build-info.json` |
 
-The local worktree is `/home/dw/DevSpace/RND/skia_skottie_android/out/worktrees/skia-m160`.
-Its binaries are separate from those in the original m151 checkout. Binaries and symbols are
+Foundation's bundle stays at `/home/dw/DevSpace/RND/skia_skottie_android/out/worktrees/skia-m160`.
+The primary checkout's `host-render-tool` branch is also on m160 and has hash-identical bundle
+copies. Its old m151 outputs are archived under `out/references/m151/`. Binaries and symbols are
 ignored by Git; the manifest/evidence is versioned. Rebuilding another commit changes the reported
 identity and hash; use the resulting `build-info.json` and `version` output.
 

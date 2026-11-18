@@ -4,6 +4,25 @@ Baseline commands verified 2026-11-17; the paired m160 integration is recorded i
 [upgrade evidence](delivery/SKIA_M160_UPGRADE.md). The Gradle commands were not executed.
 Use the selected revision's build scripts rather than guessing GN flags from current web docs.
 
+## Local workspace after the m160 branch sync
+
+- Develop in the primary checkout on `host-render-tool`; it includes accepted `main` m160.
+- `out/worktrees/skia-m160` stays on `main` and retains the bundle selected by foundation.
+  Do not move or overwrite that handoff as part of routine development builds.
+- The primary checkout's 45 DEPS repositories match m160 and fresh host/three-ABI GN graphs
+  generate with `--fail-on-unused-args`. Normal build commands below regenerate the graphs with
+  the current source identity before compiling. No new native binary was built during this sync.
+- Primary `dist/` and `handoff/` contain copies of the accepted m160 artifacts from source
+  `40615ba147`, with unchanged hashes. Copies do not establish a new build/acceptance revision.
+- Previous m151 build trees, staging and handoff binaries are under `out/references/m151/`,
+  preserving their former repository-relative paths. Their hashes are in
+  [SKIA_M151_REFERENCE.json](delivery/SKIA_M151_REFERENCE.json). Moved GN trees are historical
+  evidence only; use fresh product output directories for builds.
+
+Local sync logs and pin verification are in `out/checkout-sync-20261118/`. The acceptance rerun
+against the copied host passed 25 checks, failed none, and did not rerun AC-19 (clean container)
+or AC-20 (Android rebuild). The earlier paired build's AC-20 pass remains recorded separately.
+
 ## Native Android producer
 
 Prerequisites: Python 3, GN, Ninja and NDK r28+. `build.py` looks for `gn` and `ninja` in

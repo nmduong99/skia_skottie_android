@@ -5,18 +5,25 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Updated 2026-11-18 for the owner-requested paired Skia upgrade (ADR-007).
-- Working branch: `main`, fast-forwarded from the owner-accepted `integration/skia-m160` on
-  2026-11-18; owner authorized publication to `origin`. Product build source:
+- Updated 2026-11-18 after the owner requested syncing the primary development checkout to m160.
+- Working branch: `host-render-tool` in `/home/dw/DevSpace/RND/skia_skottie_android`,
+  fast-forwarded to accepted `main` at `5a15a02871397066fd1defca6de2a502b258ae68` before
+  the workspace/docs cleanup. Continue host/native work here. Product build source:
   `40615ba14709bb190e89300c1f0b19ecb08798be`; later commits record docs/evidence.
-- Worktree: `/home/dw/DevSpace/RND/skia_skottie_android/out/worktrees/skia-m160`. Build outputs
-  and dependency checkouts are independent of the original m151 checkout.
+- `main` remains in `out/worktrees/skia-m160`, with the accepted bundle used by foundation.
+  Keep that path stable. Both checkouts use m160; their dependencies and build outputs are independent.
 - Upstream pin: `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. Merged with no conflicts.
   `origin` is the fork; `upstream` is `https://skia.googlesource.com/skia.git`.
-- Retained m151 references: upstream `76941bbcaf`, fork host branch `bad97296f9`, original host
+- Retained m151 references: upstream `76941bbcaf`, fork reference commit `bad97296f9`, original host
   binary `cbad77aa3c`, Android H1 binaries `1b5ae1fa6a`. Foundation has staged both m160 ARM
   libraries and validated host output; its m160 device gate remains pending.
   [Reference hashes](delivery/SKIA_M151_REFERENCE.json), [consumer review](delivery/SKIA_M160_CONSUMER_REVIEW.md).
+- m151 binaries, staging and old GN trees are archived under `out/references/m151/`, preserving
+  their original relative paths. The old manifest's paths are relative to that archive now.
+  `REFERENCE.json` records the relocation; do not use moved GN trees for new builds.
+- Local docs before sync were backed up under `out/references/host-render-tool-sync-20261118/`.
+  Their audit content is already in `docs/wmotion/`; superseded state/routing copies were removed.
+  Captured contracts, templates, historical audit and acceptance evidence remain versioned.
 - Owner selected `docs/wmotion/` for all fork docs (ADR-006). Upstream retains other docs,
   including `docs/examples/` and `docs/architecture/CPU.*`. Root `AGENTS.md` routes here.
 - Templates and captured contract files retain their bytes/hashes; sources and authority are in
@@ -27,9 +34,9 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 | Track | Current truth | Next gate |
 |---|---|---|
 | Android native runtime v1 | m160 builds for all three ABIs; exact 30 exports and 16 KB alignment; shared core/JNI source unchanged | Foundation M-N1 device checks; both ARM binaries staged |
-| Host CPU render tool | m160 producer checks 26/27 passed; AC-19 owner-deferred; six-job baseline comparison passes | Clean Debian/device gates |
+| Host CPU render tool | v1 implemented and consumed; m160 producer checks 26/27 passed, AC-19 deferred | Continue foundation-driven fixes/extensions on this branch; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
 | Paired Skia upgrade | Merged into main after owner accepted consumer output; source/host review complete | [Consumer acceptance and remaining gates](delivery/SKIA_M160_CONSUMER_REVIEW.md) |
-| GPU host evaluation | Next planned phase; no GPU host backend added | [Phase 3 overview](proposals/HOST_GPU_EVALUATION.md): actual Debian/K620 environment and CPU baseline first |
+| GPU host evaluation | Optional later workstream; no GPU host backend added | [Phase 3 overview](proposals/HOST_GPU_EVALUATION.md); use a separate branch when implementation begins |
 | Android Gradle demos | Four modules unchanged; build health not established | Narrow build/device evidence if changed |
 
 ## Ownership and direction
@@ -40,8 +47,12 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
   executable `wmotion-render`; both compile `//skottie_player/wmotion_core`.
 - Public CLI/JNI/job/report schemas remain v1. Renderer document `tr` now works on m160;
   `measure` and `nMeasureText` remain zero-tracking APIs with no new parameter.
-- CPU binary stays free of GL/EGL/Vulkan/fontconfig dependencies. Stage artifacts separately by
-  platform/ABI under the integration worktree's `skottie_player/wskottie_render_tool/handoff/`.
+- CPU binary stays free of GL/EGL/Vulkan/fontconfig dependencies. The primary checkout's
+  `skottie_player/wskottie_render_tool/handoff/` and `dist/` contain copies of the accepted m160
+  artifacts, with their original source identity. Foundation keeps using the worktree bundle.
+- Branch cleanup does not depend on device or packaging acceptance. Preserve reference hashes
+  and artifacts; a branch name is not a required part of the m151 baseline. `main` holds accepted
+  milestones; `host-render-tool` is the development branch. GPU does not replace host maintenance.
 - Owner authorized main merge/publication after foundation validated output. Both ARM binaries
   are staged in the consumer; device and target-Linux checks remain separate evidence.
   Build/handoff: [upgrade](delivery/SKIA_M160_UPGRADE.md), [consumer review](delivery/SKIA_M160_CONSUMER_REVIEW.md).
@@ -73,5 +84,11 @@ Consumer evidence (2026-11-18): all hashes/ABI checks pass; 40 app-bound variant
 byte-identical PNG pairs between m151 and m160. Foundation tests: 49 passed, two existing
 placeholder failures. Both ARM staging hashes were independently verified here. No m160 APK/device
 or clean Debian run is claimed. [Review scope](delivery/SKIA_M160_CONSUMER_REVIEW.md).
+
+Primary checkout sync (2026-11-18): 45 DEPS pins verified clean; fresh GN generation passes for
+host and three Android ABIs. Copied artifacts match the accepted manifest; the host rerun is
+25 passed, 0 failed, AC-19/20 NOT-RUN (no clean container or new Android rebuild in this task).
+The earlier producer's AC-20 result remains valid for its recorded build. Source/runtime code
+is unchanged; current edits reconcile docs and workspace roles. [Build paths](BUILD_TOOLING.md).
 
 The agent machine's Mint/P1000 observations are separate from the owner's Debian/K620 target.

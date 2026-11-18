@@ -1,6 +1,8 @@
 # Phase 3: evaluate GPU rendering on the Linux host
 
-Status: next-phase overview, following owner acceptance of m160 output and source publication.
+Status: optional GPU workstream after owner acceptance of m160 output and source publication.
+Host-tool maintenance for foundation continues independently on `host-render-tool`; this overview
+does not make GPU the only next task. Create a separate branch when GPU implementation begins.
 No GPU implementation, driver installation or benchmark was performed as part of the merge.
 ADR-003 remains the roadmap authority. The outcome can be either a useful optional GPU renderer
 or evidence that CPU remains the better choice for the actual jobs.

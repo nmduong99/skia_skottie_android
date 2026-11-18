@@ -134,3 +134,27 @@ Append-only meaningful-work history. Not a default preread and not current-state
   baseline, separate headless Ganesh/GL experiment, correctness/end-to-end benchmark, adoption
   decision. No GPU code, driver change or new benchmark in this publication task.
 - Publication is owner-authorized; origin/main is checked against the resulting commit after push.
+
+## 2026-11-18: primary development branch synchronized to m160
+
+- Owner requested syncing the existing `host-render-tool` branch with accepted main and cleaning
+  obsolete docs. Fetched origin and fast-forwarded `bad97296f9` to `5a15a02871` without conflicts.
+  Main and its worktree remain the accepted baseline; ongoing host/native work uses the primary
+  checkout, with GPU as a separate optional workstream.
+- Compared all eight local docs with namespaced main documents. Audit/layout content is already
+  represented; old state/routing was superseded. Backed up exact bytes, hashes and the local patch
+  under `out/references/host-render-tool-sync-20261118/` before removing the duplicate copies.
+  Retained captured contracts/templates and dated evidence. Condensed the old layout proposal,
+  removed resolved bootstrap questions and corrected stale build/branch instructions.
+- Archived m151 staging, handoff binaries and GN trees under `out/references/m151/`, preserving
+  relative paths and verifying all four reference artifact hashes. No old branch is needed to
+  preserve that reference. The foundation's accepted m160 worktree bundle and paths are unchanged.
+- Synced primary dependencies to the 45 m160 DEPS pins, all clean. Generated fresh host and
+  three-ABI Android GN graphs with strict unused-argument checks. Copied accepted m160 artifacts
+  into primary staging/handoff; seven handoff and four staging hashes match. No native rebuild.
+- Primary host acceptance rerun: 25 passed, 0 failed, AC-19 and AC-20 NOT-RUN (exit 3).
+  This does not replace the earlier producer's 26-pass record, which includes the Android rebuild.
+  Local logs are in `out/checkout-sync-20261118/`; device, Debian and GPU checks remain open.
+- Reconciled current foundation requirements: host v1 is implemented; M-B2b native device test
+  project remains pending alongside M-N1 and CPU/device comparison. M-N2 belongs to foundation.
+  Further host contract extensions are separate consumer requests, not automatically GPU work.

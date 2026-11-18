@@ -1,17 +1,23 @@
 # Host implementation backlog
 
-Owner: native producer unless specified. Complete tasks disappear from this backlog once reflected
-in [STATE.md](STATE.md) and history. T2 to T11 of the first plan are done on `host-render-tool`.
+Owner: native producer unless specified. V1 implementation and handoff are complete; this is the
+remaining evidence backlog, not a list of missing v1 commands. Continue on the m160
+`host-render-tool` branch. Completed work lives in [STATE.md](STATE.md) and history.
 
 | ID | Task / outcome | Depends on | Gate |
 |---|---|---|---|
 | T12 | Compare the sample on Android devices vs host; record tolerated differences | Executable on the foundation side | Owner/device gate |
 | T13 | Run the executable and the acceptance runner on the Debian server or a clean container. Deferred by the owner until that server is set up | Target machine or container runtime | AC-19 |
 | T15 | Run foundation M-N1 against the already staged m160 ARM libraries, including H1 and legacy JNI | Owner, foundation | Named APK/device evidence |
+| M-B2b | Foundation-requested Android test project for native contract checks 1–15; native-fork work distinct from the host executable | Native contract and device harness | Broader device evidence; M-N1 smoke alone does not close this item |
 
-P2 was authorized on 2026-11-18; see root state for the paired m160 integration and evidence.
-P3 GPU remains later work in [ROADMAP.md](ROADMAP.md). Keep the m151 artifacts and comparison
-outputs as the migration reference; device and target-Linux gates remain explicit.
+Foundation's `docs/features/motion-probe/TASKS.md` still records M-B2b as pending on 2026-11-18.
+Its M-N2 placeholder failures belong to the foundation generators; they reproduce on m151.
 
-Host handoff and main merge were accepted on 2026-11-18. Foundation M-N2 tracks its two existing
-placeholder test failures separately. Next fork work: [phase 3 overview](../../proposals/HOST_GPU_EVALUATION.md).
+Host handoff and the paired m160 main merge were accepted on 2026-11-18. No new host v2 work
+order was found in the current foundation contract: per-layer metrics, slot/edit jobs, reference
+comparison and long-running mode remain future scope. Add concrete consumer requests here when
+agreed; contract/schema extensions need explicit reconciliation with foundation.
+
+GPU is a separate optional workstream in [ROADMAP.md](ROADMAP.md), not the only possible next
+task. Preserve archived m151 artifacts/comparison results; open gates do not require an m151 branch.

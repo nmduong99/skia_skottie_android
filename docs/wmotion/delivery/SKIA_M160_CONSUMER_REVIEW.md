@@ -39,7 +39,8 @@ This is not an entirely green consumer test suite and not evidence of an m160 re
   legacy wallpaper JNI and H1 GL state checks using the new libraries. Prior H1 device evidence
   covers the earlier m151 binary.
 - AC-19 clean Debian/container execution remains deferred. The current host requires glibc 2.38+.
-- GPU host evaluation is the next planned phase; see [the overview](../proposals/HOST_GPU_EVALUATION.md).
+- GPU host evaluation is a separate optional workstream; see [the overview](../proposals/HOST_GPU_EVALUATION.md).
+  Ongoing host/native work for foundation is tracked in the [backlog](../features/host-render-tool/TASKS.md).
   Its first task establishes the actual Debian/K620 environment and CPU baseline there.
 
 Existing artifact locations and `WMOTION_RENDER` remain valid in `out/worktrees/skia-m160/`;

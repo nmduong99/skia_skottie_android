@@ -39,8 +39,9 @@ without changing its alpha/bounds, and opacity 0 leaves the original pixels inta
 ## Baseline comparison
 
 [Reference identities](SKIA_M151_REFERENCE.json) retain the original m151 host and Android hashes.
-The host baseline is `cbad77aa3c`; the H1 Android artifacts are from `1b5ae1fa6a`. Both remain in the
-original checkout; this worktree has its own dependencies and outputs.
+The host baseline is `cbad77aa3c`; the H1 Android artifacts are from `1b5ae1fa6a`. They were retained
+in the original checkout during integration. After the primary branch sync, they are archived
+under that checkout's `out/references/m151/`, with the original relative paths preserved.
 
 [Comparison results](SKIA_M160_COMPARISON.json) cover all six supplied jobs with identical input
 and font bytes. **All 70 PNGs are byte-identical**, including frames and contact sheets. Reports
@@ -68,8 +69,9 @@ bytes, needs glibc 2.38 and links only the C/C++ runtime. Android uses NDK 28.2.
 
 ## Delivery and remaining gates
 
-Artifacts are staged inside this integration worktree's
-`skottie_player/wskottie_render_tool/handoff/`. The original m151 checkout remains separate.
+Artifacts remain in `out/worktrees/skia-m160/skottie_player/wskottie_render_tool/handoff/`.
+The primary checkout now also uses m160 and has hash-identical copies in its staging/handoff
+folders. This relocation does not change the original build identity or acceptance evidence.
 Foundation subsequently staged both m160 ARM libraries and validated host output; the owner
 authorized main publication. [Consumer review](SKIA_M160_CONSUMER_REVIEW.md) records that later step.
 

@@ -2,12 +2,15 @@
 
 - Verified 2026-11-18 on Mint 22.3: paired m160 integration, **26/27 producer checks passed,
   zero failed; AC-19 owner-deferred**. No device comparison or Debian execution.
-- Accepted source is on `main` (from `integration/skia-m160`); build source `40615ba14709bb190e89300c1f0b19ecb08798be`.
+- Accepted source is on `main` (from `integration/skia-m160`) and the synced `host-render-tool`
+  development branch; build source `40615ba14709bb190e89300c1f0b19ecb08798be`.
   Upstream `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160.
 - Host SHA-256 `da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf`,
   19,571,928 bytes, glibc 2.38+. [Build notes](../../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md).
-- Owner-approved sequence: CPU m151 reference → paired upgrade → GPU evaluation. m151 artifacts
-  remain in the original checkout. New artifacts are in this integration worktree's handoff folder.
+- Owner-approved sequence: CPU m151 reference → paired upgrade → optional GPU evaluation.
+  m151 artifacts are archived under the primary checkout's `out/references/m151/`.
+  Accepted m160 artifacts remain in `out/worktrees/skia-m160` and are copied into primary staging.
+  Continue host-tool work for foundation on `host-render-tool`; GPU is a separate workstream.
 
 ## Implementation
 
@@ -45,4 +48,5 @@ source/dependency identities, limits and reproduction. Sample reports/sheets now
 - Foundation consumed the host bundle and staged both ARM libraries. Owner accepted output and
   authorized main publication; [review](../../delivery/SKIA_M160_CONSUMER_REVIEW.md) records the
   additional 614 identical PNG pairs and two existing placeholder test failures. M-N1 is pending.
-- GPU host evaluation is the next planned phase: [overview](../../proposals/HOST_GPU_EVALUATION.md).
+- Optional GPU host evaluation: [overview](../../proposals/HOST_GPU_EVALUATION.md). It does not
+  replace CPU maintenance or the outstanding foundation/native work in [TASKS.md](TASKS.md).

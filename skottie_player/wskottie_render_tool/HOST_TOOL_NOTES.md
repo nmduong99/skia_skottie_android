@@ -10,7 +10,7 @@ See [upgrade evidence](../../docs/wmotion/delivery/SKIA_M160_UPGRADE.md).
 | Fact | Value |
 |---|---|
 | Fork branch / commit built | `integration/skia-m160` / `40615ba14709bb190e89300c1f0b19ecb08798be` |
-| Android source / historical reference | Paired m160 sources at the build commit above; m151 reference `a46b40d2b3` remains the foundation baseline until consumer handoff |
+| Android source / historical reference | Paired m160 sources at the build commit above; foundation has staged both ARM libraries, with M-N1 device validation pending; m151 artifacts remain archived |
 | Upstream Skia merge base | `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160 |
 | Changes to upstream files | None. `git diff 90f942bba5 -- . ':!skottie_player' ':!docs/wmotion' ':!AGENTS.md'` is empty |
 | Executable | `wmotion-render`, 19,571,928 bytes, not stripped |

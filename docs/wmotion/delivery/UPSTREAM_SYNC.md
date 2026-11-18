@@ -1,19 +1,19 @@
 # Upstream synchronization runbook
 
-Owner/operator: fork maintainer. Status: **paired m160 producer integration verified; device/packaging gates open**; current results are in
-[upgrade evidence](SKIA_M160_UPGRADE.md).
-The [2026-11-18 audit](UPSTREAM_AUDIT_2026-11-18.md) fetched into a temporary repository and found
-no merge conflicts. Trigger for the integration below: an explicitly scoped Skia update after the
-CPU reference, with current open acceptance gates retained. The initial audit did not upgrade the checkout; the owner subsequently requested this integration.
+Owner/operator: fork maintainer. The paired m160 upgrade is accepted on `main`, and the primary
+`host-render-tool` checkout has been fast-forwarded to that baseline. Device/packaging gates
+remain open; see [upgrade evidence](SKIA_M160_UPGRADE.md) and [current state](../STATE_SNAPSHOT.md).
+The procedure below is for a future explicitly scoped upstream update. The
+[initial audit](UPSTREAM_AUDIT_2026-11-18.md) is historical evidence, not the current checkout state.
 Authority: [ADR-002/003](../DECISIONS.md), [layout](../proposals/OVERLAY_LAYOUT.md).
 
 ## Distinguish three operations
 
 | Operation | Meaning | Current applicability |
 |---|---|---|
-| Incorporate `origin/main` through `a46b40d2b3` | Two fork commits added runtime and restored upstream paths | Completed; both current branches include them |
+| Sync a development branch with `origin/main` | Incorporate the already accepted fork baseline | `host-render-tool` now includes the accepted m160 main revision |
 | Run `tools/git-sync-deps` | Materialize dependencies pinned by current DEPS | Build bootstrap when needed; not permission to upgrade engine |
-| Fetch and integrate Google Skia | Change source baseline and possibly APIs/output | Phase P2 only, after CPU reference |
+| Fetch and integrate Google Skia | Select a newer engine pin and possibly change APIs/output | Separate scoped paired update; not an implicit part of host feature work |
 
 As of the upgrade on 2026-11-18, `origin` points at `nmduong99/skia_skottie_android` and
 `upstream` at `https://skia.googlesource.com/skia.git`. GitHub
@@ -22,11 +22,10 @@ audit. Fetch/add-remote alone does not merge source or publish changes to `origi
 
 ## Baseline preparation
 
-Inspect `git status`, current refs and live origin before starting. Preserve user work. At the
-audit, `main` = `origin/main` = `a46b40d2b3`, while `host-render-tool` = its origin branch =
-`bad97296f9`; the latter includes the shared core, host and subsequent Android fixes. Use the
-accepted host contents as the paired-upgrade starting point; starting only from `origin/main`
-would omit those nine commits.
+Inspect `git status`, current refs and live origin before starting. Preserve user work. Accepted
+`main` now includes the shared core, host tool and Android fixes previously developed on
+`host-render-tool`. Start a new integration from the accepted paired baseline, accounting for
+any later feature commits that also need to be included; do not use the old m151 audit tips.
 
 ```sh
 git status --short --branch
@@ -45,8 +44,8 @@ Do not reset/rewrite shared history to force a fast-forward. The historical upst
   remain recorded separately in [consumer review](SKIA_M160_CONSUMER_REVIEW.md).
 - Clean integration branch/worktree, preserved user changes, available dependencies/toolchain and
   baseline build configuration/Android symbol lists. Check output folder separation.
-- Awareness of any upstream-owned patch exceptions. Expected product patch budget is zero at the
-  accepted m151 baseline; additive harness/overlay files are not engine patches.
+- Awareness of any upstream-owned patch exceptions. The accepted m160 baseline has no product
+  patches outside the additive overlay/harness paths.
 
 ## Integration procedure
 
@@ -119,7 +118,7 @@ success must not replace regenerating GN, building/linking and running the paire
 
 - Before merge completion, abort a failed/conflicting merge in the isolated worktree if necessary;
   do not force-update/reset the accepted branch or delete user changes.
-- If compatibility gates fail, keep the accepted m151 pair and its artifacts active; fix on the
+- If compatibility gates fail, keep the last accepted pair and its artifacts active; fix on the
   integration branch or reject the candidate. Preserve failure evidence.
 - After a candidate has been merged/shared, rollback through an explicit reviewed revert/release
   selection, not history rewriting. Restore Android/host artifacts as a pair.
