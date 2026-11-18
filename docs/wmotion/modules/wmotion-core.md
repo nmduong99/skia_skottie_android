@@ -30,6 +30,10 @@ measures what the device does. Nothing here knows about JNI, GL, files, jobs or 
 
 Rules:
 
+- At m160, `MeasureText` still measures zero-tracking text. The JNI/host request has no tracking
+  field. Rendered Lottie document `tr` is honored by upstream; nonzero tracking is outside the
+  current measure/render agreement promise.
+
 - No include of `jni.h`, Android, GLES/EGL or Ganesh headers; no file or network access.
 - No system font, family-name or path fallback. A missing font stays missing.
 - The builder sets a resource provider, the HarfBuzz shaping factory, the observer and the

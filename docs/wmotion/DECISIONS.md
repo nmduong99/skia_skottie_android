@@ -75,7 +75,8 @@ explicitly instead of rewriting their rationale. Owner means the repository owne
 
 - Date/status: 2026-11-18, owner explicitly selected `docs/wmotion/`.
 - Decision: move all fork harness, contracts, templates, feature docs and evidence beneath that
-  directory. Root `AGENTS.md` remains the entry point. Preserve upstream `docs/examples/` and
+  directory. Root `AGENTS.md` remains the entry point. Preserve upstream `docs/examples/`,
+  `docs/architecture/CPU.*` and
   future upstream docs outside the namespace.
 - Captured contracts and templates retain their exact bytes and hashes. Update live links and
   test fixture paths; historical paths inside captured inputs retain their original meaning.

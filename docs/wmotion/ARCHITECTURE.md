@@ -1,7 +1,8 @@
 # Architecture
 
 This is a full upstream Skia source fork, not a Gradle-first application repository.
-Fork-owned code is additive under `skottie_player/`; agent docs are additive under `docs/`.
+Fork-owned code is additive under `skottie_player/`; fork docs are under `docs/wmotion/`.
+Upstream retains the rest of `docs/`, including `examples/` and `architecture/CPU.*`.
 
 ## Build and consumption graph
 
@@ -11,7 +12,7 @@ Current Gradle settings: skottie_player/SkottieAndroid/
   :democompose ----> :DwSkottie -> bundled jniLibs -> legacy SkottieNative GL API
   :androidGpuImage -> CMake yuv-decoder (included module; no app dependency found)
 
-Native products, m151 baseline a46b40d2b3:
+Native products, shared structure retained through the paired m160 upgrade (m151 reference a46b40d2b3):
   //skottie_player/wmotion:libskottie_android            (Android, Ganesh GL)
     -> SkottieRuntime*.cpp (22 JNI functions) + glSkottie.cpp (8 legacy functions)
     -> //skottie_player/wmotion_core

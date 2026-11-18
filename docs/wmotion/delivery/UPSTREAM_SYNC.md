@@ -54,8 +54,8 @@ Do not reset/rewrite shared history to force a fast-forward. The historical upst
 3. Create an isolated integration branch/worktree from the accepted fork baseline including its
    committed harness. Use a new unused path; never share mutable GN/Gradle/native output trees.
 4. Inspect incoming paths for `AGENTS.md`, fork-authored docs and `skottie_player/` collisions.
-   Preserve upstream-owned `docs/examples/`; inspect consumed APIs, `DEPS`, toolchain, codec and
-   text configuration. Do not treat all of `docs/` as fork-owned.
+   Fork docs now live in `docs/wmotion/`. Preserve upstream `docs/examples/` and `docs/architecture/`;
+   inspect consumed APIs, `DEPS`, toolchain, codec and text configuration.
 5. Merge that exact upstream SHA into the integration branch. Preserve upstream ancestry; this
    runbook recommends merge rather than rewriting shared fork history. Resolve API changes in
    overlay adapters first, keeping engine patches explicit and narrow if unavoidable.
@@ -101,7 +101,7 @@ normal filesystem approval; follow it rather than bypassing protected metadata.
 Example audit on the integrated branch after choosing the target:
 
 ```sh
-git diff --name-status "$SKIA_UPSTREAM_TARGET" HEAD -- . ':!skottie_player' ':!docs' ':!AGENTS.md'
+git diff --name-status "$SKIA_UPSTREAM_TARGET" HEAD -- . ':!skottie_player' ':!docs/wmotion' ':!AGENTS.md'
 ```
 
 Exclusions are an **ownership allowance**, not proof that upstream never owns files in those paths.

@@ -31,8 +31,20 @@ review diffs and update the manifest. Do not claim the captured proposal was alr
 | Android producer described as HEAD `26ae5b827f` in an older paragraph | Delivered runtime is documented at `a46b40d2b3`; local checkout still happens to be the earlier HEAD |
 | CPU/Linux and baseline recommendations open | Owner selected CPU m151 first, paired upgrade next, GPU evaluation last; Linux and folder delivery accepted |
 
-The future producer `HOST_TOOL_NOTES.md` must record these differences and actual build evidence.
+The table above records the original bootstrap reconciliation. Current implementation/build facts
+are in `HOST_TOOL_NOTES.md` and the state docs.
 The original snapshot remains unchanged to make the reconciliation auditable.
+
+## Paired m160 upgrade, approved 2026-11-18
+
+Owner explicitly requested phase 2 after the upstream audit (ADR-007): both native products use
+`90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. This supersedes the captured work order's
+m151-only phase restriction and AC-01 milestone value for the paired upgrade. CLI/JNI/job/report
+schemas remain v1. The captured inputs keep their original bytes and hashes under `docs/wmotion/`.
+
+Document `tr` now affects rendered text. `measure` and `nMeasureText` still have no tracking
+argument and measure at zero tracking; their existing agreement check applies to that scope.
+No consumer library replacement or new GPU backend follows automatically from the source upgrade.
 
 ## Implementation questions to resolve at their owning step
 

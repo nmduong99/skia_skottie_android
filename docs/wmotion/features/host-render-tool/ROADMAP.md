@@ -6,11 +6,11 @@ Owner confirmed this order on 2026-11-17. No dates or effort estimates are commi
 |---|---|---|---|---|
 | P0 | Harness, baseline map and overlay decision | User bootstrap request | Reviewable docs and accepted sequence | Complete |
 | P1 | Host CPU v1 on m151 | Incorporate `a46b40d2b3`; source contract and baseline ready | All producer acceptance/deliverables, owner device comparison tracked separately | Implemented; AC-19 clean-environment run and hand-over open |
-| P2 | Newer pinned Skia with paired Android/host artifacts | P1 reference outputs retained | Build/ABI/capability/visual/device gates on isolated integration branch/worktree | Waiting for P1 |
+| P2 | Newer pinned Skia with paired Android/host artifacts | P1 reference outputs retained | Build/ABI/capability/visual/device gates on isolated integration branch/worktree | Owner authorized 2026-11-18; m160 integration in progress; see root state |
 | P3 | Evaluate optional GPU host path on actual hardware | P2 pair accepted, GPU/driver environment characterized | Measured end-to-end benefit, documented differences and explicit backend contract decision | Waiting for P2 |
 
-P2 uses a reviewed immutable upstream SHA, not automatically whichever `main` is latest. m160 was
-observed during planning; no target SHA was approved. Preserve m151 outputs as migration reference.
+P2 uses upstream `90f942bba5b7b919aedfa3ea05dcfe9c571325b1` (m160), accepted through the upgrade
+request after audit (ADR-007). Preserve m151 binaries and outputs as migration reference.
 
 P3 may end with no shipped GPU mode if cost/portability outweigh measured benefit. CPU acceptance
 remains independent of GPU. A desktop GL backend is not proof of Android-device equivalence.

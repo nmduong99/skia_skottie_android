@@ -26,4 +26,9 @@ python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk <Andro
 
 Agents start with the repository's three prereads, then the
 [host feature package](../../docs/wmotion/features/host-render-tool/README.md).
-CPU on Skia m151 comes first; the paired Skia upgrade and the GPU evaluation are later phases.
+The paired Android/host upgrade uses Skia m160; m151 remains the comparison reference. GPU
+evaluation is a later phase. Fork docs live in `docs/wmotion/`, separate from upstream docs.
+
+For the six-job migration comparison, run `tests/compare_revisions.py --baseline <m151-binary>
+--candidate <m160-binary> --out <new-directory>`. It retains both outputs and reports pixel and
+metric differences; changes require review rather than being silently accepted by the script.

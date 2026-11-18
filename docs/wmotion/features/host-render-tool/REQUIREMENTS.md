@@ -17,6 +17,8 @@ with explicit owner decisions in root ADR-002/003/004. Summaries here do not rep
 Public commands stay `wmotion-render version`, `render --job ... --out ...`, and
 `measure --job ... --out ...`. Contract version is 1, initial Skia milestone 151. Unknown job fields
 are errors; relative input paths resolve from the job directory; stdout is reserved for `version`.
+The paired upgrade approved in ADR-007 moves the engine milestone to 160 while keeping schema v1.
+Text measurement remains zero-tracking; rendered Lottie document `tr` is supported by m160.
 
 Outputs: `report.json`, optional `frames/NNNN.png`, `sheet-NN.png`, or `measure.json`. Reports include
 document facts, resources, diagnostics, optional layer list, coverage/bounds, previous-frame/loop

@@ -9,7 +9,7 @@ The owner confirmed nested overlay placement and the phase sequence on 2026-11-1
 | ID | Required outcome | Evidence / authority |
 |---|---|---|
 | R1 | Keep first-party runtime/tool code in `skottie_player/`; use separate GN product roots | Owner decision; ADR-002 |
-| R2 | Host CPU v1 uses m151 baseline matching current Android; then upgrade both; then evaluate GPU | Owner decision; ADR-003 |
+| R2 | Retain CPU m151 reference; upgrade Android and host together to pinned m160; evaluate GPU afterwards | Owner decisions; ADR-003/007 |
 | R3 | Deliver Android `.so` and host executable into output folders with source/build identity | Owner direction; ADR-004 |
 | R4 | Preserve Android JNI v1 and eight legacy functions during host work | [native contract](contracts/skottie-native-runtime.md), [host contract](contracts/skottie-host-render-tool/README.md) |
 | R5 | Host renders observable frames and reports, measures text, and exposes unsupported-content evidence | [host requirements](features/host-render-tool/REQUIREMENTS.md) |
@@ -17,7 +17,7 @@ The owner confirmed nested overlay placement and the phase sequence on 2026-11-1
 
 ## Platform envelope
 
-- Android native baseline: m151, NDK r28+, `ndk_api=24`, required arm64-v8a/armeabi-v7a,
+- Android native integration: m160 (m151 retained as reference), NDK r28+, `ndk_api=24`, required arm64-v8a/armeabi-v7a,
   x86_64 built by the existing script. Android behavior has outstanding device acceptance.
 - Gradle demo SDK values are configuration facts in [BUILD_TOOLING.md](BUILD_TOOLING.md), not a
   promise that the API-24 native artifact works on the demo's API-23 configuration.

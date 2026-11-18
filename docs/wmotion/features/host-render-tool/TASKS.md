@@ -11,6 +11,6 @@ in [STATE.md](STATE.md) and history. T2 to T11 of the first plan are done on `ho
 | T15 | Run the Android contract's device checks with the libraries in `handoff/android/`, then replace the ones bundled in `:wskottie` | Owner, foundation | Line count and `\n` handling reach the app |
 | T16 | Merge `host-render-tool` into `main` and push | Owner | Branch policy |
 
-P2 upstream upgrade and P3 GPU experiments are sequential later work in [ROADMAP.md](ROADMAP.md).
-Newer Skia may change capability output; regenerate `SUPPORTED_FEATURES` at that later pin and
-keep the m151 sample outputs as the migration reference.
+P2 was authorized on 2026-11-18; see root state for the paired m160 integration and evidence.
+P3 GPU remains later work in [ROADMAP.md](ROADMAP.md). Keep the m151 artifacts and comparison
+outputs as the migration reference; device and target-Linux gates remain explicit.
