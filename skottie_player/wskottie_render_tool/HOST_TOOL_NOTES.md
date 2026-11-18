@@ -2,18 +2,19 @@
 
 Producer notes for `wmotion-render`, deliverable 3 of the
 [host render tool contract v1](../../docs/wmotion/contracts/skottie-host-render-tool/README.md).
-Written 2026-11-17 for the build described below. Nothing here was measured on a device.
+Updated 2026-11-18 for the paired m160 upgrade. Nothing here was measured on a device.
+See [upgrade evidence](../../docs/wmotion/delivery/SKIA_M160_UPGRADE.md).
 
 ## Build identity
 
 | Fact | Value |
 |---|---|
-| Fork branch / commit built | `host-render-tool` / `cbad77aa3cfb6b333a6b1a6c15456c70177da279` |
-| Android reference commit | `a46b40d2b35052b850b9aea55ca9f383d8cc8d1e` (library bundled in the foundation's `:wskottie`) |
-| Upstream Skia merge base | `76941bbcaf48f2927878038412a6a69db0f45449`, milestone 151 |
-| Changes to upstream files | None. `git diff 76941bbcaf -- . ':!skottie_player' ':!docs' ':!AGENTS.md'` is empty |
-| Executable | `wmotion-render`, 19,096,104 bytes, not stripped |
-| SHA-256 | `235149a8877368d3da48e429b60dcc06eca52a12b47ae56ee80fbdc1f981598a` |
+| Fork branch / commit built | `integration/skia-m160` / `40615ba14709bb190e89300c1f0b19ecb08798be` |
+| Android source / historical reference | Paired m160 sources at the build commit above; m151 reference `a46b40d2b3` remains the foundation baseline until consumer handoff |
+| Upstream Skia merge base | `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160 |
+| Changes to upstream files | None. `git diff 90f942bba5 -- . ':!skottie_player' ':!docs/wmotion' ':!AGENTS.md'` is empty |
+| Executable | `wmotion-render`, 19,571,928 bytes, not stripped |
+| SHA-256 | `da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf` |
 | Unicode backend | ICU (`icu`), the same as the Android build |
 | Build machine | Linux Mint 22.3 (Ubuntu 24.04 base), x86_64, glibc 2.39 |
 | Compiler | Ubuntu clang version 18.1.3 (1ubuntu1), libstdc++ from GCC 13 |
@@ -70,7 +71,6 @@ skia_enable_skparagraph = false
 skia_use_dng_sdk = false
 skia_use_piex = false
 skia_use_perfetto = false
-skia_use_libavif = false
 skia_use_libjxl_decode = false
 skia_use_lua = false
 skia_use_partition_alloc = false
@@ -98,7 +98,7 @@ cxx = "clang++"
 ```
 
 `skia_enable_ganesh = false` is this milestone's switch for a CPU-only build.
-`skia_use_system_expat` is not an argument at this revision and is not set.
+The host keeps Expat disabled. Obsolete `skia_use_libavif` was removed for m160.
 
 ## The five decisions
 
@@ -106,7 +106,7 @@ cxx = "clang++"
 |---|---|---|
 | 1 | Platforms besides Linux x86_64 | None. Sources use the C++ standard library (`std::filesystem`, streams) and no POSIX-only call |
 | 2 | CPU or GPU | CPU. GPU is evaluated later, after the paired Skia upgrade (ADR-003) |
-| 3 | Fork commit to build from | `a46b40d2b3` as the base; the tool's own commits sit on top of it on `host-render-tool` |
+| 3 | Fork commit to build from | Initial m151 reference `a46b40d2b3`; paired m160 upgrade pinned in ADR-007 and the identity table above |
 | 4 | Starting point | The Android runtime's JNI-free code, moved into `skottie_player/wmotion_core/` and compiled by both products. `SkottieTool.cpp` was read for the raster loop only |
 | 5 | Where the executable lives | Outside the foundation repository. `build.py` stages it in `dist/linux-x64/cpu/` (git-ignored) and `--out <dir>` copies it anywhere; the consumer points `WMOTION_RENDER` at it |
 
@@ -176,7 +176,7 @@ one worker thread.
 - **The font fixture is Noto Serif 2.004.** A phone's `/system/fonts/NotoSerif-Regular.ttf` can
   be another version; text may then differ slightly between the tool and the device.
 
-## Speed on the build machine (12 cores, one used)
+## Historical m151 speed on the build machine (12 cores, one used)
 
 | Job | Wall time |
 |---|---|
@@ -185,10 +185,18 @@ one worker thread.
 | Film, 24 frames at 0.25, two sheets | 0.36 s |
 | Film, all 540 frames, numbers only | 0.6 to 0.9 s |
 
+## Migration behavior
+
+Document `tr` is now supported by Skottie and changes text layout; `measure`/`nMeasureText` have
+no tracking argument and measure at zero tracking. Color Overlay style now binds `c` and `so`;
+other style keys remain unsupported. Three focused upgrade cases pass on m160. On all six supplied
+jobs, 70 PNGs are byte-identical to m151; reports match excluding `tool` and `timings`, and measure
+results match exactly. This is not device/GPU parity or a general guarantee for every document.
+
 ## Acceptance
 
-`acceptance-results.txt` holds the runner's output for this build: 23 passed, 0 failed, 1 not
-run (20 contract checks and 4 rule cases). Check 19's `ldd` part passes; its clean-container run did not happen because this machine
-has neither docker nor podman, and the executable has not been started on the owner's Debian
-server. Check 20 rebuilt the three Android ABIs and found the same 30 exported names as before
-the extraction (their line-count and line-break results changed on purpose, see above); Android behavior on a device is not covered by any check here.
+`acceptance-results.txt` records **26 passed, 0 failed, 1 not run**: 20 contract checks, four
+rule cases and three focused upgrade cases. AC-20 rebuilds all three Android ABIs and checks the
+exact 30 exported names; each also passes 16 KB alignment checks. AC-19 clean Debian/container
+execution remains owner-deferred, so the runner returns 3. Local linkage lists only C/C++ runtime
+libraries and the glibc floor is 2.38. Android device behavior remains a separate owner gate.

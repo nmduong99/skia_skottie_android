@@ -15,7 +15,7 @@ Do not preread `SESSION_LOG.md` or templates during normal work.
 | `:app`, media picker/fragments | [app](modules/app.md), [lifecycle](ANDROID_LIFECYCLE.md) | DwSkottie guide for playback |
 | `:democompose`, Compose picker/replacer | [democompose](modules/democompose.md), [lifecycle](ANDROID_LIFECYCLE.md) | DwSkottie guide; existing demo README for UI intent |
 | `:androidGpuImage`, YUV/filter/GLTextureView | [androidGpuImage](modules/android-gpu-image.md), [lifecycle](ANDROID_LIFECYCLE.md) | Build tooling, source-size inventory |
-| Sync, fetch, upstream, milestone, rebase/merge, worktree | [upstream runbook](delivery/UPSTREAM_SYNC.md), [latest audit](delivery/UPSTREAM_AUDIT_2026-11-18.md), [decisions](DECISIONS.md) | [Historical layout rationale](proposals/OVERLAY_LAYOUT.md); host acceptance and native guide for compatibility gates |
+| Sync, fetch, upstream, milestone, rebase/merge, worktree | [upstream runbook](delivery/UPSTREAM_SYNC.md), [m160 upgrade](delivery/SKIA_M160_UPGRADE.md), [decisions](DECISIONS.md) | [Historical layout rationale](proposals/OVERLAY_LAYOUT.md); host acceptance and native guide for compatibility gates |
 | New module, dependency/ownership/API change | [architecture](ARCHITECTURE.md), [boundaries](MODULE_BOUNDARIES.md), affected module guide | Constraints/ADRs and source contract if changing a public promise |
 | Crash, hang, context loss, stale picker result | Owning module guide and [lifecycle](ANDROID_LIFECYCLE.md) | Source contract; session log only if chronology helps |
 | Docs bootstrap/maintenance | [contract](AGENT_CONTRACT.md), owning doc, [provenance](agents/PROVENANCE.json) | Templates only when changing harness semantics |
@@ -32,7 +32,7 @@ Feature navigation: [README](features/host-render-tool/README.md).
 4. Source/configuration proves implementation facts, not product intent or acceptance.
 5. State owns current evidence; session log owns chronology; templates are never live project policy.
 
-The new runtime build at `a46b40d2b3` takes precedence over old build examples. Do not use
+Use the m160 build pin in current state; `a46b40d2b3` is the retained m151 reference. Do not use
 `skottie_player/BUILD.gn` as the new product build definition. Host work does not route through
 foundation Gradle modules, upstream platform demos, Windows projects or iOS docs.
 

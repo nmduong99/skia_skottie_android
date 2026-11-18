@@ -1,0 +1,32 @@
+{
+  "checkout": "bad97296f9b71a115e233386004c7315fc1a3881",
+  "host_version": {
+    "contract": 1,
+    "skiaMilestone": 151,
+    "forkCommit": "cbad77aa3cfb6b333a6b1a6c15456c70177da279",
+    "unicodeBackend": "icu",
+    "backend": "cpu"
+  },
+  "artifacts": [
+    {
+      "path": "skottie_player/wskottie_render_tool/dist/linux-x64/cpu/wmotion-render",
+      "sha256": "235149a8877368d3da48e429b60dcc06eca52a12b47ae56ee80fbdc1f981598a",
+      "bytes": 19096104
+    },
+    {
+      "path": "skottie_player/wmotion/dist/arm64-v8a/libskottie_android.so",
+      "sha256": "c5d404bcf8917c836ce896bb704573b9f60e6a39d46815ad8c8afb1105d8779d",
+      "bytes": 17911264
+    },
+    {
+      "path": "skottie_player/wmotion/dist/armeabi-v7a/libskottie_android.so",
+      "sha256": "55a1240434c9967c00eca6f5e0bd805e68e72808105b42209af7a5d2d7d08751",
+      "bytes": 15103876
+    },
+    {
+      "path": "skottie_player/wmotion/dist/x86_64/libskottie_android.so",
+      "sha256": "bdc34a3a1218d8d3d51688a9a3dc5e8e30a950fa9ca24448049fe0d64c2c1420",
+      "bytes": 18078904
+    }
+  ]
+}

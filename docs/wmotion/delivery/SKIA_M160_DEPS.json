@@ -1,0 +1,227 @@
+[
+  {
+    "path": "buildtools",
+    "pin": "729495f2ffa69080907780591fa2a630b2556e98",
+    "commit": "729495f2ffa69080907780591fa2a630b2556e98"
+  },
+  {
+    "path": "third_party/externals/angle2",
+    "pin": "f0d596b6f9e3dfe7a068786790516c035b1dfde4",
+    "commit": "f0d596b6f9e3dfe7a068786790516c035b1dfde4"
+  },
+  {
+    "path": "third_party/externals/brotli",
+    "pin": "6d03dfbedda1615c4cba1211f8d81735575209c8",
+    "commit": "6d03dfbedda1615c4cba1211f8d81735575209c8"
+  },
+  {
+    "path": "third_party/externals/d3d12allocator",
+    "pin": "169895d529dfce00390a20e69c2f516066fe7a3b",
+    "commit": "169895d529dfce00390a20e69c2f516066fe7a3b"
+  },
+  {
+    "path": "third_party/externals/dawn",
+    "pin": "f797762a2adbb73f30a04879d2ccdb2c02223185",
+    "commit": "f797762a2adbb73f30a04879d2ccdb2c02223185"
+  },
+  {
+    "path": "third_party/externals/abseil-cpp",
+    "pin": "ecb00cc74a6251b273c78789f947d3eb280dd093",
+    "commit": "ecb00cc74a6251b273c78789f947d3eb280dd093"
+  },
+  {
+    "path": "third_party/externals/jinja2",
+    "pin": "fde3c16799bd5937e4f15aedc9037c89f96236b9",
+    "commit": "fde3c16799bd5937e4f15aedc9037c89f96236b9"
+  },
+  {
+    "path": "third_party/externals/markupsafe",
+    "pin": "4256084ae14175d38a3ff7d739dca83ae49ccec6",
+    "commit": "4256084ae14175d38a3ff7d739dca83ae49ccec6"
+  },
+  {
+    "path": "third_party/externals/glslang",
+    "pin": "1d47ffa8ac4374a19b302021e216a20f22a3de92",
+    "commit": "1d47ffa8ac4374a19b302021e216a20f22a3de92"
+  },
+  {
+    "path": "third_party/externals/webgpu-headers",
+    "pin": "706853a9da45b8e89b7ea005aa267294d115f8ce",
+    "commit": "706853a9da45b8e89b7ea005aa267294d115f8ce"
+  },
+  {
+    "path": "third_party/externals/delaunator-cpp",
+    "pin": "98305ef6c4e862f7d48df9cc647b690d796fec68",
+    "commit": "98305ef6c4e862f7d48df9cc647b690d796fec68"
+  },
+  {
+    "path": "third_party/externals/dng_sdk",
+    "pin": "dbe0a676450d9b8c71bf00688bb306409b779e90",
+    "commit": "dbe0a676450d9b8c71bf00688bb306409b779e90"
+  },
+  {
+    "path": "third_party/externals/egl-registry",
+    "pin": "b055c9b483e70ecd57b3cf7204db21f5a06f9ffe",
+    "commit": "b055c9b483e70ecd57b3cf7204db21f5a06f9ffe"
+  },
+  {
+    "path": "third_party/externals/emsdk",
+    "pin": "c69d433d8509c5c64564c2f0d054bf102a5cf67e",
+    "commit": "c69d433d8509c5c64564c2f0d054bf102a5cf67e"
+  },
+  {
+    "path": "third_party/externals/expat",
+    "pin": "6154446fccefbf3ca644894f598969113b0c7bcd",
+    "commit": "6154446fccefbf3ca644894f598969113b0c7bcd"
+  },
+  {
+    "path": "third_party/externals/freetype",
+    "pin": "d68990db70d9066096c2a6af805af631a6af9ab2",
+    "commit": "d68990db70d9066096c2a6af805af631a6af9ab2"
+  },
+  {
+    "path": "third_party/externals/harfbuzz",
+    "pin": "9cb1fee51069b206effb4736e443b038d230789d",
+    "commit": "9cb1fee51069b206effb4736e443b038d230789d"
+  },
+  {
+    "path": "third_party/externals/highway",
+    "pin": "457c891775a7397bdb0376bb1031e6e027af1c48",
+    "commit": "457c891775a7397bdb0376bb1031e6e027af1c48"
+  },
+  {
+    "path": "third_party/externals/icu",
+    "pin": "d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738",
+    "commit": "d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738"
+  },
+  {
+    "path": "third_party/externals/icu4x",
+    "pin": "bcf4f7198d4dc5f3127e84a6ca657c88e7d07a13",
+    "commit": "bcf4f7198d4dc5f3127e84a6ca657c88e7d07a13"
+  },
+  {
+    "path": "third_party/externals/imgui",
+    "pin": "55d35d8387c15bf0cfd71861df67af8cfbda7456",
+    "commit": "55d35d8387c15bf0cfd71861df67af8cfbda7456"
+  },
+  {
+    "path": "third_party/externals/libgrapheme",
+    "pin": "c0cab63c5300fa12284194fbef57aa2ed62a94c0",
+    "commit": "c0cab63c5300fa12284194fbef57aa2ed62a94c0"
+  },
+  {
+    "path": "third_party/externals/libjpeg-turbo",
+    "pin": "e14cbfaa85529d47f9f55b0f104a579c1061f9ad",
+    "commit": "e14cbfaa85529d47f9f55b0f104a579c1061f9ad"
+  },
+  {
+    "path": "third_party/externals/libjxl",
+    "pin": "332feb17d17311c748445f7ee75c4fb55cc38530",
+    "commit": "332feb17d17311c748445f7ee75c4fb55cc38530"
+  },
+  {
+    "path": "third_party/externals/libpng",
+    "pin": "d5515b5b8be3901aac04e5bd8bd5c89f287bcd33",
+    "commit": "d5515b5b8be3901aac04e5bd8bd5c89f287bcd33"
+  },
+  {
+    "path": "third_party/externals/libwebp",
+    "pin": "845d5476a866141ba35ac133f856fa62f0b7445f",
+    "commit": "845d5476a866141ba35ac133f856fa62f0b7445f"
+  },
+  {
+    "path": "third_party/externals/oboe",
+    "pin": "b02a12d1dd821118763debec6b83d00a8a0ee419",
+    "commit": "b02a12d1dd821118763debec6b83d00a8a0ee419"
+  },
+  {
+    "path": "third_party/externals/opengl-registry",
+    "pin": "14b80ebeab022b2c78f84a573f01028c96075553",
+    "commit": "14b80ebeab022b2c78f84a573f01028c96075553"
+  },
+  {
+    "path": "third_party/externals/partition_alloc",
+    "pin": "03cc513177b4340bee3dbfd46f6dd5fdded43b79",
+    "commit": "03cc513177b4340bee3dbfd46f6dd5fdded43b79"
+  },
+  {
+    "path": "third_party/externals/perfetto",
+    "pin": "93885509be1c9240bc55fa515ceb34811e54a394",
+    "commit": "8cacafbf6496da31259e2f3802301d36bbf788a9"
+  },
+  {
+    "path": "third_party/externals/piex",
+    "pin": "bb217acdca1cc0c16b704669dd6f91a1b509c406",
+    "commit": "bb217acdca1cc0c16b704669dd6f91a1b509c406"
+  },
+  {
+    "path": "third_party/externals/swiftshader",
+    "pin": "708e9e77773860bbb2ad9bb2d61b451de4b84e31",
+    "commit": "708e9e77773860bbb2ad9bb2d61b451de4b84e31"
+  },
+  {
+    "path": "third_party/externals/vulkanmemoryallocator",
+    "pin": "eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7",
+    "commit": "eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7"
+  },
+  {
+    "path": "third_party/externals/vulkan-deps",
+    "pin": "b33ed0740b9e2fd9f1b29bdc8b5a20e1b0ac205b",
+    "commit": "b33ed0740b9e2fd9f1b29bdc8b5a20e1b0ac205b"
+  },
+  {
+    "path": "third_party/externals/spirv-cross",
+    "pin": "b8fcf307f1f347089e3c46eb4451d27f32ebc8d3",
+    "commit": "b8fcf307f1f347089e3c46eb4451d27f32ebc8d3"
+  },
+  {
+    "path": "third_party/externals/spirv-headers",
+    "pin": "5c6004e758e0c80185ef2cee93ae5c10fa342a5b",
+    "commit": "5c6004e758e0c80185ef2cee93ae5c10fa342a5b"
+  },
+  {
+    "path": "third_party/externals/spirv-tools",
+    "pin": "727277f679857e5a680cf559586268b2df35c48d",
+    "commit": "727277f679857e5a680cf559586268b2df35c48d"
+  },
+  {
+    "path": "third_party/externals/vello",
+    "pin": "3ee3bea02164c5a816fe6c16ef4e3a810edb7620",
+    "commit": "3ee3bea02164c5a816fe6c16ef4e3a810edb7620"
+  },
+  {
+    "path": "third_party/externals/vulkan-headers",
+    "pin": "b26454f3ccd67e704117a39295fa13935fd3804c",
+    "commit": "b26454f3ccd67e704117a39295fa13935fd3804c"
+  },
+  {
+    "path": "third_party/externals/vulkan-tools",
+    "pin": "1d3fbab1ff5abce9f3eb9f3e7fcf66f455ae4475",
+    "commit": "1d3fbab1ff5abce9f3eb9f3e7fcf66f455ae4475"
+  },
+  {
+    "path": "third_party/externals/vulkan-utility-libraries",
+    "pin": "1b1e6773b3e00269a67d2d83d9268513d8cc9e1c",
+    "commit": "1b1e6773b3e00269a67d2d83d9268513d8cc9e1c"
+  },
+  {
+    "path": "third_party/externals/unicodetools",
+    "pin": "66a3fa9dbdca3b67053a483d130564eabc5fe095",
+    "commit": "66a3fa9dbdca3b67053a483d130564eabc5fe095"
+  },
+  {
+    "path": "third_party/externals/wuffs",
+    "pin": "e3f919ccfe3ef542cfc983a82146070258fb57f8",
+    "commit": "e3f919ccfe3ef542cfc983a82146070258fb57f8"
+  },
+  {
+    "path": "third_party/externals/zlib",
+    "pin": "646b7f569718921d7d4b5b8e22572ff6c76f2596",
+    "commit": "646b7f569718921d7d4b5b8e22572ff6c76f2596"
+  },
+  {
+    "path": "_agents/chromium-shared",
+    "pin": "f3fecac8a714ae5512abb3a635387c7a01da8666",
+    "commit": "f3fecac8a714ae5512abb3a635387c7a01da8666"
+  }
+]

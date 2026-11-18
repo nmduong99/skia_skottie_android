@@ -1,46 +1,48 @@
 # Host tool current state
 
-- Last verified: 2026-11-17, by building and running on the agent's Mint 22.3 machine.
-- Overall state: **implemented on branch `host-render-tool`; producer checks 23 of 24 passed,
-  one not run (deferred); hand-over folder ready, not yet used by the foundation; no device
-  comparison**.
-- Accepted sequence: CPU m151 reference → paired Skia upgrade → GPU evaluation.
-- Build recorded in [HOST_TOOL_NOTES.md](../../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md):
-  commit `cbad77aa3c`, executable SHA-256 `235149a8…81598a`, needs glibc 2.38.
+- Verified 2026-11-18 on Mint 22.3: paired m160 integration, **26/27 producer checks passed,
+  zero failed; AC-19 owner-deferred**. No device comparison or Debian execution.
+- Branch `integration/skia-m160`, build source `40615ba14709bb190e89300c1f0b19ecb08798be`.
+  Upstream `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160.
+- Host SHA-256 `da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf`,
+  19,571,928 bytes, glibc 2.38+. [Build notes](../../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md).
+- Owner-approved sequence: CPU m151 reference → paired upgrade → GPU evaluation. m151 artifacts
+  remain in the original checkout. New artifacts are in this integration worktree's handoff folder.
 
-## Implemented
+## Implementation
 
-- `wmotion_core/`: shared resources, observer, text measurement, builder and log seam; the
-  Android runtime compiles it and exports the same 30 names as before.
-- `wmotion-render`: `version`, `render` (report, frames, sheets, numbers) and `measure`.
-- Own GN root, tracked arguments, `build.py`, acceptance runner with fixtures and pinned font.
-- Notes, sample outputs and the supported-features inventory in the tool folder.
+`wmotion-render` provides version/render/measure with CPU surfaces, registered resources and no
+system font fallback. Host and Android share `wmotion_core` and have independent GN roots.
+The upgrade removes obsolete build args; no C++ adapter change is needed. Public schemas remain v1.
+Document tracking and Color Overlay now follow m160. Measurement still has zero tracking.
 
 ## Evidence
 
-[acceptance-results.txt](../../../../skottie_player/wskottie_render_tool/acceptance-results.txt),
-from the build above:
+[Full acceptance output](../../../../skottie_player/wskottie_render_tool/acceptance-results.txt):
 
 | Checks | Result |
 |---|---|
-| AC-01 to AC-18 | Passed |
-| AC-19 Packaging | **Not run.** `ldd` lists only the C/C++ runtime; no clean-container run (no docker/podman here) and no run on the Debian server |
-| AC-20 Android untouched | Passed for build and exported names on three ABIs. Android behavior on a device is not covered |
-| Four rule cases (output directory, limits, strict job, text lines) | Passed |
+| AC-01 to AC-18 | Passed, including m160 version, headless/determinism, compiler documents, input handling and measure/render agreement at zero tracking |
+| AC-19 | NOT-RUN: permitted local runtime linkage and glibc floor verified; no clean container or Debian run |
+| AC-20 | All three Android ABIs build with the exact 30 baseline JNI names; 16 KB alignment passes |
+| Four existing rule cases | Passed: output cleanup, limits, strict jobs, text lines |
+| Three m160 upgrade cases | Passed: document tracking, Color Overlay opacity/alpha, zero-glyph bidi controls |
 
-AC-08 covers one worker; the tool has no worker threads. AC-14 uses a flat magenta picture so
-picture pixels can be told apart. AC-16 passed through Skottie's log for both fixtures.
+[Six-job comparison](../../delivery/SKIA_M160_COMPARISON.json): all 70 PNGs byte-identical to
+m151; reports equal excluding only tool identity and timings; measure output identical. The new
+tracking and Color Overlay tests fail for the expected missing behavior on m151 and pass on m160.
+This is not a rerun of every historical capability probe or proof of Android GPU behavior.
 
-## Open gates and risks
+[Artifact manifest](../../delivery/SKIA_M160_ARTIFACTS.json) identifies host, three JNI libraries,
+three symbol files and build args. [Upgrade record](../../delivery/SKIA_M160_UPGRADE.md) records
+source/dependency identities, limits and reproduction. Sample reports/sheets now come from m160.
 
-| Item | Impact | Next evidence |
-|---|---|---|
-| AC-19 clean environment, deferred by the owner | Portability to the Debian server is unproven | Run `wmotion-render version` and the runner there once it is set up |
-| Device comparison (T12) | Host pixels are not device proof | Owner renders the sample on SM-S908E/SM-A115F at the same time and size |
-| Android device checks 1–15 after the core extraction | Extraction verified by build, exports and source review only | Foundation device run with the rebuilt libraries |
-| Font fixture version vs the phone's font | Small text differences possible | Compare with the device's own font file if it matters |
-| Hand-over point exists, unused so far | `handoff/HANDOFF.md` plus the executable and Android libraries under `handoff/` (not committed) | Foundation agent runs a job through `WMOTION_RENDER` |
-| `\n` in a document's own text draws a missing-glyph box | Hand-written Lottie must use `\r`; the text calls and `measure` now convert | [Text line audit](../../modules/native-runtime.md#text-lines-audited-behavior-2026-11-17) |
-| Rebuilt Android libraries change three behaviors (line count, `\n`, vertex state after `nDraw`) and are unverified on a device | The app keeps the old behavior until the foundation takes them | Device checks, then owner replaces the bundled libraries from `handoff/android/` |
+## Open gates
 
-Newer upstream and GPU are later phases, not missing v1 requirements.
+- AC-19 on the owner's Debian server or a clean recorded-distribution container, deferred by owner.
+- Android device contract checks and CPU/device comparison with matching fonts, including H1
+  vertex/divisor state after trimmed-stroke drawing. Keep the consumer workaround until verified.
+- Foundation consumes the paired bundle and records `WMOTION_RENDER`; no consumer files were
+  changed by this integration. Its bundled library stays at its prior revision until handoff.
+- Branch review/merge/publication according to owner policy; this integration has not been pushed.
+- GPU host evaluation remains phase 3, after the paired upgrade is accepted.

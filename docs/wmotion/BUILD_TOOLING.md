@@ -1,7 +1,7 @@
 # Build and tooling guide
 
-Verified 2026-11-17. The native Android and Linux host commands below were executed on this
-machine; the Gradle commands were not.
+Baseline commands verified 2026-11-17; the paired m160 integration is recorded in
+[upgrade evidence](delivery/SKIA_M160_UPGRADE.md). The Gradle commands were not executed.
 Use the selected revision's build scripts rather than guessing GN flags from current web docs.
 
 ## Native Android producer
@@ -26,6 +26,7 @@ The script searches `bin/gn` or PATH and bundled Ninja or PATH.
 - Staging: `skottie_player/wmotion/dist/<abi>/libskottie_android.so` (stripped, ignored).
 - Source of args: `COMMON_ARGS` in `build.py`; it rewrites tracked `args/<abi>.gn` excluding
   machine-specific NDK paths. Review resulting diffs; never commit local NDK paths.
+- m160 removes `skia_use_libavif`; both product configs and Android `COMMON_ARGS` omit it.
 - Configuration: release, static vendored dependencies, Ganesh GL, FreeType custom-empty font
   manager, HarfBuzz, ICU, PNG/JPEG/GIF/WebP decoders, API 24, 16 KB segment requirements.
 - Recorded builds: Windows (2026-11-13) and Linux Mint 22.3 (2026-11-17), both NDK 28.2.13676358,
@@ -107,6 +108,9 @@ python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk /absol
 - The runner prints PASS, FAIL or NOT-RUN per check. `--ndk` makes check 20 rebuild the three
   Android ABIs and compare exports; `--clean-image <image>` with docker or podman runs check 19's
   clean-container part. Without them those checks are NOT-RUN, not passes.
+- m160 adds three focused upgrade cases after the original 20 checks and four rule cases.
+  `tests/compare_revisions.py --baseline <m151> --candidate <m160> --out <new-directory>`
+  compares all six supplied jobs with identical inputs and retains before/after outputs.
 - Built on Mint 22.3 (glibc 2.39); the executable needs glibc 2.38 or newer. It has not been
   executed on the owner's Debian server.
 

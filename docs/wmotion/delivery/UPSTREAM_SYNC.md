@@ -1,9 +1,10 @@
 # Upstream synchronization runbook
 
-Owner/operator: fork maintainer. Status: **merge audit complete; full integration not rehearsed**.
+Owner/operator: fork maintainer. Status: **paired m160 producer integration verified; device/packaging gates open**; current results are in
+[upgrade evidence](SKIA_M160_UPGRADE.md).
 The [2026-11-18 audit](UPSTREAM_AUDIT_2026-11-18.md) fetched into a temporary repository and found
 no merge conflicts. Trigger for the integration below: an explicitly scoped Skia update after the
-CPU reference, with current open acceptance gates retained. The audit did not upgrade this checkout.
+CPU reference, with current open acceptance gates retained. The initial audit did not upgrade the checkout; the owner subsequently requested this integration.
 Authority: [ADR-002/003](../DECISIONS.md), [layout](../proposals/OVERLAY_LAYOUT.md).
 
 ## Distinguish three operations
@@ -14,8 +15,8 @@ Authority: [ADR-002/003](../DECISIONS.md), [layout](../proposals/OVERLAY_LAYOUT.
 | Run `tools/git-sync-deps` | Materialize dependencies pinned by current DEPS | Build bootstrap when needed; not permission to upgrade engine |
 | Fetch and integrate Google Skia | Change source baseline and possibly APIs/output | Phase P2 only, after CPU reference |
 
-As of 2026-11-18 only `origin` is configured, pointing at `nmduong99/skia_skottie_android`.
-Recommend `https://skia.googlesource.com/skia.git` for the eventual `upstream`; GitHub
+As of the upgrade on 2026-11-18, `origin` points at `nmduong99/skia_skottie_android` and
+`upstream` at `https://skia.googlesource.com/skia.git`. GitHub
 `https://github.com/google/skia.git` is its mirror/fallback. Both main refs were identical in the
 audit. Fetch/add-remote alone does not merge source or publish changes to `origin`.
 

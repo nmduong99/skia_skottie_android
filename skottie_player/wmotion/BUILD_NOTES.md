@@ -25,8 +25,9 @@ google/skia therefore cannot conflict with the build definition. It also allows
 `skia_enable_tools = false`; the old `skottie_android` target in root `BUILD.gn` only exists
 inside the tools block.
 
-The fork carries no change to upstream files: `git diff <merge-base> -- . ':!skottie_player'`
-is empty. Everything the fork owns is under `skottie_player/`. Earlier edits to root `BUILD.gn`,
+The fork carries no engine patch: `git diff 90f942bba5 -- . ':!skottie_player' ':!docs/wmotion'
+':!AGENTS.md'` is empty on the m160 integration. Product code is under `skottie_player/` and
+the agent harness is under `docs/wmotion/`. Earlier edits to root `BUILD.gn`,
 `.gitignore` and `modules/skresources/src/SkResources.cpp` were reverted on 2026-11-13; as a
 result data-URI images on the legacy path use upstream's decode cap again (2048x2048, linear)
 instead of the fork's 1280x1280 with nearest sampling. Bound image size on the app side and pass
@@ -40,6 +41,9 @@ a Bitmap through `nSetImageBitmap` instead.
 Requirements: Python 3, `bin/gn`, ninja, Android NDK r28+ (`--ndk` or `ANDROID_NDK_HOME`).
 
 ## Recorded build (2026-11-13)
+
+This section and subsequent dated records describe the m151 history. Current m160 build identity,
+hashes and gate results are in [upgrade evidence](../../docs/wmotion/delivery/SKIA_M160_UPGRADE.md).
 
 - Skia: milestone 151, fork `main` at the commit containing this file, upstream merge base `76941bbcaf`.
 - NDK 28.2.13676358 (clang 19.0.1), host Windows 10 x64, gn 2175, ninja 1.11.1, `ndk_api = 24`.

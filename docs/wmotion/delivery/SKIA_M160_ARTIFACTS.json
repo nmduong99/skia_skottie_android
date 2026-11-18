@@ -1,0 +1,183 @@
+{
+  "date": "2026-11-18",
+  "branch": "integration/skia-m160",
+  "forkCommit": "40615ba14709bb190e89300c1f0b19ecb08798be",
+  "upstreamCommit": "90f942bba5b7b919aedfa3ea05dcfe9c571325b1",
+  "skiaMilestone": 160,
+  "contract": 1,
+  "artifactRoot": "skottie_player/wskottie_render_tool/handoff",
+  "host": {
+    "path": "linux-x64/cpu/wmotion-render",
+    "sha256": "da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf",
+    "bytes": 19571928,
+    "platform": "linux-x64",
+    "backend": "cpu",
+    "glibcFloor": "2.38",
+    "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "version": {
+      "contract": 1,
+      "skiaMilestone": 160,
+      "forkCommit": "40615ba14709bb190e89300c1f0b19ecb08798be",
+      "unicodeBackend": "icu",
+      "backend": "cpu"
+    }
+  },
+  "android": [
+    {
+      "abi": "arm64-v8a",
+      "library": {
+        "path": "android/arm64-v8a/libskottie_android.so",
+        "sha256": "236f3193fc9a6f9b7f32020b2fc90c9c7c7554e48821ab9df7c5d77b17b8f47f",
+        "bytes": 17973520
+      },
+      "symbols": {
+        "path": "symbols/android/arm64-v8a/libskottie_android.so",
+        "sha256": "b79f9a56ab3fa35eead88320f8aa6d9b01c81a83d5576e0b510d91fedc6d1f70",
+        "bytes": 25751480
+      },
+      "exports": [
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation",
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation2",
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateEngine",
+        "Java_com_dw_skottie_gl_SkottieNative_nDeleteAnimation",
+        "Java_com_dw_skottie_gl_SkottieNative_nDeleteEngine",
+        "Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo",
+        "Java_com_dw_skottie_gl_SkottieNative_nGetDuration",
+        "Java_com_dw_skottie_gl_SkottieNative_nSetMaxCacheSize",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nAbandonEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateAnimation",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateResources",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteAnimation",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteResources",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDraw",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nGetInfo",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nGetRuntimeVersion",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nListEditableLayers",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nMeasureText",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nRemoveImage",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetFont",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetImageBitmap",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetImageTexture",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerFillColor",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerOpacity",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerText",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerTransform",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetResourceCacheLimit",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nTakeLog"
+      ],
+      "alignment16KB": true,
+      "ndk": "28.2.13676358",
+      "api": 24
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": {
+        "path": "android/armeabi-v7a/libskottie_android.so",
+        "sha256": "9f790a3fb7a9409a30216553cb77b429d6ff490873aa36f405a2ee70b1cead44",
+        "bytes": 15146908
+      },
+      "symbols": {
+        "path": "symbols/android/armeabi-v7a/libskottie_android.so",
+        "sha256": "50a10637f1dc79d36561c40af6e849ba4322aed11769d7af51ce5b17c32bf2c2",
+        "bytes": 21338704
+      },
+      "exports": [
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation",
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation2",
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateEngine",
+        "Java_com_dw_skottie_gl_SkottieNative_nDeleteAnimation",
+        "Java_com_dw_skottie_gl_SkottieNative_nDeleteEngine",
+        "Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo",
+        "Java_com_dw_skottie_gl_SkottieNative_nGetDuration",
+        "Java_com_dw_skottie_gl_SkottieNative_nSetMaxCacheSize",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nAbandonEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateAnimation",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateResources",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteAnimation",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteResources",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDraw",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nGetInfo",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nGetRuntimeVersion",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nListEditableLayers",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nMeasureText",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nRemoveImage",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetFont",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetImageBitmap",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetImageTexture",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerFillColor",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerOpacity",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerText",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerTransform",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetResourceCacheLimit",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nTakeLog"
+      ],
+      "alignment16KB": true,
+      "ndk": "28.2.13676358",
+      "api": 24
+    },
+    {
+      "abi": "x86_64",
+      "library": {
+        "path": "android/x86_64/libskottie_android.so",
+        "sha256": "bb2167e3207fff00b3e399a90be3e4faf0892e9cd8386db5008b88dbff4e1a71",
+        "bytes": 18409784
+      },
+      "symbols": {
+        "path": "symbols/android/x86_64/libskottie_android.so",
+        "sha256": "0c837fba83b7cb86ce1de59e0862831098edc50513f20318adc9390d3ab144aa",
+        "bytes": 25262368
+      },
+      "exports": [
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation",
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateAnimation2",
+        "Java_com_dw_skottie_gl_SkottieNative_nCreateEngine",
+        "Java_com_dw_skottie_gl_SkottieNative_nDeleteAnimation",
+        "Java_com_dw_skottie_gl_SkottieNative_nDeleteEngine",
+        "Java_com_dw_skottie_gl_SkottieNative_nDrawFrameToCurrentFbo",
+        "Java_com_dw_skottie_gl_SkottieNative_nGetDuration",
+        "Java_com_dw_skottie_gl_SkottieNative_nSetMaxCacheSize",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nAbandonEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateAnimation",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nCreateResources",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteAnimation",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteEngine",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDeleteResources",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nDraw",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nGetInfo",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nGetRuntimeVersion",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nListEditableLayers",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nMeasureText",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nRemoveImage",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetFont",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetImageBitmap",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetImageTexture",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerFillColor",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerOpacity",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerText",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetLayerTransform",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetResourceCacheLimit",
+        "Java_com_dw_skottie_gl_SkottieRuntimeNative_nTakeLog"
+      ],
+      "alignment16KB": true,
+      "ndk": "28.2.13676358",
+      "api": 24
+    }
+  ],
+  "argsSha256": {
+    "skottie_player/wskottie_render_tool/args/linux-x64.gn": "a4a593e778d437c919b5428cadb9b42ccd1fc8af77d8062351bf51fcb2bc47b3",
+    "skottie_player/wmotion/args/arm64-v8a.gn": "d62a13c13339780aa8b7436a78cf4cf676f441d4d378b3cc406da75a1aed67ca",
+    "skottie_player/wmotion/args/armeabi-v7a.gn": "351c4209505c587fa650fec28c43c96b95ff25fc0d52dedc206a5e2333618b1f",
+    "skottie_player/wmotion/args/x86_64.gn": "37f424f9fef5cd1a665e155fd0f0198ff07864cc86feb5399da78a8dbc497367"
+  },
+  "notVerified": [
+    "Android device behavior and CPU/device pixel comparison",
+    "H1 GL state on device",
+    "Debian/clean-container execution (AC-19 owner-deferred)",
+    "GPU host backend"
+  ]
+}

@@ -1,0 +1,583 @@
+{
+  "tools": {
+    "baseline": {
+      "version": {
+        "contract": 1,
+        "skiaMilestone": 151,
+        "forkCommit": "cbad77aa3cfb6b333a6b1a6c15456c70177da279",
+        "unicodeBackend": "icu",
+        "backend": "cpu"
+      },
+      "sha256": "235149a8877368d3da48e429b60dcc06eca52a12b47ae56ee80fbdc1f981598a"
+    },
+    "candidate": {
+      "version": {
+        "contract": 1,
+        "skiaMilestone": 160,
+        "forkCommit": "40615ba14709bb190e89300c1f0b19ecb08798be",
+        "unicodeBackend": "icu",
+        "backend": "cpu"
+      },
+      "sha256": "da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf"
+    }
+  },
+  "inputs": {
+    "fonts/NotoSerif-Regular.ttf": "9d7583b7dc9e812afd32a14280c5cac3160012efe50c8d08938f4fea266ff67f",
+    "fonts/README.md": "5de2f8f3141105a4ecfc45f5884cc0ca82ebcbadf95e479960c75d48105078f8",
+    "images/landscape.png": "f0c804a3ee510ca397c4b97cab60aefe2a94f8466faa696f71d8d64ce8fe77e3",
+    "images/portrait.png": "ea7246ae21508d2941320331958411de1a313454ff69ff4afa59731d867bbc42",
+    "images/square.png": "fe073866c9dc15e926899f52fb8c277c185a8b2117dc257657b3af59f17c3665",
+    "job-collection.json": "32e73321f411188fe07fb837415d578288b12e142c94843e4386c5e2a03ed3c6",
+    "job-film-fashion-numbers.json": "6eb336971aa1787ebf37eee0da8355765919804176363a28fcfd52048983bc08",
+    "job-film-fashion.json": "d771774870e567d0895906fa68fce961890c5e497916f3162decc9a764e23496",
+    "job-measure.json": "2435b2bbbc2c7d11fbc849fdced445cabdcb68e7166ce06b915a4824d6b02b0c",
+    "job-product-card.json": "892f9a984bc2e403ff22de71944d36bc8ff5ee55f92daff30b93082c3fc02505",
+    "job-product-launch.json": "3a02542de258e0521acb9173fc6cd0d23c36e1ac98ff4208e557df582fdeed5a",
+    "wmotion-collection.json": "53c274fd2f0e254d9a6ecc1126588038b9aaa1ad508b8c986ca39aa5fb68e118",
+    "wmotion-film-fashion.json": "0e4f28d52479a1a80dfe2c8e90aed1a4790c66348874a17cf4987294f24f1df8",
+    "wmotion-product-card.json": "f77712e1dc8eff8d1e5e7e04b7de29b52bf5c0c16096c03156d5085192c82e23",
+    "wmotion-product-launch.json": "12d2bcc69af6784c1e0e9ba9948c2d492920db4c0bebc9d48eee20eb41e106d2"
+  },
+  "ignoredReportFields": [
+    "tool",
+    "timings"
+  ],
+  "jobs": [
+    {
+      "job": "collection",
+      "reportDifferenceCount": 0,
+      "reportDifferencePaths": [],
+      "imagePathDifferences": [],
+      "images": {
+        "frames/0000.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0001.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0002.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0003.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0004.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0005.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0006.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0007.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0008.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0009.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0010.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0011.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0012.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0013.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0014.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0015.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "sheet-01.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "sheet-02.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        }
+      }
+    },
+    {
+      "job": "film-fashion-numbers",
+      "reportDifferenceCount": 0,
+      "reportDifferencePaths": [],
+      "imagePathDifferences": [],
+      "images": {}
+    },
+    {
+      "job": "film-fashion",
+      "reportDifferenceCount": 0,
+      "reportDifferencePaths": [],
+      "imagePathDifferences": [],
+      "images": {
+        "frames/0000.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0001.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0002.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0003.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0004.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0005.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0006.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0007.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0008.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0009.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0010.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0011.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0012.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0013.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0014.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0015.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0016.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0017.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0018.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0019.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0020.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0021.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0022.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0023.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "sheet-01.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "sheet-02.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        }
+      }
+    },
+    {
+      "job": "measure",
+      "reportDifferenceCount": 0,
+      "reportDifferencePaths": [],
+      "imagePathDifferences": [],
+      "images": {}
+    },
+    {
+      "job": "product-card",
+      "reportDifferenceCount": 0,
+      "reportDifferencePaths": [],
+      "imagePathDifferences": [],
+      "images": {
+        "frames/0000.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0001.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0002.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0003.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0004.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0005.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0006.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0007.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0008.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0009.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0010.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0011.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "sheet-01.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        }
+      }
+    },
+    {
+      "job": "product-launch",
+      "reportDifferenceCount": 0,
+      "reportDifferencePaths": [],
+      "imagePathDifferences": [],
+      "images": {
+        "frames/0000.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0001.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0002.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0003.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0004.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0005.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0006.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0007.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0008.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0009.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0010.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "frames/0011.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        },
+        "sheet-01.png": {
+          "sameSize": true,
+          "pngBytesEqual": true,
+          "changedFraction": 0.0,
+          "meanAbsoluteChannelDifference": 0.0,
+          "maxChannelDifference": 0
+        }
+      }
+    }
+  ]
+}

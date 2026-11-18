@@ -1,9 +1,9 @@
-tool     /home/dw/DevSpace/RND/skia_skottie_android/skottie_player/wskottie_render_tool/dist/linux-x64/cpu/wmotion-render
-sha256   235149a8877368d3da48e429b60dcc06eca52a12b47ae56ee80fbdc1f981598a
-version  {"contract": 1, "skiaMilestone": 151, "forkCommit": "cbad77aa3cfb6b333a6b1a6c15456c70177da279", "unicodeBackend": "icu", "backend": "cpu"}
+tool     /home/dw/DevSpace/RND/skia_skottie_android/out/worktrees/skia-m160/skottie_player/wskottie_render_tool/dist/linux-x64/cpu/wmotion-render
+sha256   da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf
+version  {"contract": 1, "skiaMilestone": 160, "forkCommit": "40615ba14709bb190e89300c1f0b19ecb08798be", "unicodeBackend": "icu", "backend": "cpu"}
 machine  Linux-7.0.0-28-generic-x86_64-with-glibc2.39, x86_64, Python 3.12.3
 
-PASS    AC-01 Version: commit cbad77aa3cfb, unicode icu
+PASS    AC-01 Version: commit 40615ba14709, unicode icu
 PASS    AC-02 Headless: DISPLAY removed from the tool's environment; no GL, EGL, Vulkan, X11, Wayland or fontconfig library is linked
 PASS    AC-03 Load only: 1080x1920, 30 fps, 3.0 s, 90 frames, no images
 PASS    AC-04 Fonts: 4401 title pixels; measured 777x195 in the box, 2 lines, 0 missing glyphs
@@ -17,7 +17,7 @@ PASS    AC-11 Frame numbers: still span 0, moving frames above 0, loop 0.0000; n
 PASS    AC-12 Coverage and bounds: scale 1: bounds [100, 60, 260, 180] coverage 0.1600; scale 0.5: bounds [100, 60, 260, 180] coverage 0.1600
 PASS    AC-13 Compiler documents: product-card 90 frames 8 layers; product-launch 270 frames 16 layers; collection 409 frames 20 layers; film-fashion 540 frames 35 layers
 PASS    AC-14 Mattes: picture inside product#clip in all 6 sampled frames that show it
-PASS    AC-15 Numbers only: 540 frame entries, no image files, render 563 ms
+PASS    AC-15 Numbers only: 540 frame entries, no image files, render 544 ms
 PASS    AC-16 Unsupported content: expression: logged; unsupported effect: logged
 PASS    AC-17 Bad input: exit 1 for three bad documents, exit 2 for four bad jobs or outputs, no crash
 PASS    AC-18 Measure agrees with render: render [228, 160, 850, 240] inside measure (228.2, 160.0, 849.6, 240.0); only no-such-font fails
@@ -28,5 +28,10 @@ PASS    RULE  Output directory: earlier frames and sheets removed, four unrelate
 PASS    RULE  Limits: 6 over-limit requests end with exit 2 and a report
 PASS    RULE  Strict job: 7 invalid jobs end with exit 2 and a report
 PASS    RULE  Text lines: line counts 1, 3, 2, 2, 2 for plain, newline, carriage return, both and wrapped text
+PASS    UPGRADE Document tracking: document tr=250 increases ABCD width by 63 pixels; measure API remains zero-tracking
+PASS    UPGRADE Color Overlay style: style 7 recolors at 100%, preserves alpha/bounds, and leaves pixels unchanged at 0%
+PASS    UPGRADE Zero-glyph runs: bidi controls shape to invisible content without errors or a crash
 
-23 passed, 0 failed, 1 not run
+scratch directory kept: /tmp/wmotion-acceptance-42ticpqq
+
+26 passed, 0 failed, 1 not run

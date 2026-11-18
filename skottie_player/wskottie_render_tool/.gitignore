@@ -3,3 +3,4 @@ __pycache__/
 # The executable is built, not committed. HANDOFF.md says how to produce and check it.
 handoff/linux-x64/
 handoff/android/
+handoff/symbols/

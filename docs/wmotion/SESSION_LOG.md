@@ -98,3 +98,25 @@ Append-only meaningful-work history. Not a default preread and not current-state
   retain overlay layout and paired integration in an isolated worktree.
 - Corrected stale branch status and docs ownership: upstream owns `docs/examples/`; harness paths
   are additive. Updated routing, runbook, state, constraints and historical proposal pointers.
+
+## 2026-11-18: paired m160 integration and documentation namespace
+
+- Owner requested phase 2 and selected `docs/wmotion/` for all fork documentation. Created
+  `integration/skia-m160` in `out/worktrees/skia-m160`, starting from `bad97296f9`; added canonical
+  Googlesource `upstream`, fetched and merged `90f942bba5` with no conflict. Original checkout,
+  m151 binaries and foundation consumer files retained.
+- Moved fork harness/contracts/templates/evidence and updated root entry/live links/test paths.
+  Preserved upstream `docs/examples/` and `docs/architecture/CPU.*`; all 17 captured contract hashes
+  and 33 selected template hashes remain unchanged. Final upstream-owned diff is empty.
+- Synced and verified 45 DEPS pins independently in the worktree. Removed obsolete libavif args,
+  updated the version gate to 160 and refreshed the 249-entry capability inventory. No adapter
+  C++ changes; schemas stay v1. Document tracking works in render; measurement remains zero-tracking.
+- Build source `40615ba14709bb190e89300c1f0b19ecb08798be`: host builds/runs; all three Android ABIs
+  build with exactly 30 JNI exports and 16 KB alignment. Acceptance: 26 passed, 0 failed,
+  AC-19 NOT-RUN (exit 3), still owner-deferred. Device/GPU/Gradle checks not run.
+- Six supplied jobs compared with the retained m151 binary: 70 PNGs byte-identical, reports equal
+  except tool/timing, measure identical. Three new regression cases pass; tracking and Color Overlay
+  negative controls fail on m151 as expected.
+- Staged host, three stripped JNI libraries and three unstripped symbol files in this worktree's
+  handoff folder. Durable hashes, comparison, dependency pins and limits are linked from
+  [upgrade evidence](delivery/SKIA_M160_UPGRADE.md). No push, main merge or consumer replacement.
