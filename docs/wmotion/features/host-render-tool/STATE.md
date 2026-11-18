@@ -19,6 +19,9 @@
   probes meet the existing opaque RGB criteria. Whole-job benefit is workload-dependent;
   recommend CPU default and selective optional GPU. [Evidence](../../delivery/HOST_GPU_P1000_EVALUATION.md).
 
+The optimized candidate from `022ce17832` passed 27 GPU and 25 CPU checks. For each backend,
+117 jobs reproduced all 1,128 baseline PNGs and the report metrics. [Slice evidence](../../delivery/HOST_GPU_METRICS_SLICE.md).
+
 ## Implementation
 
 `wmotion-render` provides version/render/measure with CPU surfaces, registered resources and no

@@ -225,3 +225,11 @@ or upstream changes. Native 4,450-case SSE2/scalar differential tests and target
 initial CPU acceptance is 25 passed/0 failed/AC-19+20 not run. Clean-source per-backend image/report
 verification and interleaved before/after CPU/GPU timing follow. See
 [slice record](delivery/HOST_GPU_METRICS_SLICE.md).
+
+## 2026-11-18 — Metrics slice verification on CPU and P1000
+
+Source `022ce17832` passed 27 GPU checks and 25 CPU checks, with AC-19 and AC-20 deferred.
+Each backend reproduced the report metrics and all 1,128 PNGs across the 117 frozen jobs.
+The full-size 540-frame metrics job took 5.04 s on the optimized CPU build and 1.79 s on P1000.
+The optimized copies and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`.
+[Performance and reproduction](delivery/HOST_GPU_METRICS_SLICE.md).

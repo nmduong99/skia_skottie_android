@@ -1,0 +1,1313 @@
+{
+  "machine": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+  "corpusSha256": "2f1d80d807c853e7fd081f3f573467f35e1cca80a0b8077a80007e3cbc064756",
+  "baselineResultsSha256": "f0503aa1dac9fdc4da4584cefbfdd9b9a13432660da45d82f885f57dd2fd12aa",
+  "method": "exact per-backend parity, then interleaved fresh processes; caches retained; one warmup plus measured reruns; whole-job wall, no fsync",
+  "memory": "peak process RSS excludes GPU VRAM and driver memory",
+  "tools": {
+    "cpu_before": {
+      "path": "/home/dw/DevSpace/RND/skia_skottie_android/out/gpu-evaluation/artifacts/cpu/wmotion-render",
+      "sha256": "0674b7e461cfbc5105d6f4fd24e80418fbf0be6692cad94cfbf02c0b29467cb8",
+      "version": {
+        "contract": 1,
+        "skiaMilestone": 160,
+        "forkCommit": "811cc955eb4c037c53cc0bf680a46591b5a43f77",
+        "unicodeBackend": "icu",
+        "backend": "cpu"
+      }
+    },
+    "gpu_before": {
+      "path": "/home/dw/DevSpace/RND/skia_skottie_android/out/gpu-evaluation/artifacts/gpu/wmotion-render-gpu",
+      "sha256": "2cd8b89a8428fca0e748eaf0c635099ab71f11dac1e11a82147e0224c24cbfaa",
+      "version": {
+        "contract": 1,
+        "skiaMilestone": 160,
+        "forkCommit": "811cc955eb4c037c53cc0bf680a46591b5a43f77",
+        "unicodeBackend": "icu",
+        "backend": "ganesh-gl-experimental"
+      }
+    },
+    "cpu_after": {
+      "path": "/home/dw/DevSpace/RND/skia_skottie_android/skottie_player/wskottie_render_tool/dist/linux-x64/cpu/wmotion-render",
+      "sha256": "77228c9253e912cef179da971d09457bde2984d9adbdd1a0bed134486fda28a9",
+      "version": {
+        "contract": 1,
+        "skiaMilestone": 160,
+        "forkCommit": "022ce17832cf4dddb71c4af42506808125c639b7",
+        "unicodeBackend": "icu",
+        "backend": "cpu"
+      }
+    },
+    "gpu_after": {
+      "path": "/home/dw/DevSpace/RND/skia_skottie_android/skottie_player/wskottie_render_tool/dist/linux-x64/gpu/wmotion-render-gpu",
+      "sha256": "b60a33297e4cb5d178d1f6104f866800ef9cea7e8f885a5c2953f09afd379c9b",
+      "version": {
+        "contract": 1,
+        "skiaMilestone": 160,
+        "forkCommit": "022ce17832cf4dddb71c4af42506808125c639b7",
+        "unicodeBackend": "icu",
+        "backend": "ganesh-gl-experimental"
+      }
+    }
+  },
+  "validation": {
+    "sourceCommit": "022ce17832cf4dddb71c4af42506808125c639b7",
+    "nativeTests": {
+      "sse2": {
+        "cases": 4450,
+        "status": "PASS",
+        "binarySha256": "5c1c6adb0e12bbce62bfaaaa1a7697e1c4d8300b91540fe0c897febfb6ee8666"
+      },
+      "scalar": {
+        "cases": 4450,
+        "status": "PASS",
+        "binarySha256": "ccf25b57ed518e475c46b87400b34ab05e1241c6ddfc1d9666fb24045aafde34"
+      }
+    },
+    "sanitizers": {
+      "status": "PASS",
+      "cases": 4450,
+      "sanitizers": [
+        "address",
+        "undefined"
+      ],
+      "instrumentedSources": {
+        "src/Metrics.cpp": "8089875e094bc98e22a9ab2a07e4b22cc3379f4aae1799e6b9fe026f23a2f629",
+        "tests/MetricsTest.cpp": "73521e6587ed9bb51f4744f15fcfc357eef20c50263aa76ddf885593dba439d3"
+      },
+      "binarySha256": "273a0bd3780658d39aea5f09a260b62d596c25a738ec87961a30fe5d41caeb95",
+      "execution": "outside sandbox; all checks enabled",
+      "scope": "Metrics.cpp and MetricsTest.cpp instrumented; linked Skia archive uninstrumented",
+      "command": "clang++ -std=c++20 -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -I. skottie_player/wskottie_render_tool/src/Metrics.cpp skottie_player/wskottie_render_tool/tests/MetricsTest.cpp out/wskottie_render_tool/linux-x64/libskia.a -lpthread -ldl -o /tmp/wmotion-metrics-sanitized"
+    },
+    "acceptance": {
+      "cpu": {
+        "passed": 25,
+        "failed": 0,
+        "notRun": [
+          "AC-19",
+          "AC-20"
+        ]
+      },
+      "gpu": {
+        "passed": 27,
+        "failed": 0
+      }
+    }
+  },
+  "rawResultSha256": "88ddef19142bef830cd3b82f58fb5bfeb1bce30718875755d34d0a3cf3ce35f2",
+  "exact": {
+    "cpu": {
+      "jobs": 117,
+      "pngPairs": 1128,
+      "pngManifestSha256": "eef8758775e05aabd27e96be5b244c08295ba80f75b9ace66a4e0f78c99e0de7"
+    },
+    "gpu": {
+      "jobs": 117,
+      "pngPairs": 1128,
+      "pngManifestSha256": "665d2b72167620a1bcf4803f01ac1911918b8843641458c84fea18bce3f01c0d"
+    }
+  },
+  "workloads": [
+    {
+      "job": "contract-film-fashion-numbers-0.25",
+      "wallMs": {
+        "cpu_before": [
+          583.333,
+          545.299,
+          546.763,
+          550.493,
+          567.755
+        ],
+        "gpu_before": [
+          523.29,
+          557.949,
+          575.632,
+          568.369,
+          602.23
+        ],
+        "cpu_after": [
+          329.04,
+          331.52,
+          353.444,
+          324.069,
+          339.132
+        ],
+        "gpu_after": [
+          334.846,
+          303.597,
+          320.982,
+          310.12,
+          457.049
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 550.4930189999868,
+          "maxWallMs": 583.333403999859,
+          "minWallMs": 545.298681998247,
+          "maxPeakHostRssKiB": 14996,
+          "medianProfileMs": {
+            "loadMs": 5.054,
+            "setupMs": 0.164,
+            "drawMs": 269.932,
+            "readbackMs": 0.073,
+            "metricsMs": 270.131,
+            "outputMs": 1.562,
+            "jobMs": 547.609
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 568.3686430020316,
+          "maxWallMs": 602.2302839992335,
+          "minWallMs": 523.2898979993479,
+          "maxPeakHostRssKiB": 120436,
+          "medianProfileMs": {
+            "loadMs": 5.037,
+            "setupMs": 40.559,
+            "drawMs": 25.579,
+            "readbackMs": 187.685,
+            "metricsMs": 280.97,
+            "outputMs": 1.719,
+            "jobMs": 563.227
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 331.5204120008275,
+          "maxWallMs": 353.44375200293143,
+          "minWallMs": 324.0688850019069,
+          "maxPeakHostRssKiB": 14968,
+          "medianProfileMs": {
+            "loadMs": 5.028,
+            "setupMs": 0.169,
+            "drawMs": 264.974,
+            "readbackMs": 0.057,
+            "metricsMs": 57.217,
+            "outputMs": 1.435,
+            "jobMs": 328.531
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 320.9822040007566,
+          "maxWallMs": 457.0492540005944,
+          "minWallMs": 303.59724599838955,
+          "maxPeakHostRssKiB": 120628,
+          "medianProfileMs": {
+            "loadMs": 4.989,
+            "setupMs": 40.603,
+            "drawMs": 24.744,
+            "readbackMs": 171.505,
+            "metricsMs": 55.944,
+            "outputMs": 1.687,
+            "jobMs": 315.465
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 1.0328311285445781
+    },
+    {
+      "job": "contract-film-fashion-numbers-0.5",
+      "wallMs": {
+        "cpu_before": [
+          2190.904,
+          2161.946,
+          2149.073,
+          2132.504,
+          2128.528
+        ],
+        "gpu_before": [
+          1595.292,
+          1782.665,
+          1579.012,
+          1607.405,
+          1572.247
+        ],
+        "cpu_after": [
+          1224.903,
+          1248.962,
+          1252.431,
+          1333.063,
+          1261.27
+        ],
+        "gpu_after": [
+          617.275,
+          632.101,
+          634.701,
+          645.176,
+          703.875
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 2149.0731999983836,
+          "maxWallMs": 2190.904256000067,
+          "minWallMs": 2128.527512999426,
+          "maxPeakHostRssKiB": 22584,
+          "medianProfileMs": {
+            "loadMs": 5.271,
+            "setupMs": 0.573,
+            "drawMs": 1029.458,
+            "readbackMs": 0.133,
+            "metricsMs": 1107.719,
+            "outputMs": 1.782,
+            "jobMs": 2145.851
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 1595.2916409987665,
+          "maxWallMs": 1782.665333001205,
+          "minWallMs": 1572.2472410016053,
+          "maxPeakHostRssKiB": 130924,
+          "medianProfileMs": {
+            "loadMs": 5.027,
+            "setupMs": 43.386,
+            "drawMs": 33.69,
+            "readbackMs": 359.427,
+            "metricsMs": 1137.37,
+            "outputMs": 1.73,
+            "jobMs": 1589.624
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 1252.4309879991051,
+          "maxWallMs": 1333.063369998854,
+          "minWallMs": 1224.9033999978565,
+          "maxPeakHostRssKiB": 22604,
+          "medianProfileMs": {
+            "loadMs": 5.305,
+            "setupMs": 0.617,
+            "drawMs": 1000.215,
+            "readbackMs": 0.108,
+            "metricsMs": 240.059,
+            "outputMs": 1.699,
+            "jobMs": 1249.058
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 634.7009319979406,
+          "maxWallMs": 703.8753159977205,
+          "minWallMs": 617.2747720011103,
+          "maxPeakHostRssKiB": 130852,
+          "medianProfileMs": {
+            "loadMs": 5.09,
+            "setupMs": 41.882,
+            "drawMs": 26.314,
+            "readbackMs": 327.78,
+            "metricsMs": 213.652,
+            "outputMs": 1.838,
+            "jobMs": 628.878
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 1.9732616179665052
+    },
+    {
+      "job": "contract-film-fashion-numbers-1",
+      "wallMs": {
+        "cpu_before": [
+          8382.783,
+          8551.995,
+          8744.444,
+          8564.826,
+          8636.495
+        ],
+        "gpu_before": [
+          5454.121,
+          5549.825,
+          5570.281,
+          5559.222,
+          5565.676
+        ],
+        "cpu_after": [
+          5037.126,
+          4991.763,
+          5132.154,
+          5065.627,
+          4952.175
+        ],
+        "gpu_after": [
+          1747.537,
+          1777.978,
+          1789.361,
+          1809.323,
+          1797.264
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 8564.826111000002,
+          "maxWallMs": 8744.444469997688,
+          "minWallMs": 8382.783264001773,
+          "maxPeakHostRssKiB": 51248,
+          "medianProfileMs": {
+            "loadMs": 5.186,
+            "setupMs": 2.308,
+            "drawMs": 3940.546,
+            "readbackMs": 0.249,
+            "metricsMs": 4614.417,
+            "outputMs": 1.965,
+            "jobMs": 8561.09
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 5559.22205099705,
+          "maxWallMs": 5570.2810940019845,
+          "minWallMs": 5454.121446997306,
+          "maxPeakHostRssKiB": 156116,
+          "medianProfileMs": {
+            "loadMs": 5.105,
+            "setupMs": 44.919,
+            "drawMs": 44.957,
+            "readbackMs": 791.249,
+            "metricsMs": 4652.668,
+            "outputMs": 1.796,
+            "jobMs": 5553.82
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 5037.126103001356,
+          "maxWallMs": 5132.1539059972565,
+          "minWallMs": 4952.1754490015155,
+          "maxPeakHostRssKiB": 51528,
+          "medianProfileMs": {
+            "loadMs": 5.066,
+            "setupMs": 2.274,
+            "drawMs": 3893.152,
+            "readbackMs": 0.245,
+            "metricsMs": 1128.675,
+            "outputMs": 1.586,
+            "jobMs": 5033.607
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 1789.3605049976031,
+          "maxWallMs": 1809.3231960010598,
+          "minWallMs": 1747.5372349981626,
+          "maxPeakHostRssKiB": 156028,
+          "medianProfileMs": {
+            "loadMs": 5.126,
+            "setupMs": 45.323,
+            "drawMs": 37.016,
+            "readbackMs": 770.261,
+            "metricsMs": 900.164,
+            "outputMs": 1.826,
+            "jobMs": 1783.313
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 2.8150426305559386
+    },
+    {
+      "job": "contract-film-fashion-0.25",
+      "wallMs": {
+        "cpu_before": [
+          272.384,
+          277.13,
+          299.779,
+          277.917,
+          275.127
+        ],
+        "gpu_before": [
+          339.504,
+          341.624,
+          357.112,
+          359.291,
+          338.979
+        ],
+        "cpu_after": [
+          263.165,
+          273.773,
+          262.693,
+          266.277,
+          266.648
+        ],
+        "gpu_after": [
+          335.548,
+          332.953,
+          332.851,
+          344.627,
+          329.17
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 277.1297829967807,
+          "maxWallMs": 299.7791439993307,
+          "minWallMs": 272.3844920001284,
+          "maxPeakHostRssKiB": 21632,
+          "medianProfileMs": {
+            "loadMs": 7.663,
+            "setupMs": 0.099,
+            "drawMs": 13.129,
+            "readbackMs": 0.005,
+            "metricsMs": 12.542,
+            "outputMs": 238.747,
+            "jobMs": 273.554
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 341.6242579987738,
+          "maxWallMs": 359.2913470019994,
+          "minWallMs": 338.9793269998336,
+          "maxPeakHostRssKiB": 122188,
+          "medianProfileMs": {
+            "loadMs": 7.674,
+            "setupMs": 39.467,
+            "drawMs": 5.205,
+            "readbackMs": 19.003,
+            "metricsMs": 13.204,
+            "outputMs": 241.425,
+            "jobMs": 335.517
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 266.2768660011352,
+          "maxWallMs": 273.7731529996381,
+          "minWallMs": 262.69322499865666,
+          "maxPeakHostRssKiB": 21572,
+          "medianProfileMs": {
+            "loadMs": 7.773,
+            "setupMs": 0.1,
+            "drawMs": 13.345,
+            "readbackMs": 0.005,
+            "metricsMs": 3.115,
+            "outputMs": 237.789,
+            "jobMs": 262.674
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 332.95293300034245,
+          "maxWallMs": 344.62706100021023,
+          "minWallMs": 329.16976099659223,
+          "maxPeakHostRssKiB": 122200,
+          "medianProfileMs": {
+            "loadMs": 7.788,
+            "setupMs": 40.883,
+            "drawMs": 5.204,
+            "readbackMs": 20.198,
+            "metricsMs": 2.793,
+            "outputMs": 241.273,
+            "jobMs": 327.431
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 0.799743265817278
+    },
+    {
+      "job": "contract-film-fashion-0.5",
+      "wallMs": {
+        "cpu_before": [
+          867.483,
+          883.957,
+          881.22,
+          875.687,
+          865.316
+        ],
+        "gpu_before": [
+          899.349,
+          922.629,
+          950.732,
+          929.159,
+          896.711
+        ],
+        "cpu_after": [
+          829.797,
+          818.089,
+          833.047,
+          849.939,
+          805.957
+        ],
+        "gpu_after": [
+          865.306,
+          859.555,
+          861.94,
+          888.055,
+          866.515
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 875.6865719988127,
+          "maxWallMs": 883.9570229974925,
+          "minWallMs": 865.3158659981273,
+          "maxPeakHostRssKiB": 29752,
+          "medianProfileMs": {
+            "loadMs": 7.945,
+            "setupMs": 0.576,
+            "drawMs": 44.315,
+            "readbackMs": 0.007,
+            "metricsMs": 53.252,
+            "outputMs": 764.328,
+            "jobMs": 871.48
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 922.6288949976151,
+          "maxWallMs": 950.7323739999265,
+          "minWallMs": 896.7110339981446,
+          "maxPeakHostRssKiB": 130320,
+          "medianProfileMs": {
+            "loadMs": 7.974,
+            "setupMs": 41.95,
+            "drawMs": 5.276,
+            "readbackMs": 28.076,
+            "metricsMs": 53.182,
+            "outputMs": 769.924,
+            "jobMs": 916.465
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 829.7969619998184,
+          "maxWallMs": 849.9392260018794,
+          "minWallMs": 805.956955999136,
+          "maxPeakHostRssKiB": 30080,
+          "medianProfileMs": {
+            "loadMs": 7.967,
+            "setupMs": 0.56,
+            "drawMs": 43.055,
+            "readbackMs": 0.008,
+            "metricsMs": 14.26,
+            "outputMs": 759.686,
+            "jobMs": 826.009
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 865.306182000495,
+          "maxWallMs": 888.0547370026761,
+          "minWallMs": 859.5545079988369,
+          "maxPeakHostRssKiB": 130276,
+          "medianProfileMs": {
+            "loadMs": 7.932,
+            "setupMs": 41.805,
+            "drawMs": 5.247,
+            "readbackMs": 28.281,
+            "metricsMs": 10.336,
+            "outputMs": 754.953,
+            "jobMs": 859.016
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 0.9589634042385055
+    },
+    {
+      "job": "contract-film-fashion-1",
+      "wallMs": {
+        "cpu_before": [
+          2529.232,
+          2565.554,
+          2681.931,
+          2667.543,
+          2533.556
+        ],
+        "gpu_before": [
+          2478.531,
+          2452.173,
+          2502.079,
+          2621.576,
+          2484.339
+        ],
+        "cpu_after": [
+          2431.288,
+          2400.57,
+          2405.482,
+          2389.679,
+          2411.066
+        ],
+        "gpu_after": [
+          2301.571,
+          2280.058,
+          2395.933,
+          2345.746,
+          2306.072
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 2565.554371001781,
+          "maxWallMs": 2681.931027000246,
+          "minWallMs": 2529.2324270012614,
+          "maxPeakHostRssKiB": 56944,
+          "medianProfileMs": {
+            "loadMs": 7.973,
+            "setupMs": 2.228,
+            "drawMs": 172.79,
+            "readbackMs": 0.01,
+            "metricsMs": 217.403,
+            "outputMs": 2161.385,
+            "jobMs": 2559.848
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 2484.338751000905,
+          "maxWallMs": 2621.575937999296,
+          "minWallMs": 2452.1732309985964,
+          "maxPeakHostRssKiB": 157840,
+          "medianProfileMs": {
+            "loadMs": 8.029,
+            "setupMs": 45.505,
+            "drawMs": 5.266,
+            "readbackMs": 45.032,
+            "metricsMs": 210.046,
+            "outputMs": 2151.963,
+            "jobMs": 2478.489
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 2405.482417998428,
+          "maxWallMs": 2431.288484000106,
+          "minWallMs": 2389.679388998047,
+          "maxPeakHostRssKiB": 56684,
+          "medianProfileMs": {
+            "loadMs": 8.155,
+            "setupMs": 2.296,
+            "drawMs": 169.869,
+            "readbackMs": 0.012,
+            "metricsMs": 59.421,
+            "outputMs": 2158.218,
+            "jobMs": 2400.07
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 2306.071951999911,
+          "maxWallMs": 2395.932501000061,
+          "minWallMs": 2280.058399999689,
+          "maxPeakHostRssKiB": 157448,
+          "medianProfileMs": {
+            "loadMs": 7.993,
+            "setupMs": 45.215,
+            "drawMs": 5.157,
+            "readbackMs": 47.142,
+            "metricsMs": 41.824,
+            "outputMs": 2140.17,
+            "jobMs": 2300.417
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 1.0431081371560433
+    },
+    {
+      "job": "foundation-diversity-study-editorial-collection-default",
+      "wallMs": {
+        "cpu_before": [
+          591.411,
+          565.272,
+          562.496,
+          566.271,
+          569.578
+        ],
+        "gpu_before": [
+          644.727,
+          634.98,
+          629.354,
+          635.971,
+          619.471
+        ],
+        "cpu_after": [
+          554.015,
+          550.954,
+          560.126,
+          558.366,
+          539.107
+        ],
+        "gpu_after": [
+          602.03,
+          641.106,
+          604.951,
+          603.316,
+          643.101
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 566.2709509997512,
+          "maxWallMs": 591.4110660014558,
+          "minWallMs": 562.4957520012686,
+          "maxPeakHostRssKiB": 34004,
+          "medianProfileMs": {
+            "loadMs": 4.2,
+            "setupMs": 0.574,
+            "drawMs": 12.807,
+            "readbackMs": 0.004,
+            "metricsMs": 27.751,
+            "outputMs": 517.159,
+            "jobMs": 562.685
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 634.9796920003428,
+          "maxWallMs": 644.7273939993465,
+          "minWallMs": 619.4705559973954,
+          "maxPeakHostRssKiB": 130320,
+          "medianProfileMs": {
+            "loadMs": 4.179,
+            "setupMs": 41.909,
+            "drawMs": 1.662,
+            "readbackMs": 19.047,
+            "metricsMs": 28.243,
+            "outputMs": 520.803,
+            "jobMs": 628.694
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 554.0153389993066,
+          "maxWallMs": 560.125727999548,
+          "minWallMs": 539.1065490002802,
+          "maxPeakHostRssKiB": 33944,
+          "medianProfileMs": {
+            "loadMs": 4.253,
+            "setupMs": 0.556,
+            "drawMs": 13.085,
+            "readbackMs": 0.004,
+            "metricsMs": 7.345,
+            "outputMs": 524.58,
+            "jobMs": 550.339
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 604.9510659977386,
+          "maxWallMs": 643.1010369997239,
+          "minWallMs": 602.0302399992943,
+          "maxPeakHostRssKiB": 130348,
+          "medianProfileMs": {
+            "loadMs": 4.275,
+            "setupMs": 41.488,
+            "drawMs": 1.682,
+            "readbackMs": 18.943,
+            "metricsMs": 5.393,
+            "outputMs": 520.31,
+            "jobMs": 599.373
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 0.9158019055402037
+    },
+    {
+      "job": "foundation-diversity-study-editorial-collection-default-1",
+      "wallMs": {
+        "cpu_before": [
+          1520.47,
+          1498.153,
+          1514.703,
+          1547.205,
+          1457.314
+        ],
+        "gpu_before": [
+          1529.464,
+          1600.893,
+          1538.064,
+          1545.308,
+          1508.843
+        ],
+        "cpu_after": [
+          1395.135,
+          1439.01,
+          1388.916,
+          1408.689,
+          1380.558
+        ],
+        "gpu_after": [
+          1466.099,
+          1425.012,
+          1437.361,
+          1422.206,
+          1417.123
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 1514.703135999298,
+          "maxWallMs": 1547.2049589989183,
+          "minWallMs": 1457.313606999378,
+          "maxPeakHostRssKiB": 61364,
+          "medianProfileMs": {
+            "loadMs": 4.238,
+            "setupMs": 2.215,
+            "drawMs": 39.552,
+            "readbackMs": 0.006,
+            "metricsMs": 113.158,
+            "outputMs": 1342.796,
+            "jobMs": 1510.271
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 1538.0642889977025,
+          "maxWallMs": 1600.8933220000472,
+          "minWallMs": 1508.843216997775,
+          "maxPeakHostRssKiB": 153412,
+          "medianProfileMs": {
+            "loadMs": 4.266,
+            "setupMs": 45.496,
+            "drawMs": 3.954,
+            "readbackMs": 31.63,
+            "metricsMs": 112.754,
+            "outputMs": 1320.171,
+            "jobMs": 1530.848
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 1395.134759000939,
+          "maxWallMs": 1439.0096889983397,
+          "minWallMs": 1380.558069999097,
+          "maxPeakHostRssKiB": 61308,
+          "medianProfileMs": {
+            "loadMs": 4.375,
+            "setupMs": 2.201,
+            "drawMs": 39.682,
+            "readbackMs": 0.006,
+            "metricsMs": 30.005,
+            "outputMs": 1309.784,
+            "jobMs": 1390.126
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 1425.0119280004583,
+          "maxWallMs": 1466.0988350005937,
+          "minWallMs": 1417.1228320010414,
+          "maxPeakHostRssKiB": 153440,
+          "medianProfileMs": {
+            "loadMs": 4.308,
+            "setupMs": 44.238,
+            "drawMs": 3.917,
+            "readbackMs": 30.483,
+            "metricsMs": 21.57,
+            "outputMs": 1303.754,
+            "jobMs": 1418.076
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 0.979033741113001
+    },
+    {
+      "job": "foundation-product-promo-default",
+      "wallMs": {
+        "cpu_before": [
+          801.943,
+          812.805,
+          799.509,
+          803.852,
+          806.265
+        ],
+        "gpu_before": [
+          765.879,
+          773.163,
+          808.025,
+          858.715,
+          758.592
+        ],
+        "cpu_after": [
+          779.088,
+          798.223,
+          774.842,
+          779.715,
+          784.44
+        ],
+        "gpu_after": [
+          744.734,
+          733.962,
+          732.176,
+          732.499,
+          738.878
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 803.8519639994774,
+          "maxWallMs": 812.8045270022994,
+          "minWallMs": 799.5093429999542,
+          "maxPeakHostRssKiB": 41828,
+          "medianProfileMs": {
+            "loadMs": 4.515,
+            "setupMs": 0.553,
+            "drawMs": 139.568,
+            "readbackMs": 0.005,
+            "metricsMs": 31.949,
+            "outputMs": 622.308,
+            "jobMs": 799.669
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 773.1634719966678,
+          "maxWallMs": 858.7148200022057,
+          "minWallMs": 758.591654997872,
+          "maxPeakHostRssKiB": 133692,
+          "medianProfileMs": {
+            "loadMs": 4.519,
+            "setupMs": 41.402,
+            "drawMs": 11.119,
+            "readbackMs": 35.319,
+            "metricsMs": 32.388,
+            "outputMs": 628.934,
+            "jobMs": 766.859
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 779.7150930018688,
+          "maxWallMs": 798.2228990003932,
+          "minWallMs": 774.8424710007384,
+          "maxPeakHostRssKiB": 41900,
+          "medianProfileMs": {
+            "loadMs": 4.678,
+            "setupMs": 0.539,
+            "drawMs": 138.805,
+            "readbackMs": 0.004,
+            "metricsMs": 8.396,
+            "outputMs": 621.348,
+            "jobMs": 775.308
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 733.962074998999,
+          "maxWallMs": 744.7336330005783,
+          "minWallMs": 732.1758920006687,
+          "maxPeakHostRssKiB": 133672,
+          "medianProfileMs": {
+            "loadMs": 4.368,
+            "setupMs": 41.734,
+            "drawMs": 10.995,
+            "readbackMs": 34.881,
+            "metricsMs": 6.122,
+            "outputMs": 621.664,
+            "jobMs": 727.754
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 1.0623370328813408
+    },
+    {
+      "job": "foundation-product-promo-default-1",
+      "wallMs": {
+        "cpu_before": [
+          2108.179,
+          2109.598,
+          2111.714,
+          2141.151,
+          2142.706
+        ],
+        "gpu_before": [
+          1833.65,
+          1828.463,
+          1834.578,
+          1876.228,
+          1884.695
+        ],
+        "cpu_after": [
+          2016.855,
+          2036.29,
+          2009.458,
+          2048.032,
+          2072.035
+        ],
+        "gpu_after": [
+          1723.061,
+          1729.088,
+          1736.158,
+          1754.863,
+          1738.099
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 2111.713891998079,
+          "maxWallMs": 2142.706259000988,
+          "minWallMs": 2108.1791799988423,
+          "maxPeakHostRssKiB": 106340,
+          "medianProfileMs": {
+            "loadMs": 4.575,
+            "setupMs": 2.216,
+            "drawMs": 387.561,
+            "readbackMs": 0.007,
+            "metricsMs": 130.636,
+            "outputMs": 1574.337,
+            "jobMs": 2104.177
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 1834.5783190015936,
+          "maxWallMs": 1884.6950190018106,
+          "minWallMs": 1828.4627020002517,
+          "maxPeakHostRssKiB": 166868,
+          "medianProfileMs": {
+            "loadMs": 4.588,
+            "setupMs": 45.462,
+            "drawMs": 15.437,
+            "readbackMs": 57.581,
+            "metricsMs": 128.341,
+            "outputMs": 1563.748,
+            "jobMs": 1827.268
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 2036.2896890001139,
+          "maxWallMs": 2072.0347260030394,
+          "minWallMs": 2009.4582579986309,
+          "maxPeakHostRssKiB": 106520,
+          "medianProfileMs": {
+            "loadMs": 4.768,
+            "setupMs": 2.23,
+            "drawMs": 391.92,
+            "readbackMs": 0.008,
+            "metricsMs": 34.969,
+            "outputMs": 1589.963,
+            "jobMs": 2028.815
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 1736.158138999599,
+          "maxWallMs": 1754.8631589997967,
+          "minWallMs": 1723.0608489990118,
+          "maxPeakHostRssKiB": 167040,
+          "medianProfileMs": {
+            "loadMs": 4.584,
+            "setupMs": 43.834,
+            "drawMs": 15.158,
+            "readbackMs": 57.771,
+            "metricsMs": 24.683,
+            "outputMs": 1567.318,
+            "jobMs": 1728.95
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 1.1728710900571853
+    },
+    {
+      "job": "large-gaussian-blur-effect",
+      "wallMs": {
+        "cpu_before": [
+          1714.295,
+          1756.868,
+          1723.533,
+          1749.774,
+          1742.184
+        ],
+        "gpu_before": [
+          1745.729,
+          1755.703,
+          1728.354,
+          1725.861,
+          1741.748
+        ],
+        "cpu_after": [
+          1632.146,
+          1625.668,
+          1644.187,
+          1650.779,
+          1624.803
+        ],
+        "gpu_after": [
+          1628.865,
+          1633.961,
+          1621.368,
+          1715.052,
+          1627.105
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 1742.1839199996612,
+          "maxWallMs": 1756.8679159994645,
+          "minWallMs": 1714.2949360022612,
+          "maxPeakHostRssKiB": 80184,
+          "medianProfileMs": {
+            "loadMs": 7.642,
+            "setupMs": 1.239,
+            "drawMs": 126.62,
+            "readbackMs": 0.011,
+            "metricsMs": 148.968,
+            "outputMs": 1451.505,
+            "jobMs": 1739.068
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 1741.747989999567,
+          "maxWallMs": 1755.7032409968087,
+          "minWallMs": 1725.8611110009952,
+          "maxPeakHostRssKiB": 129340,
+          "medianProfileMs": {
+            "loadMs": 7.767,
+            "setupMs": 42.757,
+            "drawMs": 4.025,
+            "readbackMs": 33.947,
+            "metricsMs": 153.185,
+            "outputMs": 1480.181,
+            "jobMs": 1736.628
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 1632.1455819997936,
+          "maxWallMs": 1650.779068000702,
+          "minWallMs": 1624.802752998221,
+          "maxPeakHostRssKiB": 80192,
+          "medianProfileMs": {
+            "loadMs": 7.641,
+            "setupMs": 1.24,
+            "drawMs": 126.366,
+            "readbackMs": 0.012,
+            "metricsMs": 42.237,
+            "outputMs": 1445.965,
+            "jobMs": 1629.144
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 1628.8648860027024,
+          "maxWallMs": 1715.0523589989461,
+          "minWallMs": 1621.3680949986156,
+          "maxPeakHostRssKiB": 129304,
+          "medianProfileMs": {
+            "loadMs": 7.633,
+            "setupMs": 42.971,
+            "drawMs": 4.011,
+            "readbackMs": 35.229,
+            "metricsMs": 31.712,
+            "outputMs": 1494.42,
+            "jobMs": 1623.608
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 1.0020140995273967
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "wallMs": {
+        "cpu_before": [
+          1754.204,
+          1767.466,
+          1758.369,
+          1767.45,
+          1814.057
+        ],
+        "gpu_before": [
+          1683.51,
+          1687.029,
+          1677.168,
+          1709.622,
+          1716.976
+        ],
+        "cpu_after": [
+          1676.389,
+          1662.614,
+          1656.793,
+          1691.957,
+          1681.581
+        ],
+        "gpu_after": [
+          1565.721,
+          1597.317,
+          1585.312,
+          1574.995,
+          1656.08
+        ]
+      },
+      "statistics": {
+        "cpu_before": {
+          "count": 5,
+          "medianWallMs": 1767.449539998779,
+          "maxWallMs": 1814.0572020020045,
+          "minWallMs": 1754.2041790002258,
+          "maxPeakHostRssKiB": 123112,
+          "medianProfileMs": {
+            "loadMs": 7.548,
+            "setupMs": 1.223,
+            "drawMs": 345.049,
+            "readbackMs": 0.015,
+            "metricsMs": 149.913,
+            "outputMs": 1253.929,
+            "jobMs": 1763.133
+          }
+        },
+        "gpu_before": {
+          "count": 5,
+          "medianWallMs": 1687.0293030005996,
+          "maxWallMs": 1716.9762539997464,
+          "minWallMs": 1677.1677159995306,
+          "maxPeakHostRssKiB": 129952,
+          "medianProfileMs": {
+            "loadMs": 7.501,
+            "setupMs": 42.708,
+            "drawMs": 4.811,
+            "readbackMs": 39.482,
+            "metricsMs": 151.76,
+            "outputMs": 1425.908,
+            "jobMs": 1681.906
+          }
+        },
+        "cpu_after": {
+          "count": 5,
+          "medianWallMs": 1676.3885999971535,
+          "maxWallMs": 1691.9568310004252,
+          "minWallMs": 1656.7926839998108,
+          "maxPeakHostRssKiB": 124100,
+          "medianProfileMs": {
+            "loadMs": 7.597,
+            "setupMs": 1.252,
+            "drawMs": 346.243,
+            "readbackMs": 0.018,
+            "metricsMs": 42.363,
+            "outputMs": 1266.921,
+            "jobMs": 1671.805
+          }
+        },
+        "gpu_after": {
+          "count": 5,
+          "medianWallMs": 1585.3121879990795,
+          "maxWallMs": 1656.080128999747,
+          "minWallMs": 1565.7206629985012,
+          "maxPeakHostRssKiB": 129888,
+          "medianProfileMs": {
+            "loadMs": 7.609,
+            "setupMs": 43.685,
+            "drawMs": 4.715,
+            "readbackMs": 42.078,
+            "metricsMs": 31.279,
+            "outputMs": 1444.308,
+            "jobMs": 1580.032
+          }
+        }
+      },
+      "optimizedCpuOverGpu": 1.0574501430617442
+    }
+  ]
+}

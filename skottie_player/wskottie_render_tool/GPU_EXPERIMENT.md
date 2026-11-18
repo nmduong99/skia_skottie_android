@@ -93,4 +93,4 @@ The completed local [P1000 evaluation](../../docs/wmotion/delivery/HOST_GPU_P100
 records 27 GPU checks, 117 paired jobs/1,128 PNG pairs, and five-rerun timings for twelve workloads.
 It recommends retaining CPU as default; GPU adoption/consumer tolerances remain undecided.
 Clean-source binaries and build facts are retained in `out/gpu-evaluation/artifacts/{cpu,gpu}/`
-in addition to current `dist/`; neither path replaces the accepted CPU handoff.
+for that baseline. The optimized build uses `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`. See the [metrics optimization evaluation](../../docs/wmotion/delivery/HOST_GPU_METRICS_SLICE.md).

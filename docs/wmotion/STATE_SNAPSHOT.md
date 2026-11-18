@@ -43,10 +43,11 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Ownership and direction
 
-Current work: the first optimization slice adds fused SSE2 metrics and GPU readback-buffer
-exchange. Native differential checks and initial CPU acceptance pass; clean-source per-backend
-parity and four-variant timing evidence are being prepared. [Slice record](delivery/HOST_GPU_METRICS_SLICE.md).
-This improves the local GPU path while retaining CPU execution for CI/CD without a GPU.
+The optimized CPU and P1000 builds from `022ce17832` use fused SSE2 metrics and swap GPU
+readback buffers between frames. Each backend reproduced its own baseline across all 117 jobs
+and 1,128 PNGs. For the 540-frame full-size metrics job, median wall time was 5.04 s on CPU
+and 1.79 s on P1000. Use CPU for GPU-free CI/CD and select GPU locally for larger metrics jobs.
+Builds and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`. [Slice record](delivery/HOST_GPU_METRICS_SLICE.md).
 
 - First-party code: `skottie_player/`. First-party docs: `docs/wmotion/` and root `AGENTS.md`.
   The diff against the upstream pin outside these paths is empty. Recheck collisions every sync.

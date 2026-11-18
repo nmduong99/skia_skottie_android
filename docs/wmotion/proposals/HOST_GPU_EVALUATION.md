@@ -11,6 +11,10 @@ remote deployment is required. The earlier m160 merge itself contained no GPU im
 ADR-003 remains the roadmap authority. The outcome can be either a useful optional GPU renderer
 or evidence that CPU remains the better choice for the actual jobs.
 
+The follow-up metrics optimization preserved each backend’s images and report metrics across
+117 jobs. Optimized executable paths and the workload comparison are in the
+[metrics slice record](../delivery/HOST_GPU_METRICS_SLICE.md).
+
 ## Starting point
 
 - Use the accepted paired m160 sources and the current CPU artifact as the baseline. Keep the
