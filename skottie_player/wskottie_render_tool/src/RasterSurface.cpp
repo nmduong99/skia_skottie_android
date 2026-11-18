@@ -1,5 +1,6 @@
 #include "skottie_player/wskottie_render_tool/src/RenderSurface.h"
 
+#include "include/core/SkBitmap.h"
 #include "include/core/SkSurface.h"
 
 namespace wmr {
@@ -12,6 +13,15 @@ public:
         if (fSurface->peekPixels(pixels)) return true;
         *error = "the raster frame buffer cannot be read";
         return false;
+    }
+    bool retainPixels(SkBitmap* previous, std::string* error) override {
+        const auto info = fSurface->imageInfo();
+        if ((!previous->getPixels() && !previous->tryAllocPixels(info, info.minRowBytes())) ||
+            !fSurface->readPixels(previous->pixmap(), 0, 0)) {
+            *error = "the previous raster frame cannot be retained";
+            return false;
+        }
+        return true;
     }
 private:
     sk_sp<SkSurface> fSurface;

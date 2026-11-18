@@ -51,6 +51,15 @@ Implementation choices where the contract left room (also in `HOST_TOOL_NOTES.md
 - Transparent frames are shown on flat mid grey in sheets.
 - One worker; frames are rendered and reported in request order.
 
+The first performance slice fuses coverage and previous-frame difference into one traversal,
+using SSE2 (x86_64 baseline) plus scalar tails/fallback. Counts and channel sums stay integer;
+normalization/thresholds are unchanged. Difference sums use 64 bits, including SIMD lanes.
+`RenderSurface::retainPixels` retains the previous frame after all synchronous pixel consumers
+finish. GPU swaps two CPU readback bitmaps; raster copies into a retained bitmap. Neither retains
+an unused previous frame after the last request. First/last loop snapshots remain independent.
+The render surface/context stays on the same thread; no async pipeline or worker was added.
+See [metrics-slice evidence](../../delivery/HOST_GPU_METRICS_SLICE.md).
+
 ## Execution, state and failure
 
 Jobs are single-process invocations. Caller chooses distinct output directories for concurrent jobs;

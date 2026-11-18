@@ -1,5 +1,6 @@
 #include "skottie_player/wskottie_render_tool/src/Commands.h"
 
+#include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkImageInfo.h"
@@ -323,7 +324,8 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
     const int lastFrame = std::max(0, report.fFrameCount - 1);
     // Only exact composition frames can stand in for the loop comparison.
     const bool exactFrames = job.fSelection != FrameSelection::kTimes;
-    Snapshot previous, first, last;
+    SkBitmap previous;
+    Snapshot first, last;
 
     for (size_t i = 0; i < requests.size(); ++i) {
         const FrameRequest& request = requests[i];
@@ -335,11 +337,15 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
         row.fIndex = static_cast<int>(i);
         row.fFrame = request.fFrame;
         row.fTimeSeconds = request.fTimeSeconds;
-        fill_bounds(MeasureCoverage(pixels, renderer.backgroundPixel()), job.fScale, report.fWidth,
+        const SkPixmap previousPixels = previous.pixmap();
+        const bool hasPrevious = previous.getPixels() != nullptr;
+        const auto metrics = MeasureFrame(pixels, renderer.backgroundPixel(),
+                                          hasPrevious ? &previousPixels : nullptr);
+        fill_bounds(metrics.fCoverage, job.fScale, report.fWidth,
                     report.fHeight, &row);
-        if (previous.fValid) {
+        if (hasPrevious) {
             row.fHasPrev = true;
-            row.fPrev = MeasureDifference(pixels, previous.pixmap(info));
+            row.fPrev = metrics.fPrevious;
         }
         profile.fMetricsMs += ms_since(metricsStarted);
         const auto outputStarted = Clock::now();
@@ -359,7 +365,9 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
         metricsStarted = Clock::now();
         if (exactFrames && request.fFrame == 0 && !first.fValid) first.store(pixels);
         if (exactFrames && request.fFrame == lastFrame) last.store(pixels);
-        previous.store(pixels);
+        if (i + 1 < requests.size() && !surface->retainPixels(&previous, &error)) {
+            return internalError();
+        }
         report.fFrames.push_back(std::move(row));
         profile.fMetricsMs += ms_since(metricsStarted);
     }

@@ -25,6 +25,17 @@ struct Difference {
     double fChangedFraction = 0;   // pixels where any channel differs by more than 2
 };
 
+struct FrameMetrics {
+    Coverage fCoverage;
+    Difference fPrevious;
+};
+
+// One traversal for coverage and (when non-null) previous-frame difference. All inputs are
+// RGBA8 with equal dimensions; each pixmap may have its own row stride. Integer accumulation
+// preserves the separate functions' exact thresholds and final floating-point normalization.
+FrameMetrics MeasureFrame(const SkPixmap& frame, uint32_t background,
+                          const SkPixmap* previous = nullptr);
+
 // |background| is the pixel value a cleared frame holds, in the pixmap's own layout.
 Coverage MeasureCoverage(const SkPixmap& frame, uint32_t background);
 

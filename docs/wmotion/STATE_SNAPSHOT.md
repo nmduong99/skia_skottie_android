@@ -5,7 +5,8 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Updated 2026-11-18 after the owner authorized the local GPU prototype.
+- Updated 2026-11-18 after the owner authorized the next optimization slice and reaffirmed
+  CPU for GPU-free CI/CD alongside useful local GPU execution.
 - Working branch: `host-gpu-evaluation` in `/home/dw/DevSpace/RND/skia_skottie_android`,
   branched from `host-render-tool` at `5bf73b1fdc9b8cb892baef0ab01c865d02901f8c`.
   CPU maintenance continues on `host-render-tool`; this branch isolates the GPU experiment.
@@ -41,6 +42,11 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 | Android Gradle demos | Four modules unchanged; build health not established | Narrow build/device evidence if changed |
 
 ## Ownership and direction
+
+Current work: the first optimization slice adds fused SSE2 metrics and GPU readback-buffer
+exchange. Native differential checks and initial CPU acceptance pass; clean-source per-backend
+parity and four-variant timing evidence are being prepared. [Slice record](delivery/HOST_GPU_METRICS_SLICE.md).
+This improves the local GPU path while retaining CPU execution for CI/CD without a GPU.
 
 - First-party code: `skottie_player/`. First-party docs: `docs/wmotion/` and root `AGENTS.md`.
   The diff against the upstream pin outside these paths is empty. Recheck collisions every sync.

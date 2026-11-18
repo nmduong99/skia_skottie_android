@@ -40,6 +40,17 @@ public:
         return true;
     }
     std::string renderer() const override { return fEgl->renderer(); }
+    bool retainPixels(SkBitmap* previous, std::string* error) override {
+        const auto info = fReadback.info();
+        if (!previous->getPixels() && !previous->tryAllocPixels(info, info.minRowBytes())) {
+            *error = "cannot allocate the previous GPU frame buffer";
+            return false;
+        }
+        // Previous frame remains CPU-owned; the next readback overwrites the older buffer.
+        // Both buffers have identical info/stride, and all consumers finished synchronously.
+        fReadback.swap(*previous);
+        return true;
+    }
 
 private:
     // Reverse destruction: readback, SkSurface, Ganesh, then the still-current EGL context.

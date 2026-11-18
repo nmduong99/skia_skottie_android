@@ -34,6 +34,27 @@ group("default") {
   deps = [ ":$_target" ]
 }
 
+# Explicit test targets; excluded from the shipped executable/default build.
+foreach(_test,
+        [
+          "wmotion_metrics_test",
+          "wmotion_metrics_scalar_test",
+        ]) {
+  skia_executable(_test) {
+    output_name = string_replace(_test, "_", "-")
+    check_includes = false
+    sources = [
+      "src/Metrics.cpp",
+      "tests/MetricsTest.cpp",
+    ]
+    configs = [ "//:skia_private" ]
+    if (_test == "wmotion_metrics_scalar_test") {
+      defines = [ "WMOTION_METRICS_SCALAR=1" ]
+    }
+    deps = [ "//:skia" ]
+  }
+}
+
 skia_executable(_target) {
   output_name = _binary
   check_includes = false

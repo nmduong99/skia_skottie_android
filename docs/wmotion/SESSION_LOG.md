@@ -201,3 +201,27 @@ P3.1/P3.2 local work is complete; P3.3 adoption/selection/tolerances remain a fo
 review. Debian/K620/LXC deployment remains optional and untested. See
 [versioned results and hashes](delivery/HOST_GPU_P1000_EVALUATION.md). Stable local experiment
 binaries are in `out/gpu-evaluation/artifacts/{cpu,gpu}/`; full raw results stay under that root.
+
+## 2026-11-18 — GPU performance source audit against Android FBO paths
+
+Owner asked whether Android's proven texture/FBO integration could improve host rendering.
+Compared runtime direct-stencil FBO and legacy borrowed-texture/blit code with foundation target
+ownership and current host Ganesh surface. Host already caches its target/context/readback per job
+and has no extra caller-FBO blit. Its synchronous full-frame readback and serial CPU metrics/PNG
+remain optimization opportunities. Current binary disassembly confirms scalar pixel loops in
+coverage/difference metrics; the recorded 540-frame full-size GPU profile spends ~4.71 s in
+metrics/copies against ~0.88 s in draw/readback. Recorded prioritized candidates in the
+[evaluation follow-up](delivery/HOST_GPU_P1000_EVALUATION.md#technical-follow-up-android-fbo-reuse-and-remaining-optimization).
+No implementation, new benchmark, device check or adoption decision in this audit. CPU-default
+recommendation describes current measured performance, not an optimized GPU upper bound.
+
+## 2026-11-18 — First metrics/buffer performance slice implementation
+
+Owner authorized the next slice and reaffirmed local GPU usefulness alongside CPU CI/CD.
+Implemented fused SSE2 coverage/difference with exact integer semantics and scalar fallback,
+plus GPU readback buffer exchange to avoid previous-frame memcpy. CPU retains its raster copy;
+last-request retention is skipped. No CLI/schema, PNG encoder, render backend, Android, shared-core
+or upstream changes. Native 4,450-case SSE2/scalar differential tests and targeted ASan/UBSan pass;
+initial CPU acceptance is 25 passed/0 failed/AC-19+20 not run. Clean-source per-backend image/report
+verification and interleaved before/after CPU/GPU timing follow. See
+[slice record](delivery/HOST_GPU_METRICS_SLICE.md).

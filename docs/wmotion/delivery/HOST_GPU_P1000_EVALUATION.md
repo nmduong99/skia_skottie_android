@@ -127,6 +127,59 @@ justifies a separately selected GPU artifact and accepted visual/metric differen
 accepted CPU path for default/CI. A later optimization study could target pixel metrics or PNG
 cost; persistent contexts/batching would be a new execution contract, not an assumed speedup.
 
+## Technical follow-up: Android FBO reuse and remaining optimization
+
+Reviewed after the owner asked whether the proven Android texture/FBO path could improve this
+host. The implementation is a tested synchronous baseline, not a fully optimized GPU pipeline.
+The recommendation to retain CPU as default applies to the measured implementation; it is not
+an upper bound on GPU performance.
+
+There are two Android paths in the current sources:
+
+- `SkottieRuntime.cpp:nDraw` wraps a caller FBO with 8/16 stencil bits and draws directly when
+  wrapping succeeds. This avoids the adapter's intermediate final-image blit.
+- Its fallback and legacy `glSkottie.cpp:nDrawFrameToCurrentFbo` render into a cached Ganesh
+  surface, borrow its texture without a pixel copy, then `drawImage` into the caller FBO.
+  Borrowing is zero-copy; that final GPU blit still exists. Foundation's `SkottieContentTarget`
+  creates/caches the texture/FBO and optionally stencil. Prior device evidence belongs to its
+  recorded binaries; current m160 device acceptance remains a separate gate.
+
+Host `GpuSurface.cpp` already reuses one Ganesh target, context and readback bitmap per job.
+It draws into that target and reads it directly; there is no adapter-owned second destination
+FBO or final texture-to-FBO blit to remove. Skia/driver internal resolves, conversions or copies
+have not been characterized with a GPU trace, so this is not a claim of zero internal GPU copies.
+Android's consumer can keep using the texture on the GPU. The current host consumes CPU pixels
+for metrics, PNG and sheets; replacing its target with a caller-owned FBO alone cannot eliminate
+that transfer. No redundant explicit flush/finish is added before `SkSurface::readPixels`, which
+flushes/submits through pinned Ganesh's `SurfaceContext` implementation.
+
+Optimization opportunities identified at that audit checkpoint are below. The owner subsequently
+authorized the first metrics/buffer slice; its implementation and before/after evidence are tracked
+in [the slice record](HOST_GPU_METRICS_SLICE.md). The original benchmark above stays unchanged.
+
+1. CPU metrics and buffer traffic first. `MeasureCoverage` and `MeasureDifference` traverse the
+   pixels separately and `Snapshot::store` copies the previous frame. Inspection of the actual
+   `811cc955eb` GPU binary shows scalar pixel loops in both metrics functions (SSE instructions
+   outside those loops handle final numeric conversions). SIMD, fused passes and reusable
+   ping-pong pixel buffers are candidates while preserving exact counts, bounds, `>2` difference
+   threshold and final rounding. This can help both CPU and GPU modes. Disassembly retained in
+   local `out/gpu-evaluation/performance-audit/`.
+2. Overlap stages with a bounded queue: GPU render/readback, then CPU metrics/PNG work, retaining
+   request order and explicit buffer/context lifetimes. Pinned `SkSurface.h` exposes
+   `asyncRescaleAndReadPixels`; asynchronous transfer depends on backend support and can fall
+   back to synchronous reads. Submit/callback servicing is required. It is a candidate to measure,
+   not a guaranteed speedup or zero-copy path. See [Skia API](https://api.skia.org/classSkSurface.html).
+   PNG encoding is currently serial with all filters and zlib level 6. Changing lossless compression
+   or filter settings can change PNG bytes; evaluate that separately from optimizations that
+   preserve the existing encoded output.
+3. A separate numbers-only experiment could compute reductions on GPU and transfer only metrics,
+   avoiding full-frame readback. It must match the existing RGBA byte/alpha/color-space and integer
+   metric semantics, including loop comparisons. PNG output still needs its encoder's pixel data.
+
+Reusing a context across jobs would reduce the observed ~40–47 ms setup, but the context is already
+reused across frames within each job. Cross-job reuse requires a batch/session execution design
+and remains separate scope. No implementation, build or benchmark changed in this source audit.
+
 ## Evidence and reproduction
 
 The implementation/commands and provisional interface are in
