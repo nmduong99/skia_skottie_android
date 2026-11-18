@@ -6,7 +6,7 @@ Implemented in `skottie_player/wskottie_render_tool/src/` with shared semantics 
 ```text
 CLI -> strict job validation -> job-relative explicit file inputs
     -> shared resources/font manager/shaper/logger/observer
-    -> Skottie animation -> CPU raster frame(s)
+    -> Skottie animation -> RenderSurface: CPU raster or experimental EGL/Ganesh + readback
     -> pixel statistics -> deterministic report
                         -> optional PNG frames / contact sheets
 
@@ -26,6 +26,7 @@ version    -> embedded build identity -> stdout JSON
 | Shared core | `wmotion_core/` | Lookup order, font manager, shaping/measure, observer, builder, log seam | Resources and animation scopes |
 | Log | `HostLog.*` | Structured entries with detail, consecutive folding | Job |
 | Renderer | `RenderCommand.cpp` | Seek in seconds, clear, draw the whole composition scaled; frame plan; loop frames | Single worker |
+| Surface backend | `RenderSurface.h`, `RasterSurface.cpp`, `gpu/` | CPU pixels or hardware EGLDevice/Ganesh surface + synchronous readback | One thread/job; animation/resources released before GPU context |
 | Metrics | `Metrics.*` | Coverage/bounds, previous/loop comparisons | Current/previous/first/last buffers |
 | Output | `Png.*`, `Sheet.*`, `Report.*`, `Json.*` | Fixed PNG options, sheets with shape-drawn labels, deterministic JSON | Output directory |
 | Measure | `MeasureCommand.cpp` | Batch text measurement through the shared core | One invocation |
@@ -56,6 +57,11 @@ Jobs are single-process invocations. Caller chooses distinct output directories 
 concurrent writers to one directory are not promised. Request index/asset ID/font name/measure item
 ID are stable identities. If workers are added, keep each mutable animation separate and assemble
 results in request order. Do not share a seekable animation across workers.
+
+The experimental GPU target compiles its own `RenderSurface` implementation and reports
+`ganesh-gl-experimental`. CPU compiles only raster. EGL/GL stay in the host adapter; shared core
+has no GPU context dependency. Setup/readback/context failures terminate with exit 3; no fallback.
+GPU diagnostics stay on stderr. [Lifecycle and timing details](../../../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
 
 Exit 0 means command completed, including missing optional resources/unmeasurable individual items.
 Exit 1 is an existing document that cannot load; exit 2 is invalid job/arguments/file/limit/output;

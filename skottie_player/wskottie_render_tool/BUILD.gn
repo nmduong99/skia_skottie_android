@@ -8,21 +8,34 @@
 import("//gn/skia.gni")
 
 assert(is_linux, "wmotion-render is a Linux host tool")
-assert(!skia_enable_ganesh && !skia_use_fontconfig,
-       "the host tool is CPU only and must not see system fonts; use args/linux-x64.gn")
 
 declare_args() {
   # The commit the executable is built from, reported by `version` and in every report.
   wmotion_fork_commit = "unknown"
+  wmotion_gpu_experiment = false
+}
+
+assert(!skia_use_fontconfig, "host resources must not use system fonts")
+assert(skia_enable_ganesh == wmotion_gpu_experiment,
+       "Ganesh is reserved for the explicit GPU experiment")
+assert(
+    skia_use_gl == wmotion_gpu_experiment && !skia_use_x11 && !skia_use_egl,
+    "the GPU adapter supplies its own EGLDevice context and GL function loader")
+
+_target = "wmotion_render"
+_binary = "wmotion-render"
+if (wmotion_gpu_experiment) {
+  _target = "wmotion_render_gpu"
+  _binary = "wmotion-render-gpu"
 }
 
 # GN's default target.
 group("default") {
-  deps = [ ":wmotion_render" ]
+  deps = [ ":$_target" ]
 }
 
-skia_executable("wmotion_render") {
-  output_name = "wmotion-render"
+skia_executable(_target) {
+  output_name = _binary
   check_includes = false
 
   sources = [
@@ -45,6 +58,7 @@ skia_executable("wmotion_render") {
     "src/Png.cpp",
     "src/Png.h",
     "src/RenderCommand.cpp",
+    "src/RenderSurface.h",
     "src/Report.cpp",
     "src/Report.h",
     "src/Sheet.cpp",
@@ -52,13 +66,24 @@ skia_executable("wmotion_render") {
     "src/main.cpp",
   ]
 
+  if (wmotion_gpu_experiment) {
+    sources += [
+      "src/gpu/EglContext.cpp",
+      "src/gpu/EglContext.h",
+      "src/gpu/GpuSurface.cpp",
+    ]
+    include_dirs = [ "//third_party/externals/egl-registry/api" ]
+    libs = [ "dl" ]
+  } else {
+    sources += [ "src/RasterSurface.cpp" ]
+  }
+
   configs = [ "//:skia_private" ]
   defines = [ "WMOTION_FORK_COMMIT=\"$wmotion_fork_commit\"" ]
 
   deps = [
     # JNI-free semantics shared with the Android runtime.
     "../wmotion_core",
-
     "//:skia",
     "//modules/jsonreader",
     "//modules/skottie",

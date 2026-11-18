@@ -1,4 +1,5 @@
 #include "skottie_player/wskottie_render_tool/src/Report.h"
+#include "skottie_player/wskottie_render_tool/src/RenderSurface.h"
 
 #include "include/core/SkMilestone.h"
 #include "skottie_player/wskottie_render_tool/src/Job.h"
@@ -51,7 +52,7 @@ std::string VersionJson() {
     json.memberInteger("skiaMilestone", SK_MILESTONE);
     json.member("forkCommit", ToolCommit());
     json.member("unicodeBackend", UnicodeBackend());
-    json.member("backend", "cpu");
+    json.member("backend", RenderBackend());
     json.endObject();
     return json.take();
 }
@@ -75,7 +76,7 @@ std::string RenderReportJson(const ReportData& data) {
     json.beginObject(true);
     json.member("forkCommit", ToolCommit());
     json.memberInteger("skiaMilestone", SK_MILESTONE);
-    json.member("backend", "cpu");
+    json.member("backend", RenderBackend());
     json.endObject();
 
     json.memberBoolean("ok", data.fOk);

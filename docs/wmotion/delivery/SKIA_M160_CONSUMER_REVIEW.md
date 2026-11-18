@@ -41,7 +41,8 @@ This is not an entirely green consumer test suite and not evidence of an m160 re
 - AC-19 clean Debian/container execution remains deferred. The current host requires glibc 2.38+.
 - GPU host evaluation is a separate optional workstream; see [the overview](../proposals/HOST_GPU_EVALUATION.md).
   Ongoing host/native work for foundation is tracked in the [backlog](../features/host-render-tool/TASKS.md).
-  Its first task establishes the actual Debian/K620 environment and CPU baseline there.
+  The owner subsequently selected local Mint/P1000 for initial development; Debian/K620 LXC
+  deployment is optional. Workload timings and remote validation remain separate.
 
 Existing artifact locations and `WMOTION_RENDER` remain valid in `out/worktrees/skia-m160/`;
 that worktree now checks out `main`. Binary publication remains folder-based; this Git push

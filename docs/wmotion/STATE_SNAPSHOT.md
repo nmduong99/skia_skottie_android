@@ -5,10 +5,11 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Updated 2026-11-18 after the owner requested syncing the primary development checkout to m160.
-- Working branch: `host-render-tool` in `/home/dw/DevSpace/RND/skia_skottie_android`,
-  fast-forwarded to accepted `main` at `5a15a02871397066fd1defca6de2a502b258ae68` before
-  the workspace/docs cleanup. Continue host/native work here. Product build source:
+- Updated 2026-11-18 after the owner authorized the local GPU prototype.
+- Working branch: `host-gpu-evaluation` in `/home/dw/DevSpace/RND/skia_skottie_android`,
+  branched from `host-render-tool` at `5bf73b1fdc9b8cb892baef0ab01c865d02901f8c`.
+  CPU maintenance continues on `host-render-tool`; this branch isolates the GPU experiment.
+  Accepted product build source:
   `40615ba14709bb190e89300c1f0b19ecb08798be`; later commits record docs/evidence.
 - `main` remains in `out/worktrees/skia-m160`, with the accepted bundle used by foundation.
   Keep that path stable. Both checkouts use m160; their dependencies and build outputs are independent.
@@ -34,9 +35,9 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 | Track | Current truth | Next gate |
 |---|---|---|
 | Android native runtime v1 | m160 builds for all three ABIs; exact 30 exports and 16 KB alignment; shared core/JNI source unchanged | Foundation M-N1 device checks; both ARM binaries staged |
-| Host CPU render tool | v1 implemented and consumed; m160 producer checks 26/27 passed, AC-19 deferred | Continue foundation-driven fixes/extensions on this branch; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
+| Host CPU render tool | v1 implemented and consumed; m160 producer checks 26/27 passed, AC-19 deferred | Continue foundation-driven fixes/extensions on `host-render-tool`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
 | Paired Skia upgrade | Merged into main after owner accepted consumer output; source/host review complete | [Consumer acceptance and remaining gates](delivery/SKIA_M160_CONSUMER_REVIEW.md) |
-| GPU host evaluation | Optional later workstream; no GPU host backend added | [Phase 3 overview](proposals/HOST_GPU_EVALUATION.md); use a separate branch when implementation begins |
+| GPU host evaluation | Separate EGL/Ganesh prototype builds; initial 27 checks pass on P1000 without a display | [Phase 3 overview](proposals/HOST_GPU_EVALUATION.md); clean-source rerun, frozen image comparison and whole-job timings before adoption review |
 | Android Gradle demos | Four modules unchanged; build health not established | Narrow build/device evidence if changed |
 
 ## Ownership and direction
@@ -45,11 +46,14 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
   The diff against the upstream pin outside these paths is empty. Recheck collisions every sync.
 - Android GN root `//skottie_player/wmotion`; host root `//skottie_player/wskottie_render_tool`,
   executable `wmotion-render`; both compile `//skottie_player/wmotion_core`.
-- Public CLI/JNI/job/report schemas remain v1. Renderer document `tr` now works on m160;
+- Accepted public CLI/JNI/job/report schemas remain v1. Experimental `wmotion-render-gpu`
+  reuses the job/report shape but identifies `ganesh-gl-experimental`; it is not CPU v1 adoption.
+  Renderer document `tr` now works on m160;
   `measure` and `nMeasureText` remain zero-tracking APIs with no new parameter.
 - CPU binary stays free of GL/EGL/Vulkan/fontconfig dependencies. The primary checkout's
-  `skottie_player/wskottie_render_tool/handoff/` and `dist/` contain copies of the accepted m160
-  artifacts, with their original source identity. Foundation keeps using the worktree bundle.
+  `skottie_player/wskottie_render_tool/handoff/` preserves the accepted m160 CPU artifact.
+  Primary `dist/` contains current experimental-branch builds; it is not accepted handoff.
+  Foundation keeps using the accepted worktree bundle. GPU has a separate `dist/linux-x64/gpu/`.
 - Branch cleanup does not depend on device or packaging acceptance. Preserve reference hashes
   and artifacts; a branch name is not a required part of the m151 baseline. `main` holds accepted
   milestones; `host-render-tool` is the development branch. GPU does not replace host maintenance.
@@ -89,6 +93,13 @@ Primary checkout sync (2026-11-18): 45 DEPS pins verified clean; fresh GN genera
 host and three Android ABIs. Copied artifacts match the accepted manifest; the host rerun is
 25 passed, 0 failed, AC-19/20 NOT-RUN (no clean container or new Android rebuild in this task).
 The earlier producer's AC-20 result remains valid for its recorded build. Source/runtime code
-is unchanged; current edits reconcile docs and workspace roles. [Build paths](BUILD_TOOLING.md).
+was unchanged by that sync. [Build paths](BUILD_TOOLING.md).
 
-The agent machine's Mint/P1000 observations are separate from the owner's Debian/K620 target.
+Local GPU audit (2026-11-18): outside the device-isolating sandbox, Quadro P1000 4 GiB and
+NVIDIA 580.173.02 work through EGL 1.5 / OpenGL 4.6 with DISPLAY/Wayland unset. A 4x4 pbuffer
+clear/readback passed on the physical NVIDIA renderer. Earlier sandbox `nvidia-smi` errors were
+not host-driver failures. The following implementation adds a host-only EGL/Ganesh surface and
+shared render-loop profiling; initial GPU checks pass 27/27. Final artifact checks and timing
+evidence are being prepared on this branch; no consumer GPU adoption is claimed.
+The owner's separate Debian/K620 system is a possible Proxmox LXC deployment, not a prerequisite
+for local GPU development; remote driver, guest and device access remain unverified.

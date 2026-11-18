@@ -3,12 +3,15 @@
 Owner: native fork producer. Consumers: foundation agents/tests. Status: implemented.
 GN label `//skottie_player/wskottie_render_tool:wmotion_render`, output `wmotion-render`, built
 through its own GN root by `build.py`.
+Opt-in experimental target `:wmotion_render_gpu` outputs `wmotion-render-gpu`; its provisional
+backend/selection behavior is documented in [GPU_EXPERIMENT.md](../../../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
 
 ## Code placement
 
 | Location | Owns | May depend on | Must not own/depend on |
 |---|---|---|---|
 | `wskottie_render_tool/src/` | CLI/job validation, file IO, CPU render, metrics, sheets/reports | Shared core and upstream public/module APIs | JNI, Android UI, system-font fallback, product template compiler |
+| `wskottie_render_tool/src/gpu/` | Experimental EGLDevice context, Ganesh surface, readback | Public Ganesh APIs, pinned EGL headers, runtime EGL loader | Shared-core GPU dependency, CPU fallback, Android changes |
 | `wskottie_render_tool/tests/` | Acceptance runner and focused fixtures | Built executable and captured samples | Claims of device acceptance without device evidence |
 | `wskottie_render_tool/args/`, `build.py` | Reproducible host generation/build/copy | Pinned Skia build and vendored dependencies | Android output tree, moving upstream refs |
 | `wmotion_core/` ([guide](../../modules/wmotion-core.md)) | Shared resource/text/observer semantics | Skia/Skottie/SkResources/SkShaper/SkUnicode | CLI flags, report layout, JNI/EGL/GLES headers, product policy |

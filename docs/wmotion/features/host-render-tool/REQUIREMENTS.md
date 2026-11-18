@@ -36,3 +36,7 @@ deliverable groups, including executable SHA-256, acceptance runner and sample o
 Speed guidance is informational, not a hard gate. CPU/GPU/device images are not promised byte-equal.
 GPU, Windows, long-running service, animated output, audio, video replacement, per-layer pixel metrics,
 slot mutation and image-reference comparison are outside v1. Later phases are [ROADMAP.md](ROADMAP.md).
+
+Owner-authorized phase-3 evaluation (ADR-008) adds a separate experimental GPU executable on
+local P1000. Compare frozen inputs, explicit hardware identity, errors and full-job cost; preserve
+CPU output/acceptance and accepted handoff. This does not extend the shipped v1 backend promise.

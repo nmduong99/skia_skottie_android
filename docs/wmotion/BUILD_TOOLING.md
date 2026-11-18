@@ -6,14 +6,18 @@ Use the selected revision's build scripts rather than guessing GN flags from cur
 
 ## Local workspace after the m160 branch sync
 
-- Develop in the primary checkout on `host-render-tool`; it includes accepted `main` m160.
+- CPU maintenance uses `host-render-tool`; primary checkout is currently on the separate
+  `host-gpu-evaluation` experiment, based on that branch's accepted m160 baseline.
 - `out/worktrees/skia-m160` stays on `main` and retains the bundle selected by foundation.
   Do not move or overwrite that handoff as part of routine development builds.
 - The primary checkout's 45 DEPS repositories match m160 and fresh host/three-ABI GN graphs
   generate with `--fail-on-unused-args`. Normal build commands below regenerate the graphs with
   the current source identity before compiling. No new native binary was built during this sync.
-- Primary `dist/` and `handoff/` contain copies of the accepted m160 artifacts from source
-  `40615ba147`, with unchanged hashes. Copies do not establish a new build/acceptance revision.
+- Primary CPU `handoff/` preserves accepted m160 from source `40615ba147`. Current host `dist/`
+  contains experimental-branch builds; it is not the accepted bundle. Android staging is unchanged.
+- GPU build: `python3 skottie_player/wskottie_render_tool/build.py --backend gpu --jobs 6`.
+  Separate target/tree/artifact and runtime prerequisites are in
+  [GPU_EXPERIMENT.md](../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
 - Previous m151 build trees, staging and handoff binaries are under `out/references/m151/`,
   preserving their former repository-relative paths. Their hashes are in
   [SKIA_M151_REFERENCE.json](delivery/SKIA_M151_REFERENCE.json). Moved GN trees are historical

@@ -158,3 +158,26 @@ Append-only meaningful-work history. Not a default preread and not current-state
 - Reconciled current foundation requirements: host v1 is implemented; M-B2b native device test
   project remains pending alongside M-N1 and CPU/device comparison. M-N2 belongs to foundation.
   Further host contract extensions are separate consumer requests, not automatically GPU work.
+
+## 2026-11-18: local GPU environment and optional Proxmox LXC target
+
+- Owner permits using the current machine for GPU development and identifies a possible remote
+  Proxmox LXC target: dual E5-2678 v3, 32 GiB RAM, Quadro K620. No remote connection/configuration.
+- Outside the agent sandbox, NVIDIA-SMI reports P1000 4096 MiB / driver 580.173.02. EGLDevice
+  provides NVIDIA EGL 1.5 / OpenGL 4.6 with DISPLAY and WAYLAND_DISPLAY unset. Earlier failures
+  inside the sandbox were caused by unavailable device nodes, not an established driver defect.
+- Ran a small EGLDevice/pbuffer clear/readback probe on the P1000; all 4x4 pixels match within
+  one byte. Probe/results are in `out/gpu-environment/`. No Skia GPU code or benchmark ran.
+- Updated the GPU plan to use local development first and treat remote LXC deployment as an
+  optional operational choice. Its GPU device/library setup and guest glibc must be verified
+  separately; CPU AC-19 remains open and does not require the physical Debian server.
+
+## 2026-11-18 — Local GPU prototype implementation
+
+Owner authorized proceeding after selecting local P1000 development and optional Proxmox LXC
+deployment. Created `host-gpu-evaluation` from `host-render-tool` at `5bf73b1fdc9b`. Added an
+isolated EGLDevice/Ganesh target, synchronous readback and stderr profiling, with a shared host
+render loop and CPU raster implementation. No upstream, Android or shared-core edits.
+Initial builds pass; GPU checks 27/27 on physical P1000, CPU 25 passed/0 failed/AC-19+20 not run.
+Frozen corpus contains 117 jobs and 12 repeated timing workloads. Clean-source artifacts and
+comparison/performance evidence follow separately; accepted CPU handoff remains unchanged.

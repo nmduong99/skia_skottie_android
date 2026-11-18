@@ -19,6 +19,9 @@ Native products, shared structure retained through the paired m160 upgrade (m151
   //skottie_player/wskottie_render_tool:wmotion_render   (Linux x86_64, CPU raster)
     -> src/ (job, render loop, numbers, sheets, report, measure)
     -> //skottie_player/wmotion_core
+  //skottie_player/wskottie_render_tool:wmotion_render_gpu (experimental, separate GN args/tree)
+    -> same host flow + src/gpu/ (EGLDevice, Ganesh GL, synchronous CPU readback)
+    -> //skottie_player/wmotion_core
   //skottie_player/wmotion_core                          (JNI-free, GL-free source set)
     -> Skia / Skottie / SkResources / SkShaper / SkUnicode / vendored codecs
   external editor-foundation :wskottie -> delivered libskottie_android.so

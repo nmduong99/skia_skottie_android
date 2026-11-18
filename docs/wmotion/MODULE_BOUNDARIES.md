@@ -15,6 +15,7 @@ owns rendering/resource semantics without product navigation, analytics or busin
 | `//skottie_player/wmotion:libskottie_android` | Android producer target | [native-runtime](modules/native-runtime.md) |
 | Legacy root `skottie_android`, overlay copied BUILD.gn, Visual Studio project | Historical/current-checkout paths; unsuitable for the next phase | [legacy-native](modules/legacy-native.md) |
 | `//skottie_player/wskottie_render_tool:wmotion_render` | Linux host executable `wmotion-render`, own GN root | [host guide](features/host-render-tool/MODULE_BOUNDARIES.md) |
+| `//skottie_player/wskottie_render_tool:wmotion_render_gpu` | Experimental Linux EGL/Ganesh executable, separate args/tree/artifact | [experiment](../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md) |
 | `//skottie_player/wmotion_core` | Source set compiled by both native products | [wmotion-core](modules/wmotion-core.md) |
 
 There is no overlay convention-plugin/build-logic module or version catalog in the inspected

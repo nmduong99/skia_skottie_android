@@ -5,13 +5,14 @@
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkPixmap.h"
 #include "include/core/SkRect.h"
-#include "include/core/SkSurface.h"
 #include "modules/skottie/include/Skottie.h"
 #include "skottie_player/wmotion_core/AnimationBuilder.h"
 #include "skottie_player/wskottie_render_tool/src/DocumentScan.h"
 #include "skottie_player/wskottie_render_tool/src/Files.h"
 #include "skottie_player/wskottie_render_tool/src/Inputs.h"
 #include "skottie_player/wskottie_render_tool/src/Job.h"
+#include "skottie_player/wskottie_render_tool/src/Json.h"
+#include "skottie_player/wskottie_render_tool/src/RenderSurface.h"
 #include "skottie_player/wskottie_render_tool/src/Png.h"
 #include "skottie_player/wskottie_render_tool/src/Report.h"
 #include "skottie_player/wskottie_render_tool/src/Sheet.h"
@@ -20,6 +21,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <vector>
@@ -57,42 +59,72 @@ struct Snapshot {
     }
 };
 
+// Experimental diagnostics stay on stderr; v1 report fields and CPU output are unchanged.
+struct RenderProfile {
+    Clock::time_point fStarted = Clock::now();
+    double fLoadMs = 0, fSetupMs = 0, fDrawMs = 0, fReadbackMs = 0, fMetricsMs = 0, fOutputMs = 0;
+    int fRenderedFrames = 0;
+    std::string fRenderer;
+    ~RenderProfile() {
+        const char* enabled = std::getenv("WMOTION_RENDER_PROFILE");
+        if (strcmp(RenderBackend(), "cpu") == 0 && (!enabled || strcmp(enabled, "1"))) return;
+        JsonWriter json;
+        json.beginObject(true);
+        json.member("backend", RenderBackend());
+        json.member("renderer", fRenderer);
+        json.memberInteger("renderedFrames", fRenderedFrames);
+        json.memberNumber("loadMs", fLoadMs, 3);
+        json.memberNumber("setupMs", fSetupMs, 3);
+        json.memberNumber("drawMs", fDrawMs, 3);
+        json.memberNumber("readbackMs", fReadbackMs, 3);
+        json.memberNumber("metricsMs", fMetricsMs, 3);
+        json.memberNumber("outputMs", fOutputMs, 3);
+        json.memberNumber("jobMs", ms_since(fStarted), 3);
+        json.endObject();
+        fprintf(stderr, "wmotion-profile %s\n", json.take().c_str());
+    }
+};
+
 class FrameRenderer {
 public:
-    FrameRenderer(sk_sp<skottie::Animation> animation, sk_sp<SkSurface> surface, SkColor background)
-            : fAnimation(std::move(animation))
-            , fSurface(std::move(surface))
-            , fBackground(background)
-            , fDestination(SkRect::MakeWH(fSurface->width(), fSurface->height())) {
-        // The value a cleared frame holds, read back rather than computed.
-        fSurface->getCanvas()->clear(fBackground);
+    FrameRenderer(sk_sp<skottie::Animation> animation, RenderSurface& surface,
+                  const SkImageInfo& info, SkColor background, RenderProfile& profile)
+            : fAnimation(std::move(animation)), fSurface(surface), fBackground(background)
+            , fDestination(SkRect::MakeWH(info.width(), info.height())), fProfile(profile) {}
+
+    bool initialize(std::string* error) {
+        fSurface.canvas()->clear(fBackground);
         SkPixmap pixels;
-        fSurface->peekPixels(&pixels);
+        if (!fSurface.pixels(&pixels, error)) return false;
         fBackgroundPixel = *pixels.addr32(0, 0);
+        return true;
     }
 
     // Mirrors nDraw: clear, seek in seconds from the in-point, draw the whole composition.
-    SkPixmap render(double timeSeconds) {
-        SkCanvas* canvas = fSurface->getCanvas();
+    bool render(double timeSeconds, SkPixmap* pixels, std::string* error) {
+        auto started = Clock::now();
+        SkCanvas* canvas = fSurface.canvas();
         canvas->clear(fBackground);
         fAnimation->seekFrameTime(timeSeconds);
         {
             SkAutoCanvasRestore restore(canvas, true);
             fAnimation->render(canvas, &fDestination);
         }
-        SkPixmap pixels;
-        fSurface->peekPixels(&pixels);
-        return pixels;
+        fProfile.fDrawMs += ms_since(started);
+        started = Clock::now();
+        const bool ok = fSurface.pixels(pixels, error);
+        fProfile.fReadbackMs += ms_since(started);
+        ++fProfile.fRenderedFrames;
+        return ok;
     }
-
     uint32_t backgroundPixel() const { return fBackgroundPixel; }
-
 private:
     const sk_sp<skottie::Animation> fAnimation;
-    const sk_sp<SkSurface>          fSurface;
-    const SkColor                   fBackground;
-    const SkRect                    fDestination;
-    uint32_t                        fBackgroundPixel = 0;
+    RenderSurface& fSurface;
+    const SkColor fBackground;
+    const SkRect fDestination;
+    RenderProfile& fProfile;
+    uint32_t fBackgroundPixel = 0;
 };
 
 bool write_report(const std::string& outputDirectory, const ReportData& report) {
@@ -159,6 +191,9 @@ int FailJob(const std::string& outputDirectory, const std::string& error) {
 
 int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
     const Clock::time_point started = Clock::now();
+    RenderProfile profile;
+    // Declared before animation/resources, so EGL/Ganesh are destroyed after their users.
+    std::unique_ptr<RenderSurface> surface;
     std::string error;
     if (!PrepareOutputDirectory(outputDirectory, &error) ||
         !RemoveRenderProducts(outputDirectory, &error)) {
@@ -197,11 +232,15 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
     }
     DescribeResources(scan, job, registeredSizes, lookups, log.get(), &report);
     report.fLoadMs = ms_since(started);
+    profile.fLoadMs = report.fLoadMs;
 
     auto finish = [&](int exitCode) {
         report.fLog = log->entries();
         report.fTotalMs = ms_since(started);
-        if (!write_report(outputDirectory, report)) {
+        const auto outputStarted = Clock::now();
+        const bool written = write_report(outputDirectory, report);
+        profile.fOutputMs += ms_since(outputStarted);
+        if (!written) {
             fprintf(stderr, "wmotion-render: report.json cannot be written\n");
             return static_cast<int>(kExitUsage);
         }
@@ -258,17 +297,24 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
 
     const SkImageInfo info = SkImageInfo::Make(outWidth, outHeight, kRGBA_8888_SkColorType,
                                                kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
-    sk_sp<SkSurface> surface = SkSurfaces::Raster(info, info.minRowBytes(), nullptr);
-    if (!surface) {
-        fprintf(stderr, "wmotion-render: the frame buffer cannot be allocated\n");
-        return kExitInternal;
-    }
+    auto internalError = [&]() {
+        report.fOk = false;
+        report.fError = error;
+        fprintf(stderr, "wmotion-render: %s\n", error.c_str());
+        return finish(kExitInternal);
+    };
+    const auto setupStarted = Clock::now();
+    surface = MakeRenderSurface(info, &error);
+    if (!surface) return internalError();
+    profile.fRenderer = surface->renderer();
+    FrameRenderer renderer(animation, *surface, info, job.fBackground, profile);
+    if (!renderer.initialize(&error)) return internalError();
+    profile.fSetupMs = ms_since(setupStarted);
     if (job.fWriteFrames && !MakeDirectory(JoinPath(outputDirectory, "frames"))) {
         return reject("directory 'frames' cannot be created in the output directory");
     }
 
     const Clock::time_point renderStarted = Clock::now();
-    FrameRenderer renderer(animation, surface, job.fBackground);
     std::unique_ptr<SheetWriter> sheetWriter;
     if (sheets) {
         sheetWriter = std::make_unique<SheetWriter>(layout, static_cast<int>(requests.size()),
@@ -281,7 +327,9 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
 
     for (size_t i = 0; i < requests.size(); ++i) {
         const FrameRequest& request = requests[i];
-        const SkPixmap pixels = renderer.render(request.fTimeSeconds);
+        SkPixmap pixels;
+        if (!renderer.render(request.fTimeSeconds, &pixels, &error)) return internalError();
+        auto metricsStarted = Clock::now();
 
         FrameRow row;
         row.fIndex = static_cast<int>(i);
@@ -293,6 +341,8 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
             row.fHasPrev = true;
             row.fPrev = MeasureDifference(pixels, previous.pixmap(info));
         }
+        profile.fMetricsMs += ms_since(metricsStarted);
+        const auto outputStarted = Clock::now();
         if (job.fWriteFrames) {
             char name[48];
             snprintf(name, sizeof(name), "frames/%04zu.png", i);
@@ -305,21 +355,37 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
             !sheetWriter->add(pixels, row.fIndex, row.fFrame, row.fTimeSeconds)) {
             return reject("a contact sheet cannot be written");
         }
+        profile.fOutputMs += ms_since(outputStarted);
+        metricsStarted = Clock::now();
         if (exactFrames && request.fFrame == 0 && !first.fValid) first.store(pixels);
         if (exactFrames && request.fFrame == lastFrame) last.store(pixels);
         previous.store(pixels);
         report.fFrames.push_back(std::move(row));
+        profile.fMetricsMs += ms_since(metricsStarted);
     }
     if (sheetWriter) {
+        const auto outputStarted = Clock::now();
         if (!sheetWriter->finish()) return reject("a contact sheet cannot be written");
         report.fSheets = sheetWriter->files();
+        profile.fOutputMs += ms_since(outputStarted);
     }
 
     // Last composition frame against the first, rendered here when the request left them out.
-    if (!first.fValid) first.store(renderer.render(0.0));
-    if (!last.fValid) last.store(renderer.render(frameRate > 0 ? lastFrame / frameRate : 0.0));
+    SkPixmap loopPixels;
+    if (!first.fValid) {
+        if (!renderer.render(0.0, &loopPixels, &error)) return internalError();
+        first.store(loopPixels);
+    }
+    if (!last.fValid) {
+        if (!renderer.render(frameRate > 0 ? lastFrame / frameRate : 0.0, &loopPixels, &error)) {
+            return internalError();
+        }
+        last.store(loopPixels);
+    }
+    const auto metricsStarted = Clock::now();
     report.fHasLoop = true;
     report.fLoop = MeasureDifference(last.pixmap(info), first.pixmap(info));
+    profile.fMetricsMs += ms_since(metricsStarted);
 
     report.fRenderMs = ms_since(renderStarted);
     return finish(kExitOk);

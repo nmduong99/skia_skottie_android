@@ -39,8 +39,8 @@ def expect(condition, message):
 class Tool:
     def __init__(self, path):
         self.path = os.path.abspath(path)
-        # Every invocation runs without a display. The executable links no GL, EGL, Vulkan or
-        # window-system library (checked separately), so it cannot reach a GPU either.
+        # Every invocation runs without a display. CPU library isolation is checked separately;
+        # the experimental GPU runner reuses this harness with headless EGLDevice access.
         self.env = {k: v for k, v in os.environ.items()
                     if k not in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY")}
 

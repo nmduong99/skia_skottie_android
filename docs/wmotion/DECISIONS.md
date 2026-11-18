@@ -96,5 +96,22 @@ explicitly instead of rewriting their rationale. Owner means the repository owne
 - Existing measurement APIs keep zero tracking; document tracking in rendered Lottie follows
   upstream. This upgrade does not add a JNI argument or job field. Document the measurement scope
   and test the new render behavior. GPU remains a separate later evaluation.
+
+## ADR-008: Isolated local GPU experiment
+
+- Accepted 2026-11-18: owner authorized implementation after local P1000 EGL verification.
+- Branch `host-gpu-evaluation` starts from `host-render-tool` at `5bf73b1fdc9b` on pinned m160.
+  GPU adapter/target/binary/build outputs remain inside the host overlay. No engine, Android,
+  shared-core or accepted CPU handoff changes are part of this experiment.
+- Use one hardware EGLDevice context and Ganesh/OpenGL, synchronous readback, shared host job,
+  resource, metrics and output code. Keep CPU raster as the reference and CI path.
+- Experimental executable `wmotion-render-gpu` identifies `ganesh-gl-experimental`, consumes the
+  existing job shape and never falls back to CPU. This is not the shipped CPU v1 contract or an
+  adoption decision. Any stable GPU selection/report contract requires separate consumer review.
+- Measure whole jobs, including context/readback/metrics/PNG; compare identical frozen inputs.
+  The outcome can retain CPU as default even when a GPU prototype works.
+- Debian/Proxmox K620 in LXC is optional future deployment. No remote setup or driver changes
+  are needed to evaluate locally. [Scope](proposals/HOST_GPU_EVALUATION.md),
+  [implementation guide](../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
 - Verify: clean builds, JNI export sets/alignment, producer acceptance, baseline image/metric
   comparison and new text/style regression fixtures; then owner/device and target-Linux checks.
