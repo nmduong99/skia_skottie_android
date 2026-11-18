@@ -2,7 +2,7 @@
 
 Start here if you work in `editor-foundation` and want to render or measure Lottie on the
 development machine. This folder is the hand-over point of the host render tool
-([contract v1](../../../docs/contracts/skottie-host-render-tool/README.md)).
+([contract v1](../../../docs/wmotion/contracts/skottie-host-render-tool/README.md)).
 
 ## The executable
 
@@ -36,7 +36,7 @@ export WMOTION_RENDER=/home/dw/DevSpace/RND/skia_skottie_android/skottie_player/
 
 - Check `version` first: `contract` must be 1 and `skiaMilestone` 151.
 - Job and report formats are in the contract. Ready jobs and their real outputs:
-  `docs/contracts/skottie-host-render-tool/samples/` and [`../sample-outputs/`](../sample-outputs/README.md).
+  `docs/wmotion/contracts/skottie-host-render-tool/samples/` and [`../sample-outputs/`](../sample-outputs/README.md).
 - Fonts are never taken from the system. Register every font the document names. The acceptance
   checks use [`../tests/fixtures/fonts/NotoSerif-Regular.ttf`](../tests/fixtures/fonts/README.md) (OFL).
 - Exit codes: 0 ran, 1 document could not be loaded, 2 bad job/input/limit/output, 3 internal.

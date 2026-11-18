@@ -1,7 +1,7 @@
 # Host tool notes
 
 Producer notes for `wmotion-render`, deliverable 3 of the
-[host render tool contract v1](../../docs/contracts/skottie-host-render-tool/README.md).
+[host render tool contract v1](../../docs/wmotion/contracts/skottie-host-render-tool/README.md).
 Written 2026-11-17 for the build described below. Nothing here was measured on a device.
 
 ## Build identity

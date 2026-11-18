@@ -1,41 +1,46 @@
 # Upstream synchronization runbook
 
-Owner/operator: fork maintainer. Status: prepared, **not rehearsed**. Trigger: an explicitly scoped
-Skia update after host CPU m151 acceptance. Current phase does not execute these steps.
+Owner/operator: fork maintainer. Status: **merge audit complete; full integration not rehearsed**.
+The [2026-11-18 audit](UPSTREAM_AUDIT_2026-11-18.md) fetched into a temporary repository and found
+no merge conflicts. Trigger for the integration below: an explicitly scoped Skia update after the
+CPU reference, with current open acceptance gates retained. The audit did not upgrade this checkout.
 Authority: [ADR-002/003](../DECISIONS.md), [layout](../proposals/OVERLAY_LAYOUT.md).
 
 ## Distinguish three operations
 
 | Operation | Meaning | Current applicability |
 |---|---|---|
-| Incorporate `origin/main` through `a46b40d2b3` | Two already-present fork commits add runtime and restore upstream paths | Prerequisite for next native task; not a Skia milestone upgrade |
+| Incorporate `origin/main` through `a46b40d2b3` | Two fork commits added runtime and restored upstream paths | Completed; both current branches include them |
 | Run `tools/git-sync-deps` | Materialize dependencies pinned by current DEPS | Build bootstrap when needed; not permission to upgrade engine |
 | Fetch and integrate Google Skia | Change source baseline and possibly APIs/output | Phase P2 only, after CPU reference |
 
-At bootstrap only `origin` is configured, pointing at `nmduong99/skia_skottie_android`.
-An eventual `upstream` remote should point at `https://github.com/google/skia.git`; it is not added yet.
+As of 2026-11-18 only `origin` is configured, pointing at `nmduong99/skia_skottie_android`.
+Recommend `https://skia.googlesource.com/skia.git` for the eventual `upstream`; GitHub
+`https://github.com/google/skia.git` is its mirror/fallback. Both main refs were identical in the
+audit. Fetch/add-remote alone does not merge source or publish changes to `origin`.
 
 ## Baseline preparation
 
-Before incorporating the two fork commits, inspect `git status`, current refs and their diff.
-Preserve user work and uncommitted harness files. Use fast-forward only when ancestry permits it:
+Inspect `git status`, current refs and live origin before starting. Preserve user work. At the
+audit, `main` = `origin/main` = `a46b40d2b3`, while `host-render-tool` = its origin branch =
+`bad97296f9`; the latter includes the shared core, host and subsequent Android fixes. Use the
+accepted host contents as the paired-upgrade starting point; starting only from `origin/main`
+would omit those nine commits.
 
 ```sh
-git log --oneline HEAD..a46b40d2b35052b850b9aea55ca9f383d8cc8d1e
-git diff --stat HEAD a46b40d2b35052b850b9aea55ca9f383d8cc8d1e
-git merge --ff-only a46b40d2b35052b850b9aea55ca9f383d8cc8d1e
+git status --short --branch
+git log --oneline main..host-render-tool
+git diff --stat main host-render-tool
 ```
 
-These commands are a future procedure, not bootstrap actions. If docs commits or other work have
-already diverged, use the normal reviewed branch integration workflow; do not reset/rewrite shared
-history to force a fast-forward. The historical upstream ancestor is `76941bbcaf...`, independent
-of the latest fork build SHA. Record both in build evidence.
+Do not reset/rewrite shared history to force a fast-forward. The historical upstream ancestor is
+`76941bbcaf...`, independent of the latest fork build SHA. Record both in build evidence.
 
 ## Inputs required for a later upstream update
 
 - Accepted current Android/host pair and retained CPU reference jobs/reports/PNGs/capabilities.
-- Reviewed immutable upstream SHA and update purpose. A newer milestone by itself is not evidence
-  of needed fixes or compatibility. The m160 observation in the proposal is not an approved pin.
+- Reviewed immutable upstream SHA and update purpose. Candidate `90f942bba5...` (m160) has clean
+  merge and overlay syntax evidence, not full build/runtime acceptance or an approved release pin.
 - Clean integration branch/worktree, preserved user changes, available dependencies/toolchain and
   baseline build configuration/Android symbol lists. Check output folder separation.
 - Awareness of any upstream-owned patch exceptions. Expected product patch budget is zero at the
@@ -48,8 +53,9 @@ of the latest fork build SHA. Record both in build evidence.
 2. Record the reviewed SHA as `SKIA_UPSTREAM_TARGET`; verify it names a commit and its milestone.
 3. Create an isolated integration branch/worktree from the accepted fork baseline including its
    committed harness. Use a new unused path; never share mutable GN/Gradle/native output trees.
-4. Inspect incoming paths for `AGENTS.md`, `docs/`, `skottie_player/` collisions and inspect changes
-   to consumed APIs, `DEPS`, toolchain, codec and text configuration.
+4. Inspect incoming paths for `AGENTS.md`, fork-authored docs and `skottie_player/` collisions.
+   Preserve upstream-owned `docs/examples/`; inspect consumed APIs, `DEPS`, toolchain, codec and
+   text configuration. Do not treat all of `docs/` as fork-owned.
 5. Merge that exact upstream SHA into the integration branch. Preserve upstream ancestry; this
    runbook recommends merge rather than rewriting shared fork history. Resolve API changes in
    overlay adapters first, keeping engine patches explicit and narrow if unavoidable.
@@ -64,12 +70,14 @@ Example commands for steps 1–5, **only during a scoped update**:
 
 ```sh
 git remote -v
-git remote add upstream https://github.com/google/skia.git
+git remote add upstream https://skia.googlesource.com/skia.git
 git fetch upstream
 # Set SKIA_UPSTREAM_TARGET to the reviewed immutable commit, not a moving branch name.
 : "${SKIA_UPSTREAM_TARGET:?Set the reviewed upstream commit SHA}"
 git show -s --format=fuller "$SKIA_UPSTREAM_TARGET"
-git worktree add -b integration/skia-upgrade /tmp/skia-upgrade HEAD
+# FORK_BASE must include the accepted host/core/Android fixes and committed harness.
+: "${FORK_BASE:?Set the accepted fork commit SHA}"
+git worktree add -b integration/skia-upgrade /tmp/skia-upgrade "$FORK_BASE"
 git -C /tmp/skia-upgrade merge --no-commit --no-ff "$SKIA_UPSTREAM_TARGET"
 ```
 
@@ -84,7 +92,7 @@ normal filesystem approval; follow it rather than bypassing protected metadata.
 | Upstream-owned diff | Empty outside agreed additive paths, or explicit reviewed patch ledger |
 | Build graph | Both independent GN roots generate/build without product edits in upstream build files |
 | Android ABI/package | Exact JNI symbol names/signatures, required ABIs, alignment, sizes, preserved lifecycle semantics |
-| Host behavior | All 20 acceptance checks, deterministic repeated runs, same input/font/args hashes |
+| Host behavior | All 20 contract checks plus four existing rule cases; preserve explicit deferred gates; deterministic repeats and same input/font/args hashes |
 | Pixel/log/capability drift | Before/after samples reviewed; intended changes explained; inventory regenerated from new sources |
 | Device comparison | Owner acceptance on named Android device/build, especially text/mattes/blur/resource replacement |
 | Linux packaging | Runtime-only linkage, recorded compiler/glibc floor and clean target-distribution execution |
@@ -99,6 +107,11 @@ git diff --name-status "$SKIA_UPSTREAM_TARGET" HEAD -- . ':!skottie_player' ':!d
 Exclusions are an **ownership allowance**, not proof that upstream never owns files in those paths.
 Review collisions inside excluded paths separately. Keep upstream engine changes out of the overlay
 feature diff; inspect all newly required patch exceptions.
+
+For the audited m160 candidate, account for removed `skia_use_libavif` args, new dependency/GN
+configuration, the m151-specific version assertion, text document tracking/measurement semantics,
+updated capabilities and Android GL regressions. See the audit for exact findings. Syntax-only
+success must not replace regenerating GN, building/linking and running the paired artifacts.
 
 ## Failure and recovery
 

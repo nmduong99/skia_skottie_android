@@ -48,7 +48,7 @@ The following sections describe the journey of a single drawing command (e.g.,
 `canvas.drawPath(...)`) through the CPU backend, from the public API call to modifying raw pixel
 memory.
 
-See [CPU.dot](./CPU.dot) for a supplementary diagram.
+See [CPU.dot](CPU.dot) for a supplementary diagram.
 
 ### 1. The API Layer
 

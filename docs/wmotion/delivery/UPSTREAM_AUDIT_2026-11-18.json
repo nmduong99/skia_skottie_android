@@ -1,0 +1,392 @@
+{
+  "audit_date": "2026-11-18",
+  "scope": "Git merge and overlay syntax audit; not a full candidate build or runtime validation",
+  "primary_repository_modified": "documentation only; no refs, remotes, native source, dependencies or artifacts changed",
+  "ref_observations": {
+    "https://skia.googlesource.com/skia.git": {
+      "refs/heads/main": "90f942bba5b7b919aedfa3ea05dcfe9c571325b1"
+    },
+    "https://github.com/google/skia.git": {
+      "refs/heads/main": "90f942bba5b7b919aedfa3ea05dcfe9c571325b1"
+    },
+    "https://github.com/nmduong99/skia_skottie_android.git": {
+      "refs/heads/main": "a46b40d2b35052b850b9aea55ca9f383d8cc8d1e",
+      "refs/heads/host-render-tool": "bad97296f9b71a115e233386004c7315fc1a3881"
+    }
+  },
+  "merge_audit": {
+    "upstream": "90f942bba5b7b919aedfa3ea05dcfe9c571325b1",
+    "upstream_info": "90f942bba5b7b919aedfa3ea05dcfe9c571325b1\n2026-11-17T16:48:02-08:00\nRoll recipe dependencies (trivial).",
+    "milestone": "/*\n * Copyright 2016 Google Inc.\n *\n * Use of this source code is governed by a BSD-style license that can be\n * found in the LICENSE file.\n */\n#ifndef SK_MILESTONE\n#define SK_MILESTONE 160\n#endif",
+    "forks": {
+      "main": {
+        "tip": "a46b40d2b35052b850b9aea55ca9f383d8cc8d1e",
+        "base": "76941bbcaf48f2927878038412a6a69db0f45449",
+        "base_info": "76941bbcaf48f2927878038412a6a69db0f45449\n2026-06-28T06:06:42-07:00\nRoll SKP CIPD package from 566 to 567",
+        "ahead_behind": "41\t2111",
+        "fork_changed_paths": 285,
+        "upstream_changed_paths": 2793,
+        "overlap": [],
+        "merge_exit": 0,
+        "merge_output": "4f06e10c9bcc7ad7c33d7d52e474810a93f3c3d2",
+        "incoming_top_directories": {
+          "src": 1187,
+          "tests": 395,
+          "infra": 185,
+          "gm": 162,
+          "modules": 151,
+          "tools": 150,
+          "resources": 134,
+          "include": 110,
+          "bench": 62,
+          "docs": 60,
+          "experimental": 26,
+          "bazel": 25,
+          "gn": 21,
+          "fuzz": 16,
+          "third_party": 16
+        },
+        "merged_vs_upstream_non_overlay": ""
+      },
+      "host-render-tool": {
+        "tip": "bad97296f9b71a115e233386004c7315fc1a3881",
+        "base": "76941bbcaf48f2927878038412a6a69db0f45449",
+        "base_info": "76941bbcaf48f2927878038412a6a69db0f45449\n2026-06-28T06:06:42-07:00\nRoll SKP CIPD package from 566 to 567",
+        "ahead_behind": "50\t2111",
+        "fork_changed_paths": 467,
+        "upstream_changed_paths": 2793,
+        "overlap": [],
+        "merge_exit": 0,
+        "merge_output": "919c4f9f16c6e6a6f442b903c428c943c63c8ee9",
+        "incoming_top_directories": {
+          "src": 1187,
+          "tests": 395,
+          "infra": 185,
+          "gm": 162,
+          "modules": 151,
+          "tools": 150,
+          "resources": 134,
+          "include": 110,
+          "bench": 62,
+          "docs": 60,
+          "experimental": 26,
+          "bazel": 25,
+          "gn": 21,
+          "fuzz": 16,
+          "third_party": 16
+        },
+        "merged_vs_upstream_non_overlay": ""
+      }
+    },
+    "upstream_shortstat": "2793 files changed, 142658 insertions(+), 79704 deletions(-)",
+    "areas": {
+      "modules/skottie": {
+        "commits": 25,
+        "changed_files": 37
+      },
+      "modules/skresources": {
+        "commits": 0,
+        "changed_files": 0
+      },
+      "modules/skshaper": {
+        "commits": 6,
+        "changed_files": 5
+      },
+      "modules/skunicode": {
+        "commits": 7,
+        "changed_files": 15
+      },
+      "modules/sksg": {
+        "commits": 1,
+        "changed_files": 1
+      },
+      "src/gpu/ganesh": {
+        "commits": 139,
+        "changed_files": 324
+      },
+      "src/gpu/graphite": {
+        "commits": 264,
+        "changed_files": 296
+      },
+      "src/codec": {
+        "commits": 52,
+        "changed_files": 45
+      },
+      "src/encode": {
+        "commits": 16,
+        "changed_files": 12
+      },
+      "src/ports": {
+        "commits": 29,
+        "changed_files": 28
+      },
+      "gn": {
+        "commits": 128,
+        "changed_files": 21
+      },
+      "include": {
+        "commits": 133,
+        "changed_files": 111
+      }
+    }
+  },
+  "interface_audit": {
+    "missing_gn_args": {
+      "skottie_player/wskottie_render_tool/args/linux-x64.gn": [
+        "skia_use_libavif"
+      ],
+      "skottie_player/wmotion/args/arm64-v8a.gn": [
+        "skia_use_libavif"
+      ]
+    },
+    "header_count": 50,
+    "removed_headers": [],
+    "changed_headers": [
+      "include/codec/SkCodec.h",
+      "include/core/SkCanvas.h",
+      "include/core/SkData.h",
+      "include/core/SkImageInfo.h",
+      "include/core/SkMilestone.h",
+      "include/core/SkRect.h",
+      "include/core/SkTypeface.h",
+      "include/encode/SkPngEncoder.h",
+      "include/gpu/ganesh/GrBackendSurface.h",
+      "include/gpu/ganesh/GrContextOptions.h",
+      "include/gpu/ganesh/GrDirectContext.h",
+      "include/gpu/ganesh/SkImageGanesh.h",
+      "include/gpu/ganesh/SkSurfaceGanesh.h",
+      "include/gpu/ganesh/gl/GrGLBackendSurface.h",
+      "include/gpu/ganesh/gl/GrGLDirectContext.h",
+      "modules/jsonreader/SkJSONReader.h",
+      "modules/skottie/include/SkottieProperty.h",
+      "modules/skottie/include/TextShaper.h"
+    ]
+  },
+  "syntax_probe": {
+    "input_tree": "919c4f9f16c6e6a6f442b903c428c943c63c8ee9",
+    "source_commands": "Ninja compdb from existing out/wskottie_render_tool/linux-x64 and out/wmotion/arm64-v8a",
+    "transformation": "Retain m151 defines/options; remap repository includes/source to candidate merged tree; remove -c/-o/-MD/-MF and add -fsyntax-only",
+    "host_compiler": "Ubuntu clang 18.1.3",
+    "android_compiler": "NDK 28.2.13676358 aarch64-linux-android24-clang++",
+    "host_passed": 18,
+    "android_arm64_passed": 11,
+    "checks": [
+      {
+        "variant": "host",
+        "source": "skottie_player/wmotion_core/AnimationBuilder.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wmotion_core/LayerObserver.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wmotion_core/Log.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wmotion_core/Resources.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wmotion_core/TextMeasure.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/DocumentScan.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/Files.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/HostLog.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/Inputs.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/Job.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/Json.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/MeasureCommand.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/Metrics.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/Png.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/RenderCommand.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/Report.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/Sheet.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "host",
+        "source": "skottie_player/wskottie_render_tool/src/main.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/SkottiePlayer/SkottieRuntime.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/SkottiePlayer/SkottieRuntimeEdits.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/SkottiePlayer/SkottieRuntimeJni.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/SkottiePlayer/DwImageResourcesProvider.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/SkottiePlayer/glSkottie.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/SkottiePlayer/json11.cpp",
+        "exit_code": 0,
+        "warnings": 11,
+        "log_sha256": "a4ae652a2a46c2b7d5b41c553cd23300b92d03c2606a79bf3132acd811e6b1bf"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/wmotion_core/AnimationBuilder.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/wmotion_core/LayerObserver.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/wmotion_core/Log.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/wmotion_core/Resources.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "variant": "android",
+        "source": "skottie_player/wmotion_core/TextMeasure.cpp",
+        "exit_code": 0,
+        "warnings": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "not_run": [
+    "candidate GN generation",
+    "candidate DEPS sync",
+    "engine compilation",
+    "linking",
+    "other Android ABI compilation",
+    "candidate acceptance runner",
+    "pixel comparisons",
+    "device tests",
+    "Debian or clean-container tests",
+    "GPU tests"
+  ],
+  "raw_session_directory": "/tmp/skia-upstream-audit-20261118-g06Nsj"
+}

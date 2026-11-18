@@ -1,6 +1,6 @@
 # Documentation routing
 
-Always read `docs/STATE_SNAPSHOT.md` → `docs/DOC_ROUTING.md` → `docs/AGENT_CONTRACT.md`.
+Always read `docs/wmotion/STATE_SNAPSHOT.md` → `docs/wmotion/DOC_ROUTING.md` → `docs/wmotion/AGENT_CONTRACT.md`.
 Do not preread `SESSION_LOG.md` or templates during normal work.
 
 ## Task routes
@@ -15,12 +15,12 @@ Do not preread `SESSION_LOG.md` or templates during normal work.
 | `:app`, media picker/fragments | [app](modules/app.md), [lifecycle](ANDROID_LIFECYCLE.md) | DwSkottie guide for playback |
 | `:democompose`, Compose picker/replacer | [democompose](modules/democompose.md), [lifecycle](ANDROID_LIFECYCLE.md) | DwSkottie guide; existing demo README for UI intent |
 | `:androidGpuImage`, YUV/filter/GLTextureView | [androidGpuImage](modules/android-gpu-image.md), [lifecycle](ANDROID_LIFECYCLE.md) | Build tooling, source-size inventory |
-| Sync, fetch, upstream, milestone, rebase/merge, worktree | [upstream runbook](delivery/UPSTREAM_SYNC.md), [decisions](DECISIONS.md), [layout](proposals/OVERLAY_LAYOUT.md) | Host acceptance and native guide for compatibility gates |
+| Sync, fetch, upstream, milestone, rebase/merge, worktree | [upstream runbook](delivery/UPSTREAM_SYNC.md), [latest audit](delivery/UPSTREAM_AUDIT_2026-11-18.md), [decisions](DECISIONS.md) | [Historical layout rationale](proposals/OVERLAY_LAYOUT.md); host acceptance and native guide for compatibility gates |
 | New module, dependency/ownership/API change | [architecture](ARCHITECTURE.md), [boundaries](MODULE_BOUNDARIES.md), affected module guide | Constraints/ADRs and source contract if changing a public promise |
 | Crash, hang, context loss, stale picker result | Owning module guide and [lifecycle](ANDROID_LIFECYCLE.md) | Source contract; session log only if chronology helps |
 | Docs bootstrap/maintenance | [contract](AGENT_CONTRACT.md), owning doc, [provenance](agents/PROVENANCE.json) | Templates only when changing harness semantics |
 
-Host source-folder entry: [wskottie_render_tool/README](../skottie_player/wskottie_render_tool/README.md).
+Host source-folder entry: [wskottie_render_tool/README](../../skottie_player/wskottie_render_tool/README.md).
 Feature navigation: [README](features/host-render-tool/README.md).
 
 ## Authority and precedence

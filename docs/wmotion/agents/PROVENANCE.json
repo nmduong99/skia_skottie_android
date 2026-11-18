@@ -1,5 +1,5 @@
 {
-  "template_source": "mobile-agent-doc-templates (user-supplied docs/agents/templates)",
+  "template_source": "mobile-agent-doc-templates (user-supplied docs/wmotion/agents/templates)",
   "template_version": "unversioned local snapshot; selected-template SHA-256 62c416005197e3dc810f1c8dad78bf7a3fda8a92af55a16391a531c6c73f705e",
   "profiles": [
     "android"

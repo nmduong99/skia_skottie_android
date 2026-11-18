@@ -80,3 +80,21 @@ Append-only meaningful-work history. Not a default preread and not current-state
 - `1b5ae1fa6a`: `nDraw` binds vertex array 0 and zeroes all divisors on return, then invalidates
   Ganesh's vertex state. Three ABIs build, 30 exports; host acceptance unchanged (23 passed).
 - Device check not run in the fork (no harness); libraries staged in `handoff/android/`.
+
+## 2026-11-18: upstream sync audit
+
+- Owner requested a conflict/update audit against Googlesource and GitHub Google Skia. Live main
+  refs matched at `90f942bba5b7b919aedfa3ea05dcfe9c571325b1` (m160); origin confirms the host branch
+  is already pushed at `bad97296f9`, nine commits above main `a46b40d2b3`.
+- Fetched the exact candidate into a temporary bare shared clone. Merge-tree trials against both
+  branches exit 0 with no conflicts or overlapping changed paths. Incoming history: 2,111 commits,
+  2,793 changed files since upstream base `76941bbcaf` (2026-06-28).
+- Candidate-header syntax checks pass for 18 host and 11 Android arm64 overlay source units using
+  existing build defines/options. No candidate GN generation, DEPS sync, full build/link or runtime
+  test. No change to primary Git refs/remotes, native source, dependencies or delivered binaries.
+- Recorded useful Skottie fixes/features and migration items (obsolete libavif arg, version gate,
+  text tracking/measure scope, dependency/build and GL regression checks) in the
+  [audit](delivery/UPSTREAM_AUDIT_2026-11-18.md). Recommend canonical Googlesource for future upstream;
+  retain overlay layout and paired integration in an isolated worktree.
+- Corrected stale branch status and docs ownership: upstream owns `docs/examples/`; harness paths
+  are additive. Updated routing, runbook, state, constraints and historical proposal pointers.

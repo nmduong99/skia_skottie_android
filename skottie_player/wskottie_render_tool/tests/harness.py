@@ -13,8 +13,8 @@ TOOL_DIR = os.path.dirname(HERE)
 ROOT = os.path.dirname(os.path.dirname(TOOL_DIR))
 FIXTURES = os.path.join(HERE, "fixtures")
 FONT = os.path.join(FIXTURES, "fonts", "NotoSerif-Regular.ttf")
-CONTRACT_SAMPLES = os.path.join(ROOT, "docs", "contracts", "skottie-host-render-tool", "samples")
-ANDROID_SAMPLE = os.path.join(ROOT, "docs", "contracts", "samples",
+CONTRACT_SAMPLES = os.path.join(ROOT, "docs", "wmotion", "contracts", "skottie-host-render-tool", "samples")
+ANDROID_SAMPLE = os.path.join(ROOT, "docs", "wmotion", "contracts", "samples",
                               "skottie-native-runtime-sample.json")
 DEFAULT_TOOL = os.path.join(TOOL_DIR, "dist", "linux-x64", "cpu", "wmotion-render")
 GPU_LIBRARIES = ("libGL", "libEGL", "libGLES", "libvulkan", "libX11", "libxcb", "libwayland",

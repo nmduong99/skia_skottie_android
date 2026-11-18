@@ -2,7 +2,7 @@
 
 Linux host renderer for Lottie documents, built on the same Skottie the Android library ships.
 Public executable name: **`wmotion-render`**. Contract:
-[host render tool v1](../../docs/contracts/skottie-host-render-tool/README.md).
+[host render tool v1](../../docs/wmotion/contracts/skottie-host-render-tool/README.md).
 
 ```sh
 python3 skottie_player/wskottie_render_tool/build.py            # add --sync on a fresh clone
@@ -25,5 +25,5 @@ python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk <Andro
 | `dist/` | Built executable and `build-info.json` (git-ignored) |
 
 Agents start with the repository's three prereads, then the
-[host feature package](../../docs/features/host-render-tool/README.md).
+[host feature package](../../docs/wmotion/features/host-render-tool/README.md).
 CPU on Skia m151 comes first; the paired Skia upgrade and the GPU evaluation are later phases.

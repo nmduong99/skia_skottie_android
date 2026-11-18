@@ -70,3 +70,30 @@ explicitly instead of rewriting their rationale. Owner means the repository owne
   behavioral proof. Legacy blocking/mixed JNI surfaces remain documented risks until separately fixed.
 - Verify: source contract, ABI set comparison, targeted lifecycle/visual evidence. Revisit only with
   a versioned boundary change; never silently change Android to simplify host code.
+
+## ADR-006: Namespace fork documentation
+
+- Date/status: 2026-11-18, owner explicitly selected `docs/wmotion/`.
+- Decision: move all fork harness, contracts, templates, feature docs and evidence beneath that
+  directory. Root `AGENTS.md` remains the entry point. Preserve upstream `docs/examples/` and
+  future upstream docs outside the namespace.
+- Captured contracts and templates retain their exact bytes and hashes. Update live links and
+  test fixture paths; historical paths inside captured inputs retain their original meaning.
+- Verify: snapshot hashes, link/path resolution and no upstream-owned documentation diff.
+
+## ADR-007: Paired Skia m160 integration
+
+- Date/status: 2026-11-18, owner explicitly requested phase 2 after reviewing the upstream audit.
+- Pin: `90f942bba5b7b919aedfa3ea05dcfe9c571325b1` (m160), merged on an isolated integration branch
+  based on `bad97296f9` and its Android H1 fix, shared core and host tool.
+- Supersedes ADR-003's m151-only implementation phase and C3 for this integration. Preserve the
+  m151 reference; build Android and host from the same new sources and keep JNI/CLI schemas at v1.
+- Milestone metadata/acceptance moves to 160. Captured m151 work orders remain unchanged;
+  producer reconciliation records the approved baseline change. Device comparison and deferred
+  Debian packaging remain explicit open gates, not prerequisites for starting this owner-requested
+  integration and not implied passes. Publishing consumer binaries is a later handoff action.
+- Existing measurement APIs keep zero tracking; document tracking in rendered Lottie follows
+  upstream. This upgrade does not add a JNI argument or job field. Document the measurement scope
+  and test the new render behavior. GPU remains a separate later evaluation.
+- Verify: clean builds, JNI export sets/alignment, producer acceptance, baseline image/metric
+  comparison and new text/style regression fixtures; then owner/device and target-Linux checks.

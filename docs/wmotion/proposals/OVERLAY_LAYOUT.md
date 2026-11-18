@@ -1,7 +1,10 @@
 # Overlay and upstream synchronization proposal
 
-Status: **direction accepted by owner; implementation pending**. Prepared 2026-11-17.
-This document authorizes no source move, Git update, native build, or host implementation.
+Status: **historical proposal; direction accepted and host layout subsequently implemented**.
+Prepared 2026-11-17. Baseline/pre-implementation statements below describe the proposal's original
+checkout, not current state. Read [STATE_SNAPSHOT.md](../STATE_SNAPSHOT.md) for implementation and
+[2026-11-18 upstream audit](../delivery/UPSTREAM_AUDIT_2026-11-18.md) for current sync evidence.
+This proposal itself authorizes no Git update or new implementation.
 
 ## Evidence that changes the recommendation
 
@@ -30,7 +33,7 @@ This document authorizes no source move, Git update, native build, or host imple
 
 ```text
 AGENTS.md                         small session entry, additive fork file
-docs/                             fork-owned harness, contracts, decisions, evidence
+docs/                             added harness/contracts/evidence; preserve upstream examples/
 skottie_player/
   SkottiePlayer/                  existing JNI/legacy sources, preserve paths
   SkottieAndroid/                 existing four-module demo/wrapper project
@@ -77,13 +80,15 @@ Android contract, stop that dependent step and resolve it with the owner.
 
 ## Upstream maintenance model
 
-- Preserve the full Skia fork and merge ancestry. Use `origin` for this fork and a future
-  `upstream` remote for `https://github.com/google/skia.git`.
+- Preserve the full Skia fork and merge ancestry. Use `origin` for this fork. The later audit
+  recommends canonical `https://skia.googlesource.com/skia.git` for `upstream`; the originally
+  proposed `https://github.com/google/skia.git` is its mirror and remains a valid fallback.
 - Isolate an upstream update on an integration branch, pinned to a reviewed upstream SHA.
   Keep update commits separate from overlay feature commits. Prefer merge over rewriting
   shared `main` history; private feature branches can be rebased under the owner's normal policy.
-- Treat `AGENTS.md`, `docs/` and `skottie_player/` as fork-owned additions. Check for new upstream
-  collisions with these paths before every merge; path separation reduces conflicts, not API drift.
+- Treat `AGENTS.md`, fork-authored harness docs and `skottie_player/` as fork-owned additions.
+  Preserve upstream `docs/examples/`. Check for new collisions before every merge; path
+  separation reduces conflicts, not API drift.
 - Keep upstream-owned `BUILD.gn`, `.gn`, `gn/`, `DEPS`, `include/`, `src/`, `modules/`,
   `platform_tools/`, `tools/` and `third_party/` unchanged by product features. If an engine patch
   becomes necessary, record a narrow exception and its retirement condition.

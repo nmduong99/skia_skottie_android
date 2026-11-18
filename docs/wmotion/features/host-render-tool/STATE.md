@@ -5,7 +5,7 @@
   one not run (deferred); hand-over folder ready, not yet used by the foundation; no device
   comparison**.
 - Accepted sequence: CPU m151 reference → paired Skia upgrade → GPU evaluation.
-- Build recorded in [HOST_TOOL_NOTES.md](../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md):
+- Build recorded in [HOST_TOOL_NOTES.md](../../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md):
   commit `cbad77aa3c`, executable SHA-256 `235149a8…81598a`, needs glibc 2.38.
 
 ## Implemented
@@ -18,7 +18,7 @@
 
 ## Evidence
 
-[acceptance-results.txt](../../../skottie_player/wskottie_render_tool/acceptance-results.txt),
+[acceptance-results.txt](../../../../skottie_player/wskottie_render_tool/acceptance-results.txt),
 from the build above:
 
 | Checks | Result |
