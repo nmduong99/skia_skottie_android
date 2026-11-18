@@ -1,5 +1,5 @@
 {
-  "skiaMilestone": 151,
+  "skiaMilestone": 160,
   "sourceRoot": "modules/skottie/src",
   "entries": [
     {
@@ -8,7 +8,7 @@
       "key": "ty: 0",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:334",
+      "source": "modules/skottie/src/Layer.cpp",
       "note": "gLayerBuildInfo -> attachPrecompLayer. Needs `refId` to an asset with `layers`. Layer transform also applies to its effects."
     },
     {
@@ -44,7 +44,7 @@
       "key": "ty: 4",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:386",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:387",
       "note": "Reads `shapes`. See shape and fill-stroke categories."
     },
     {
@@ -71,7 +71,7 @@
       "key": "ty: 7",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:334",
+      "source": "modules/skottie/src/Layer.cpp",
       "note": "Table entry is nullptr: the layer builds no content and nothing is logged. Its transform still exists for parenting. Verified with wmotion-render."
     },
     {
@@ -80,7 +80,7 @@
       "key": "ty: 8",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:334",
+      "source": "modules/skottie/src/Layer.cpp",
       "note": "Table entry is nullptr: no content, no log."
     },
     {
@@ -89,7 +89,7 @@
       "key": "ty: 9",
       "support": "partial",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:334",
+      "source": "modules/skottie/src/Layer.cpp",
       "note": "Dispatched to attachFootageLayer, same as an image. Frames only change if the ResourceProvider returns a multi-frame ImageAsset; this project's provider returns single still images, so a video layer shows one static frame or nothing."
     },
     {
@@ -98,7 +98,7 @@
       "key": "ty: 10",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:334",
+      "source": "modules/skottie/src/Layer.cpp",
       "note": "Table entry is nullptr: no content, no log."
     },
     {
@@ -107,7 +107,7 @@
       "key": "ty: 11",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:334",
+      "source": "modules/skottie/src/Layer.cpp",
       "note": "Table entry is nullptr: no content, no log."
     },
     {
@@ -116,7 +116,7 @@
       "key": "ty: 12",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:334",
+      "source": "modules/skottie/src/Layer.cpp",
       "note": "Table entry is nullptr: no content, no log; its effects are not applied to layers below (attachEffects returns early on empty content). Verified with wmotion-render."
     },
     {
@@ -143,7 +143,7 @@
       "key": "ty: 14",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:334",
+      "source": "modules/skottie/src/Layer.cpp",
       "note": "Table entry is nullptr: no content, no log. Verified with wmotion-render."
     },
     {
@@ -152,7 +152,7 @@
       "key": "ty: 15+ / absent / non-integer",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:352",
+      "source": "modules/skottie/src/Layer.cpp:355",
       "note": "Type outside the 15-entry table leaves the builder null: no content, no log (verified with `ty: 99`)."
     },
     {
@@ -161,7 +161,7 @@
       "key": "hd: true",
       "support": "partial",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:539",
+      "source": "modules/skottie/src/Layer.cpp:542",
       "note": "Only a JSON boolean is honoured (skjson::BoolValue). `hd: 1` is ignored and the layer is drawn. A hidden layer can still serve as a matte source or parent. Verified with wmotion-render."
     },
     {
@@ -170,7 +170,7 @@
       "key": "td: 1",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:545",
+      "source": "modules/skottie/src/Layer.cpp:548",
       "note": "Hides the layer from normal drawing; only consulted when `hd` is absent. Accepts number or boolean."
     },
     {
@@ -179,7 +179,7 @@
       "key": "ddd: 1",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:356",
+      "source": "modules/skottie/src/Layer.cpp:359",
       "note": "Switches the layer (and its whole parent chain) to the 3D transform adapter and roots it on the composition camera. Layers are still painted in array order: there is no depth sorting (Composition.cpp:118)."
     },
     {
@@ -188,7 +188,7 @@
       "key": "parent: <ind>",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:397",
+      "source": "modules/skottie/src/Layer.cpp:400",
       "note": "Parent is looked up by `ind`. A `parent` that matches no layer is ignored without a log. Only the transform is inherited, not opacity."
     },
     {
@@ -224,7 +224,7 @@
       "key": "ty: \"gr\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:111",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:112",
       "note": "Reads `it`; nested groups supported. A `bm` on the group is applied to the group draw."
     },
     {
@@ -269,7 +269,7 @@
       "key": "ty: \"sh\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:169",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:170",
       "note": "Reads `ks` with `v`, `i`, `o`, `c`; `i`/`o` are optional. Every keyframe must have the same vertex count as the first one, otherwise the whole property fails with error 'Could not parse keyframed property.'"
     },
     {
@@ -278,7 +278,7 @@
       "key": "ty: \"tr\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:356",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:357",
       "note": "2D `a`, `p`, `s`, `r`, `sk`, `sa`, plus `o` opacity."
     },
     {
@@ -314,7 +314,7 @@
       "key": "ty: \"mm\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/MergePaths.cpp:41",
+      "source": "modules/skottie/src/layers/shapelayer/MergePaths.cpp",
       "note": "`mm` 1 merge, 2 add/union, 3 subtract, 4 intersect, 5 exclude/XOR. Out-of-range values (including 0) fall to XOR. Paints above the merge in the same group are suppressed."
     },
     {
@@ -332,7 +332,7 @@
       "key": "ty: \"op\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/OffsetPaths.cpp:40",
+      "source": "modules/skottie/src/layers/shapelayer/OffsetPaths.cpp:41",
       "note": "Animatable `a`, `ml`; `lj` 1 miter, 2 round, 3 bevel."
     },
     {
@@ -341,7 +341,7 @@
       "key": "ty: \"zz\"",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:111",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:112",
       "note": "Not in gShapeInfo. Logs error 'Unknown shape.'; the item is skipped and the rest of the group still draws. Verified with wmotion-render."
     },
     {
@@ -350,7 +350,7 @@
       "key": "ty: \"tw\"",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:111",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:112",
       "note": "Not in gShapeInfo. Logs error 'Unknown shape.' Verified with wmotion-render."
     },
     {
@@ -359,7 +359,7 @@
       "key": "ty: \"no\"",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:111",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:112",
       "note": "Not in gShapeInfo. Logs error 'Unknown shape.' Verified with wmotion-render."
     },
     {
@@ -368,7 +368,7 @@
       "key": "ty: <not listed> / absent",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:216",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:217",
       "note": "The table holds exactly: el, fl, gf, gr, gs, mm, op, pb, rc, rd, rp, sh, sr, st, tm, tr. Anything else, or an item without a string `ty`, logs error 'Unknown shape.' Verified with wmotion-render."
     },
     {
@@ -377,7 +377,7 @@
       "key": "hd: true (on a shape item)",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:220",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:221",
       "note": "Unlike the layer-level flag, a number is accepted here too."
     },
     {
@@ -386,7 +386,7 @@
       "key": "ef (inside a shape group)",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:282",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:283",
       "note": "The group branch only reads `it`; `ef` is never looked at. Verified with wmotion-render."
     },
     {
@@ -395,7 +395,7 @@
       "key": "ty: \"fl\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:165",
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:166",
       "note": "Animatable `c` ([r,g,b] or [r,g,b,a], floats 0..1, clamped) and `o`. Always antialiased."
     },
     {
@@ -404,7 +404,7 @@
       "key": "ty: \"st\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:173",
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:174",
       "note": "Animatable `c`, `o`, `w`."
     },
     {
@@ -413,7 +413,7 @@
       "key": "ty: \"gf\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:250",
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:254",
       "note": "Needs `g.p` (colour stop count) and `g.k`; animatable `s`, `e`, `o`."
     },
     {
@@ -422,7 +422,7 @@
       "key": "ty: \"gs\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:259",
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:263",
       "note": "Gradient plus the stroke keys `w`, `lc`, `lj`, `ml`, `d`."
     },
     {
@@ -431,7 +431,7 @@
       "key": "t: 1",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:50",
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:51",
       "note": "Also the default when `t` is absent."
     },
     {
@@ -440,7 +440,7 @@
       "key": "t: 2",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:50",
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:51",
       "note": "Any `t` other than 1 is treated as radial. Radius is the distance from `s` to `e`."
     },
     {
@@ -449,7 +449,7 @@
       "key": "h (length), a (angle)",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:104",
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:105",
       "note": "Moves the focal point; `h` is clamped just inside -100..100."
     },
     {
@@ -458,7 +458,7 @@
       "key": "g.p, g.k",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:144",
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp",
       "note": "`g.k` holds `p` records of (t,r,g,b) followed by any number of (t,a) opacity records; the two lists are merged."
     },
     {
@@ -467,7 +467,7 @@
       "key": "g absent / g.p absent / g.k length mismatch",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:42",
+      "source": "modules/skottie/src/layers/shapelayer/Gradient.cpp:43",
       "note": "Missing `g` or `g.p` returns a null paint: the shape is not drawn and nothing reaches the Logger. A wrong `g.k` length only prints through SkDebugf and leaves the gradient without stops. Verified with wmotion-render."
     },
     {
@@ -476,7 +476,7 @@
       "key": "r: 1 / r: 2",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:156",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp",
       "note": "1 non-zero, 2 even-odd, default 1. Any other value, including 0, becomes even-odd (verified with `r: 0`)."
     },
     {
@@ -485,7 +485,7 @@
       "key": "d: [{v}, ..., {v}]",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:186",
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:187",
       "note": "Positional: all entries but the last are dash/gap lengths, the last is the offset; each `v` is animatable. The `n` names are not read. An array with fewer than 2 entries is ignored."
     },
     {
@@ -494,7 +494,7 @@
       "key": "lc: 1 / 2 / 3",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:67",
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp",
       "note": "1 butt, 2 round, 3 square; out of range becomes square."
     },
     {
@@ -503,7 +503,7 @@
       "key": "lj: 1 / 2 / 3",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:58",
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp",
       "note": "1 miter, 2 round, 3 bevel; out of range becomes bevel."
     },
     {
@@ -512,7 +512,7 @@
       "key": "ml",
       "support": "partial",
       "logged": false,
-      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:56",
+      "source": "modules/skottie/src/layers/shapelayer/FillStroke.cpp:57",
       "note": "Read once as a plain number (default 4). An animated miter limit (`ml2` or an object in `ml`) is not read."
     },
     {
@@ -521,7 +521,7 @@
       "key": "bm (on shape item)",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:255",
+      "source": "modules/skottie/src/layers/shapelayer/ShapeLayer.cpp:256",
       "note": "Same table as layer blend modes."
     },
     {
@@ -530,7 +530,7 @@
       "key": "mode: \"a\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:61",
+      "source": "modules/skottie/src/Layer.cpp:62",
       "note": ""
     },
     {
@@ -539,7 +539,7 @@
       "key": "mode: \"s\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:61",
+      "source": "modules/skottie/src/Layer.cpp:62",
       "note": ""
     },
     {
@@ -548,7 +548,7 @@
       "key": "mode: \"i\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:61",
+      "source": "modules/skottie/src/Layer.cpp:62",
       "note": ""
     },
     {
@@ -557,7 +557,7 @@
       "key": "mode: \"f\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:61",
+      "source": "modules/skottie/src/Layer.cpp:62",
       "note": "Implemented as XOR."
     },
     {
@@ -566,7 +566,7 @@
       "key": "mode: \"n\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:181",
+      "source": "modules/skottie/src/Layer.cpp:182",
       "note": "The mask is skipped, as intended. This is the mode to use for a mask that only carries a text path."
     },
     {
@@ -575,7 +575,7 @@
       "key": "mode: \"l\"",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/Layer.cpp:188",
+      "source": "modules/skottie/src/Layer.cpp:189",
       "note": "Logs warning \"Unsupported mask mode: 'l'.\" and skips that mask. Verified with wmotion-render."
     },
     {
@@ -584,7 +584,7 @@
       "key": "mode: \"d\"",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/Layer.cpp:188",
+      "source": "modules/skottie/src/Layer.cpp:189",
       "note": "Logs warning \"Unsupported mask mode: 'd'.\" and skips that mask. Verified with wmotion-render."
     },
     {
@@ -593,7 +593,7 @@
       "key": "mode absent / not one character",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/Layer.cpp:176",
+      "source": "modules/skottie/src/Layer.cpp:177",
       "note": "Logs error 'Invalid mask mode.' Any other single character logs \"Unsupported mask mode: '%c'.\""
     },
     {
@@ -602,7 +602,7 @@
       "key": "pt",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:192",
+      "source": "modules/skottie/src/Layer.cpp:193",
       "note": "Animatable. A path that fails to parse logs error 'Could not parse mask path.'"
     },
     {
@@ -611,7 +611,7 @@
       "key": "o",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:94",
+      "source": "modules/skottie/src/Layer.cpp:95",
       "note": "Animatable, percent."
     },
     {
@@ -620,7 +620,7 @@
       "key": "f",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:96",
+      "source": "modules/skottie/src/Layer.cpp:97",
       "note": "Animatable [x, y]; approximated with a blur of sigma = feather x 0.38."
     },
     {
@@ -629,7 +629,7 @@
       "key": "inv: true",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:200",
+      "source": "modules/skottie/src/Layer.cpp:201",
       "note": ""
     },
     {
@@ -638,7 +638,7 @@
       "key": "x",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/Layer.cpp:82",
+      "source": "modules/skottie/src/Layer.cpp:83",
       "note": "MaskAdapter binds only `o` and `f`; `x` is never read, so the mask keeps its drawn outline."
     },
     {
@@ -647,7 +647,7 @@
       "key": "tt: 1",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:553",
+      "source": "modules/skottie/src/Layer.cpp:556",
       "note": ""
     },
     {
@@ -656,7 +656,7 @@
       "key": "tt: 2",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:553",
+      "source": "modules/skottie/src/Layer.cpp:556",
       "note": ""
     },
     {
@@ -665,7 +665,7 @@
       "key": "tt: 3",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:553",
+      "source": "modules/skottie/src/Layer.cpp:556",
       "note": ""
     },
     {
@@ -674,7 +674,7 @@
       "key": "tt: 4",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:553",
+      "source": "modules/skottie/src/Layer.cpp:556",
       "note": ""
     },
     {
@@ -683,7 +683,7 @@
       "key": "tt: 5+",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/Layer.cpp:576",
+      "source": "modules/skottie/src/Layer.cpp:579",
       "note": "Logs error 'Unknown track matte mode: %zu\\n'; the layer is drawn unmatted. Verified with wmotion-render."
     },
     {
@@ -692,7 +692,7 @@
       "key": "tp: <ind>",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:562",
+      "source": "modules/skottie/src/Layer.cpp:565",
       "note": "Matte source is the layer whose `ind` equals `tp`. Without `tp` the previous layer in the array is used. The source is hidden only if it carries `td: 1` or `hd: true`; blend modes are not applied to the matte source."
     },
     {
@@ -701,7 +701,7 @@
       "key": "bm: 0",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": "Default; no blender attached."
     },
     {
@@ -710,7 +710,7 @@
       "key": "bm: 1",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -719,7 +719,7 @@
       "key": "bm: 2",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -728,7 +728,7 @@
       "key": "bm: 3",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -737,7 +737,7 @@
       "key": "bm: 4",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -746,7 +746,7 @@
       "key": "bm: 5",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -755,7 +755,7 @@
       "key": "bm: 6",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -764,7 +764,7 @@
       "key": "bm: 7",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -773,7 +773,7 @@
       "key": "bm: 8",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -782,7 +782,7 @@
       "key": "bm: 9",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -791,7 +791,7 @@
       "key": "bm: 10",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -800,7 +800,7 @@
       "key": "bm: 11",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -809,7 +809,7 @@
       "key": "bm: 12",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -818,7 +818,7 @@
       "key": "bm: 13",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -827,7 +827,7 @@
       "key": "bm: 14",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -836,7 +836,7 @@
       "key": "bm: 15",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": ""
     },
     {
@@ -845,7 +845,7 @@
       "key": "bm: 16",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/BlendModes.cpp:50",
+      "source": "modules/skottie/src/BlendModes.cpp",
       "note": "Maps to SkBlendMode::kPlus."
     },
     {
@@ -962,7 +962,7 @@
       "key": "mn: \"ADBE Displacement Map\"",
       "support": "partial",
       "logged": false,
-      "source": "modules/skottie/src/effects/DisplacementMapEffect.cpp:258",
+      "source": "modules/skottie/src/effects/DisplacementMapEffect.cpp:259",
       "note": "Map layer, selectors, max displacement, map/edge behaviour, expand output (0-7). Hue, lightness and saturation selectors are not implemented ('TODO: RGB->HSL stage')."
     },
     {
@@ -1169,7 +1169,7 @@
       "key": "mn: \"SkSL Color Filter\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/effects/SkSLEffect.cpp:292",
+      "source": "modules/skottie/src/effects/SkSLEffect.cpp:303",
       "note": "Param 0 carries the shader text in `sh`; later params are uniforms by `nm`. A compile failure logs error 'Failed to parse SkSL shader: %s'."
     },
     {
@@ -1178,7 +1178,7 @@
       "key": "mn: \"SkSL Shader\"",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/effects/SkSLEffect.cpp:281",
+      "source": "modules/skottie/src/effects/SkSLEffect.cpp:292",
       "note": "As above; child params with `ty: 99` bind the layer content, `ty: 98` an image asset."
     },
     {
@@ -1458,7 +1458,7 @@
       "support": "none",
       "logged": true,
       "source": "modules/skottie/src/effects/Effects.cpp:153",
-      "note": "Beyond the 5-entry table. Logs warning 'Unsupported layer style.' Verified with wmotion-render."
+      "note": "Null entry in the eight-entry style table. Logs warning 'Unsupported layer style.'"
     },
     {
       "category": "layer-style",
@@ -1467,16 +1467,16 @@
       "support": "none",
       "logged": true,
       "source": "modules/skottie/src/effects/Effects.cpp:153",
-      "note": "Beyond the table. Logs warning 'Unsupported layer style.'"
+      "note": "Null entry in the eight-entry style table. Logs warning 'Unsupported layer style.'"
     },
     {
       "category": "layer-style",
       "name": "Color overlay",
       "key": "sy[].ty: 7",
-      "support": "none",
-      "logged": true,
-      "source": "modules/skottie/src/effects/Effects.cpp:153",
-      "note": "Beyond the table. Logs warning 'Unsupported layer style.'"
+      "support": "partial",
+      "logged": false,
+      "source": "modules/skottie/src/effects/ColorOverlayStyles.cpp:31",
+      "note": "Binds c (color) and so (opacity, percent). Interpolates RGB with the source; the color alpha scales source alpha. Blend mode and other style keys are ignored."
     },
     {
       "category": "layer-style",
@@ -1493,7 +1493,7 @@
       "key": "sy[].ty: 9+ / absent",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/effects/Effects.cpp:172",
+      "source": "modules/skottie/src/effects/Effects.cpp:175",
       "note": "Logs warning 'Unsupported layer style.'"
     },
     {
@@ -1565,7 +1565,7 @@
       "key": "t.d.k[].s without sz",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:107",
+      "source": "modules/skottie/src/text/TextValue.cpp:110",
       "note": "Baseline-anchored; line breaks only at explicit newlines. `f`, `t`, `s`, `lh` are all required or the document fails to parse."
     },
     {
@@ -1574,7 +1574,7 @@
       "key": "sz: [w, h], ps: [x, y]",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:69",
+      "source": "modules/skottie/src/text/TextValue.cpp:72",
       "note": "Wraps inside the box. `m: 0/1` can force point/paragraph mode."
     },
     {
@@ -1583,7 +1583,7 @@
       "key": "j: 0 / 1 / 2",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:60",
+      "source": "modules/skottie/src/text/TextValue.cpp",
       "note": ""
     },
     {
@@ -1592,7 +1592,7 @@
       "key": "j: 3 / 4 / 5 / 6",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/text/TextValue.cpp:65",
+      "source": "modules/skottie/src/text/TextValue.cpp:68",
       "note": "The value is clamped to the 3-entry table, so every justify variant renders as centered text with no log (verified: `j: 3` output equals `j: 2`)."
     },
     {
@@ -1601,7 +1601,7 @@
       "key": "d: 0 / 1",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:84",
+      "source": "modules/skottie/src/text/TextValue.cpp",
       "note": "0 left-to-right, 1 right-to-left."
     },
     {
@@ -1610,7 +1610,7 @@
       "key": "rs: 0 / 1 / 2 (legacy sk_rs)",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:91",
+      "source": "modules/skottie/src/text/TextValue.cpp",
       "note": "0 none, 1 scale to fit, 2 downscale to fit the box; `mf` / `xf` bound the font size."
     },
     {
@@ -1619,7 +1619,7 @@
       "key": "vj: 0..5 (legacy sk_vj)",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:133",
+      "source": "modules/skottie/src/text/TextValue.cpp",
       "note": "0-2 top/center/bottom, 3-5 visual top/center/bottom. An unknown value logs warning \"Ignoring unknown 'vj' value: %zu\"."
     },
     {
@@ -1628,7 +1628,7 @@
       "key": "xl",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:104",
+      "source": "modules/skottie/src/text/TextValue.cpp:107",
       "note": "Used together with auto-resize."
     },
     {
@@ -1644,10 +1644,10 @@
       "category": "text",
       "name": "Tracking on the text document",
       "key": "t.d.k[].s.tr",
-      "support": "none",
-      "logged": false,
-      "source": "modules/skottie/src/text/TextValue.cpp:32",
-      "note": "`tr` is not read by the document parser. Tracking only works through a text animator (`t.a[].a.t`). Verified with wmotion-render."
+      "support": "full",
+      "logged": null,
+      "source": "modules/skottie/src/text/TextValue.cpp:60",
+      "note": "Document tr is parsed in thousandths of an em and applied during shaping, including wrapping. Default 0. Separate from animator tracking. The current measure/nMeasureText API has no tracking argument and measures with 0."
     },
     {
       "category": "text",
@@ -1655,7 +1655,7 @@
       "key": "ca: 1",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:122",
+      "source": "modules/skottie/src/text/TextValue.cpp",
       "note": ""
     },
     {
@@ -1664,7 +1664,7 @@
       "key": "ca: 2 / 3",
       "support": "none",
       "logged": false,
-      "source": "modules/skottie/src/text/TextValue.cpp:126",
+      "source": "modules/skottie/src/text/TextValue.cpp:129",
       "note": "Clamped to the 2-entry table, so they render as full uppercase with no log (verified: `ca: 2` output equals `ca: 1`)."
     },
     {
@@ -1673,7 +1673,7 @@
       "key": "fc, sc, sw, of, lj",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextValue.cpp:190",
+      "source": "modules/skottie/src/text/TextValue.cpp:193",
       "note": "`fc`/`sc` colour arrays, `sw` width, `of` true draws stroke over fill, `lj` 1/2/3 join."
     },
     {
@@ -1718,7 +1718,7 @@
       "key": "t.a[].s with t: 0",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/RangeSelector.cpp:227",
+      "source": "modules/skottie/src/text/RangeSelector.cpp:228",
       "note": "Animatable `s`, `e`, `o`, `a`, `ne`, `xe`, and `sm` (square shape only)."
     },
     {
@@ -1727,7 +1727,7 @@
       "key": "sh: 1..6",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/RangeSelector.cpp:266",
+      "source": "modules/skottie/src/text/RangeSelector.cpp:267",
       "note": "Square, ramp up, ramp down, triangle, round, smooth. Other values log warning \"Ignoring unknown range selector shape '%d'\" and use square."
     },
     {
@@ -1736,7 +1736,7 @@
       "key": "r: 1 / 2",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/RangeSelector.cpp:250",
+      "source": "modules/skottie/src/text/RangeSelector.cpp:251",
       "note": "Percentage or index. Other values log warning \"Ignoring unknown range selector units '%d'\"."
     },
     {
@@ -1745,7 +1745,7 @@
       "key": "b: 1..4",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/RangeSelector.cpp:255",
+      "source": "modules/skottie/src/text/RangeSelector.cpp:256",
       "note": "Characters, characters excluding spaces, words, lines. Other values log warning \"Ignoring unknown range selector domain '%d'\"."
     },
     {
@@ -1754,7 +1754,7 @@
       "key": "rn: 1",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/RangeSelector.cpp:276",
+      "source": "modules/skottie/src/text/RangeSelector.cpp:277",
       "note": ""
     },
     {
@@ -1763,7 +1763,7 @@
       "key": "m: 2+",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/text/RangeSelector.cpp:262",
+      "source": "modules/skottie/src/text/RangeSelector.cpp:263",
       "note": "Only `m: 1` (add) exists. Others log warning \"Ignoring unknown range selector mode '%d'\" and behave as add. Verified with wmotion-render."
     },
     {
@@ -1772,7 +1772,7 @@
       "key": "t.a[].s with t: 1 (or other)",
       "support": "none",
       "logged": true,
-      "source": "modules/skottie/src/text/RangeSelector.cpp:243",
+      "source": "modules/skottie/src/text/RangeSelector.cpp:244",
       "note": "Logs warning \"Ignoring unsupported selector type '%d'\". The animator is kept without a selector, which means it applies to all characters at full strength. Verified with wmotion-render."
     },
     {
@@ -1781,7 +1781,7 @@
       "key": "t.m.g: 1..4, t.m.a",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/text/TextAdapter.cpp:352",
+      "source": "modules/skottie/src/text/TextAdapter.cpp",
       "note": "Character, word, line, all; out-of-range is clamped."
     },
     {
@@ -1790,7 +1790,7 @@
       "key": "t.a[].a.rx / ry, 3-component p",
       "support": "partial",
       "logged": false,
-      "source": "modules/skottie/src/text/TextAdapter.cpp:991",
+      "source": "modules/skottie/src/text/TextAdapter.cpp:993",
       "note": "X/Y rotation and Z position are always applied per glyph as a 4x4 matrix; no enabling flag is read. Perspective only appears when the layer itself is 3D under a camera. Not checked visually."
     },
     {
@@ -1799,7 +1799,7 @@
       "key": "t.p: m, f, l, p, r",
       "support": "partial",
       "logged": false,
-      "source": "modules/skottie/src/text/TextAdapter.cpp:414",
+      "source": "modules/skottie/src/text/TextAdapter.cpp:415",
       "note": "`m` indexes `masksProperties`; first/last margin, perpendicular and reverse are animatable. Force alignment `a` is a TODO. The referenced mask still clips the layer unless its mode is \"n\"."
     },
     {
@@ -1826,7 +1826,7 @@
       "key": "ip, op",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:280",
+      "source": "modules/skottie/src/Layer.cpp:281",
       "note": "Layer is visible for ip <= t < op. Transform animators keep running while invisible so children still follow."
     },
     {
@@ -1880,7 +1880,7 @@
       "key": "w, h (on a layer)",
       "support": "full",
       "logged": null,
-      "source": "modules/skottie/src/Layer.cpp:471",
+      "source": "modules/skottie/src/Layer.cpp:474",
       "note": "Any layer carrying both `w` and `h` is clipped to that rectangle, antialiased. For precomps this is the usual composition bounds clip."
     },
     {
@@ -2243,5 +2243,7 @@
       "source": "modules/skottie/src/Skottie.cpp",
       "note": "Skottie reads keys it knows and ignores the rest without logging; only the dispatch points listed in this inventory report anything."
     }
-  ]
+  ],
+  "upstreamCommit": "90f942bba5b7b919aedfa3ea05dcfe9c571325b1",
+  "runtimeEvidence": "Historical per-row probes: m151. m160 acceptance and focused upgrade cases: acceptance-results.txt."
 }

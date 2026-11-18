@@ -22,6 +22,7 @@ import traceback
 import checks_content
 import checks_core
 import checks_rules
+import checks_upgrade
 import harness as h
 
 
@@ -95,6 +96,10 @@ def main():
             status, detail = run_one(function, ctx)
             rules.append(status)
             print("%-7s RULE  %s: %s" % (status, title, detail))
+        for title, function in checks_upgrade.CHECKS:
+            status, detail = run_one(function, ctx)
+            rules.append(status)
+            print("%-7s UPGRADE %s: %s" % (status, title, detail))
     finally:
         if options.keep:
             print("\nscratch directory kept: %s" % workspace.root)

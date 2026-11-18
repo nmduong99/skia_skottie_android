@@ -1,6 +1,6 @@
 # wmotion Skottie runtime — build notes
 
-Implements `docs/contracts/skottie-native-runtime.md` (v1) from HDD-Foundation.
+Implements `docs/wmotion/contracts/skottie-native-runtime.md` (v1) from HDD-Foundation.
 
 ## What is here
 

@@ -38,7 +38,7 @@ def title_ink(out, index=0, scale=0.5):
 def check_01_version(ctx):
     version = ctx.tool.version()
     expect(version.get("contract") == 1, "contract is %r" % version.get("contract"))
-    expect(version.get("skiaMilestone") == 151, "milestone is %r" % version.get("skiaMilestone"))
+    expect(version.get("skiaMilestone") == 160, "milestone is %r" % version.get("skiaMilestone"))
     commit = version.get("forkCommit", "")
     expect(len(commit.split("-")[0]) == 40, "forkCommit %r is not a commit hash" % commit)
     expect(version.get("unicodeBackend"), "unicodeBackend is empty")

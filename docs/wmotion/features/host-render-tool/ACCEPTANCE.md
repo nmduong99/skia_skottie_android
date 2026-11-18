@@ -7,7 +7,7 @@ Current evidence belongs in [STATE.md](STATE.md).
 
 | ID | Check | Required evidence |
 |---|---|---|
-| AC-01 | Version | JSON: contract 1, milestone 151, actual fork build SHA, unicode backend |
+| AC-01 | Version | JSON: contract 1, milestone 160 (ADR-007; captured work order remains m151), actual fork build SHA, unicode backend |
 | AC-02 | Headless | All checks with DISPLAY unset and no GPU visible |
 | AC-03 | Load only | Sample facts 1080×1920/30fps/3s/90 frames; empty times, no images |
 | AC-04 | Fonts | Registered Vietnamese title draws; measure has no missing glyphs and fits box |
