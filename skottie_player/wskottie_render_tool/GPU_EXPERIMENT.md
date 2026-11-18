@@ -88,3 +88,9 @@ foundation's existing RGB criteria (mean difference <=2/255, fraction with any R
 difference >32 <=2%); that is not a general alpha/template or consumer acceptance threshold.
 CPU acceptance assertions are unchanged. Device parity, K620/LXC and clean-container packaging
 are separate gates. See [phase plan](../../docs/wmotion/proposals/HOST_GPU_EVALUATION.md).
+
+The completed local [P1000 evaluation](../../docs/wmotion/delivery/HOST_GPU_P1000_EVALUATION.md)
+records 27 GPU checks, 117 paired jobs/1,128 PNG pairs, and five-rerun timings for twelve workloads.
+It recommends retaining CPU as default; GPU adoption/consumer tolerances remain undecided.
+Clean-source binaries and build facts are retained in `out/gpu-evaluation/artifacts/{cpu,gpu}/`
+in addition to current `dist/`; neither path replaces the accepted CPU handoff.

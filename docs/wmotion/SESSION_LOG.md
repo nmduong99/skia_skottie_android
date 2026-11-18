@@ -181,3 +181,23 @@ render loop and CPU raster implementation. No upstream, Android or shared-core e
 Initial builds pass; GPU checks 27/27 on physical P1000, CPU 25 passed/0 failed/AC-19+20 not run.
 Frozen corpus contains 117 jobs and 12 repeated timing workloads. Clean-source artifacts and
 comparison/performance evidence follow separately; accepted CPU handoff remains unchanged.
+
+## 2026-11-18 — P1000 GPU comparison and timing evidence
+
+Clean source `811cc955eb4c037c53cc0bf680a46591b5a43f77` builds independent CPU/GPU binaries.
+GPU checks pass 27/27; CPU 25 passed, zero failed, AC-19/20 not rerun. Accepted CPU vs current
+CPU preserves 70 PNG bytes across six jobs and reports except identity/timing. Both accepted
+CPU handoffs remain unchanged; no upstream, Android or shared-core code changed.
+
+Frozen CPU/GPU comparison completed 117 jobs and 1,128 PNG pairs. All 53 opaque graphics probes
+meet foundation's existing RGB criteria; report differences are exclusively pixel-derived after
+excluding identity/timing. Visual review covered worst type-poster text edges, glow, matte and
+image filtering. GPU output is not byte-identical to CPU and is not consumer/device acceptance.
+
+Twelve workloads measured five times each, including setup/readback/metrics/PNG and teardown.
+Numbers-only 540-frame jobs gain 1.35x at half scale and 1.54x at full scale; PNG reviews range
+from regressions to modest gains. Recommend CPU default, optional GPU for measured workloads.
+P3.1/P3.2 local work is complete; P3.3 adoption/selection/tolerances remain a foundation/owner
+review. Debian/K620/LXC deployment remains optional and untested. See
+[versioned results and hashes](delivery/HOST_GPU_P1000_EVALUATION.md). Stable local experiment
+binaries are in `out/gpu-evaluation/artifacts/{cpu,gpu}/`; full raw results stay under that root.

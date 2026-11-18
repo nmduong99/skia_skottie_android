@@ -22,3 +22,8 @@ Host lifetime: process owns jobs; job owns resource registrations, animations, s
 workers borrow job inputs but own mutable render state. No UI/Main context exists. Cancellation by
 process termination is not successful completion; no resume/daemon contract exists in v1.
 Keep outputs as durable semantic artifacts; never persist Skia objects or handles.
+
+ADR-008 authorizes a separate phase-3 GPU experiment, not a change to H-C2's CPU obligation.
+Hardware/driver-specific repeatability evidence and provisional backend identity are recorded
+in [the P1000 evaluation](../../delivery/HOST_GPU_P1000_EVALUATION.md). GPU adoption requires
+consumer agreement; the captured v1 contract and CPU assertions remain unchanged.

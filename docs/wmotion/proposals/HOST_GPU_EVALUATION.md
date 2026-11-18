@@ -1,8 +1,10 @@
 # Phase 3: evaluate GPU rendering on the Linux host
 
-Status: owner authorized implementation on 2026-11-18. `host-gpu-evaluation` now contains a separate
-EGL/Ganesh executable; initial hardware checks pass 27/27 on local P1000. Clean-source reruns,
-image comparison and end-to-end timing evidence are being prepared. Implementation details and
+Status: P3.1/P3.2 evaluated on 2026-11-18. `host-gpu-evaluation` contains a separate EGL/Ganesh
+executable from clean source `811cc955eb`; GPU checks pass 27/27, CPU checks 25 passed/0 failed
+(AC-19/20 not rerun). 117 jobs/1,128 PNG pairs and twelve repeated timing workloads are recorded in
+[the P1000 evaluation](../delivery/HOST_GPU_P1000_EVALUATION.md). Recommendation: CPU stays default;
+GPU remains optional for measured larger workloads. P3.3 consumer adoption is pending. Details and
 commands: [GPU_EXPERIMENT.md](../../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
 Host-tool maintenance continues independently on `host-render-tool`. No driver installation or
 remote deployment is required. The earlier m160 merge itself contained no GPU implementation.
@@ -27,9 +29,9 @@ or evidence that CPU remains the better choice for the actual jobs.
 | Step | Work | Reviewable output |
 |---|---|---|
 | P3.0 Environment and CPU baseline | Use local Mint/P1000 first; record the selected machine's OS/glibc, GPU/driver and EGL/GL identity. Measure the CPU jobs on the same machine used for GPU timings | Local EGL/GL environment verified below; workload timings and clean-container AC-19 remain separate |
-| P3.1 Minimal offscreen GPU path | Ganesh/OpenGL with a headless EGLDevice context; reject software/mismatched devices and report errors | Implemented `wmotion-render-gpu`; initial 27 checks pass on physical P1000 |
-| P3.2 Compare correctness and cost | Run representative jobs on CPU and GPU with matching inputs; compare images/metrics and measure total job time, including readback and output generation | Before/after images, diff summaries, cold/warm timing table and memory observations |
-| P3.3 Decide adoption | Review speed, visual differences, driver requirements and operational cost. Adopt GPU only when it improves the real workflow enough to justify those requirements | Decision to retain CPU alone or ship an optional GPU artifact with explicit consumer contract/selection |
+| P3.1 Minimal offscreen GPU path | Ganesh/OpenGL with a headless EGLDevice context; reject software/mismatched devices and report errors | Complete locally: `wmotion-render-gpu`, clean-source 27 checks pass on physical P1000 |
+| P3.2 Compare correctness and cost | Representative jobs on CPU/GPU with frozen inputs, readback/PNG included | Complete locally: 117 jobs, 1,128 pairs, 53/53 RGB probe criteria, timing/RSS and visual review; [evidence](../delivery/HOST_GPU_P1000_EVALUATION.md) |
+| P3.3 Decide adoption | Review workload benefit, visual differences and runtime cost with foundation | Pending; recommend CPU default, optional GPU only for workloads with useful measured gains |
 
 Ganesh/OpenGL is the proposed first experiment because Android already uses that engine path.
 The host must create and make current its own GL context; Skia does not create it for the caller.

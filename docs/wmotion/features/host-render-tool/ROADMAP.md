@@ -7,7 +7,7 @@ Owner confirmed this order on 2026-11-17. No dates or effort estimates are commi
 | P0 | Harness, baseline map and overlay decision | User bootstrap request | Reviewable docs and accepted sequence | Complete |
 | P1 | Host CPU v1 on m151 | Incorporate `a46b40d2b3`; source contract and baseline ready | All producer acceptance/deliverables, owner device comparison tracked separately | Reference complete; handoff consumed; AC-19 target-Linux run remains deferred |
 | P2 | Newer pinned Skia with paired Android/host artifacts | P1 reference outputs retained | Build/ABI/capability/visual/device gates on isolated integration branch/worktree | m160 output accepted by owner and merged into main; M-N1 device and AC-19 remain open |
-| P3 | Evaluate optional GPU host path on actual hardware | P2 pair accepted, GPU/driver environment characterized | Measured end-to-end benefit, documented differences and explicit backend contract decision | Owner authorized local P1000 prototype on `host-gpu-evaluation`; evaluation in progress |
+| P3 | Evaluate optional GPU host path on actual hardware | P2 pair accepted, GPU/driver environment characterized | Measured end-to-end benefit, documented differences and explicit backend contract decision | Local P3.1/P3.2 complete on `host-gpu-evaluation`; P3.3 adoption pending. [Evidence](../../delivery/HOST_GPU_P1000_EVALUATION.md) recommends CPU default |
 
 P2 uses upstream `90f942bba5b7b919aedfa3ea05dcfe9c571325b1` (m160), accepted through the upgrade
 request after audit (ADR-007). Preserve m151 binaries and outputs as migration reference.

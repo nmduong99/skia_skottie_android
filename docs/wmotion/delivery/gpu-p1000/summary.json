@@ -1,0 +1,1286 @@
+{
+  "machine": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+  "rendererSelection": "Quadro P1000",
+  "method": "first observed run + alternating fresh-process reruns; caches retained",
+  "memory": "GNU time process peak RSS, excludes driver/GPU VRAM",
+  "corpusSha256": "2f1d80d807c853e7fd081f3f573467f35e1cca80a0b8077a80007e3cbc064756",
+  "ignoredReportFields": [
+    "tool",
+    "timings"
+  ],
+  "tools": {
+    "cpu": {
+      "path": "/home/dw/DevSpace/RND/skia_skottie_android/skottie_player/wskottie_render_tool/dist/linux-x64/cpu/wmotion-render",
+      "sha256": "0674b7e461cfbc5105d6f4fd24e80418fbf0be6692cad94cfbf02c0b29467cb8",
+      "version": {
+        "contract": 1,
+        "skiaMilestone": 160,
+        "forkCommit": "811cc955eb4c037c53cc0bf680a46591b5a43f77",
+        "unicodeBackend": "icu",
+        "backend": "cpu"
+      }
+    },
+    "gpu": {
+      "path": "/home/dw/DevSpace/RND/skia_skottie_android/skottie_player/wskottie_render_tool/dist/linux-x64/gpu/wmotion-render-gpu",
+      "sha256": "2cd8b89a8428fca0e748eaf0c635099ab71f11dac1e11a82147e0224c24cbfaa",
+      "version": {
+        "contract": 1,
+        "skiaMilestone": 160,
+        "forkCommit": "811cc955eb4c037c53cc0bf680a46591b5a43f77",
+        "unicodeBackend": "icu",
+        "backend": "ganesh-gl-experimental"
+      }
+    }
+  },
+  "sourceCommit": "811cc955eb4c037c53cc0bf680a46591b5a43f77",
+  "rawResultsSha256": "f0503aa1dac9fdc4da4584cefbfdd9b9a13432660da45d82f885f57dd2fd12aa",
+  "totalJobs": 117,
+  "groups": {
+    "contract": {
+      "jobs": 16,
+      "pngPairs": 216,
+      "identicalPngPairs": 9,
+      "differentPngPairs": 207,
+      "reportDifferences": 1009,
+      "maxImageMeanRGBA": 0.1464525462962963,
+      "maxChannelDifference": 70,
+      "maxAlphaDifference": 0
+    },
+    "foundation": {
+      "jobs": 45,
+      "pngPairs": 691,
+      "identicalPngPairs": 0,
+      "differentPngPairs": 691,
+      "reportDifferences": 450,
+      "maxImageMeanRGBA": 0.283506462191358,
+      "maxChannelDifference": 216,
+      "maxAlphaDifference": 0
+    },
+    "graphics": {
+      "jobs": 53,
+      "pngPairs": 159,
+      "identicalPngPairs": 0,
+      "differentPngPairs": 159,
+      "reportDifferences": 196,
+      "maxImageMeanRGBA": 0.14451003086419753,
+      "maxChannelDifference": 113,
+      "maxAlphaDifference": 0
+    },
+    "large-effects": {
+      "jobs": 2,
+      "pngPairs": 60,
+      "identicalPngPairs": 0,
+      "differentPngPairs": 60,
+      "reportDifferences": 74,
+      "maxImageMeanRGBA": 0.1604303840877915,
+      "maxChannelDifference": 56,
+      "maxAlphaDifference": 0
+    },
+    "alpha": {
+      "jobs": 1,
+      "pngPairs": 2,
+      "identicalPngPairs": 2,
+      "differentPngPairs": 0,
+      "reportDifferences": 0,
+      "maxImageMeanRGBA": 0,
+      "maxChannelDifference": 0,
+      "maxAlphaDifference": 0
+    }
+  },
+  "timings": [
+    {
+      "job": "contract-film-fashion-numbers-0.25",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 558.9530730030674,
+          "peakHostRssKiB": 14928,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 540,
+            "loadMs": 4.966,
+            "setupMs": 0.171,
+            "drawMs": 274.786,
+            "readbackMs": 0.083,
+            "metricsMs": 273.837,
+            "outputMs": 1.622,
+            "jobMs": 555.868
+          }
+        },
+        "gpu": {
+          "wallMs": 582.9199559993867,
+          "peakHostRssKiB": 120268,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 540,
+            "loadMs": 4.869,
+            "setupMs": 43.735,
+            "drawMs": 26.712,
+            "readbackMs": 210.842,
+            "metricsMs": 280.242,
+            "outputMs": 1.691,
+            "jobMs": 577.538
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 556.8636879979749,
+          "maxWallMs": 615.3472940022766,
+          "minWallMs": 550.2385280015005,
+          "maxPeakHostRssKiB": 15036,
+          "medianProfileMs": {
+            "loadMs": 5.037,
+            "setupMs": 0.171,
+            "drawMs": 273.927,
+            "readbackMs": 0.075,
+            "metricsMs": 272.44,
+            "outputMs": 1.703,
+            "jobMs": 553.815
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 573.1125500024064,
+          "maxWallMs": 645.0817210024979,
+          "minWallMs": 549.3314770028519,
+          "maxPeakHostRssKiB": 120536,
+          "medianProfileMs": {
+            "loadMs": 4.995,
+            "setupMs": 41.436,
+            "drawMs": 26.971,
+            "readbackMs": 204.585,
+            "metricsMs": 280.352,
+            "outputMs": 1.666,
+            "jobMs": 567.616
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 0.9716480436445456
+    },
+    {
+      "job": "contract-film-fashion-numbers-0.5",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 2162.070502003189,
+          "peakHostRssKiB": 21992,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 540,
+            "loadMs": 5.581,
+            "setupMs": 0.546,
+            "drawMs": 1040.645,
+            "readbackMs": 0.136,
+            "metricsMs": 1109.474,
+            "outputMs": 1.47,
+            "jobMs": 2158.829
+          }
+        },
+        "gpu": {
+          "wallMs": 1630.1633629991557,
+          "peakHostRssKiB": 130896,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 540,
+            "loadMs": 5.22,
+            "setupMs": 41.873,
+            "drawMs": 35.87,
+            "readbackMs": 373.032,
+            "metricsMs": 1155.37,
+            "outputMs": 1.671,
+            "jobMs": 1624.276
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 2170.4513779986883,
+          "maxWallMs": 2181.647241999599,
+          "minWallMs": 2154.35615199749,
+          "maxPeakHostRssKiB": 22388,
+          "medianProfileMs": {
+            "loadMs": 5.07,
+            "setupMs": 0.57,
+            "drawMs": 1042.818,
+            "readbackMs": 0.133,
+            "metricsMs": 1114.408,
+            "outputMs": 1.823,
+            "jobMs": 2166.442
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 1608.9925529995526,
+          "maxWallMs": 1631.1139089993958,
+          "minWallMs": 1588.8687940023374,
+          "maxPeakHostRssKiB": 130928,
+          "medianProfileMs": {
+            "loadMs": 5.076,
+            "setupMs": 41.47,
+            "drawMs": 33.894,
+            "readbackMs": 372.54,
+            "metricsMs": 1139.304,
+            "outputMs": 1.939,
+            "jobMs": 1603.131
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 1.3489505429670512
+    },
+    {
+      "job": "contract-film-fashion-numbers-1",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 8600.284438998642,
+          "peakHostRssKiB": 50932,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 540,
+            "loadMs": 5.724,
+            "setupMs": 2.235,
+            "drawMs": 3965.511,
+            "readbackMs": 0.239,
+            "metricsMs": 4618.396,
+            "outputMs": 2.042,
+            "jobMs": 8596.856
+          }
+        },
+        "gpu": {
+          "wallMs": 5616.44684699786,
+          "peakHostRssKiB": 155792,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 540,
+            "loadMs": 5.755,
+            "setupMs": 48.041,
+            "drawMs": 47.547,
+            "readbackMs": 842.404,
+            "metricsMs": 4651.171,
+            "outputMs": 1.702,
+            "jobMs": 5611.016
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 8706.522458996915,
+          "maxWallMs": 8720.66995500063,
+          "minWallMs": 8619.767039999715,
+          "maxPeakHostRssKiB": 51432,
+          "medianProfileMs": {
+            "loadMs": 4.995,
+            "setupMs": 2.293,
+            "drawMs": 4027.187,
+            "readbackMs": 0.259,
+            "metricsMs": 4655.116,
+            "outputMs": 1.635,
+            "jobMs": 8703.065
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 5658.3610650013725,
+          "maxWallMs": 5682.433559002675,
+          "minWallMs": 5654.8031579986855,
+          "maxPeakHostRssKiB": 156152,
+          "medianProfileMs": {
+            "loadMs": 5.08,
+            "setupMs": 46.616,
+            "drawMs": 48.579,
+            "readbackMs": 832.174,
+            "metricsMs": 4712.435,
+            "outputMs": 1.821,
+            "jobMs": 5652.759
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 1.5387004044067314
+    },
+    {
+      "job": "contract-film-fashion-0.25",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 279.53920000072685,
+          "peakHostRssKiB": 21736,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 24,
+            "loadMs": 5.198,
+            "setupMs": 0.193,
+            "drawMs": 13.828,
+            "readbackMs": 0.006,
+            "metricsMs": 13.388,
+            "outputMs": 242.523,
+            "jobMs": 275.884
+          }
+        },
+        "gpu": {
+          "wallMs": 349.5101899970905,
+          "peakHostRssKiB": 122120,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 24,
+            "loadMs": 5.481,
+            "setupMs": 48.365,
+            "drawMs": 5.29,
+            "readbackMs": 20.21,
+            "metricsMs": 13.008,
+            "outputMs": 241.754,
+            "jobMs": 343.709
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 281.44812599930447,
+          "maxWallMs": 283.16549900046084,
+          "minWallMs": 279.4622210021771,
+          "maxPeakHostRssKiB": 21876,
+          "medianProfileMs": {
+            "loadMs": 7.678,
+            "setupMs": 0.166,
+            "drawMs": 13.376,
+            "readbackMs": 0.006,
+            "metricsMs": 12.68,
+            "outputMs": 242.215,
+            "jobMs": 277.586
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 352.14866000023903,
+          "maxWallMs": 410.58495600009337,
+          "minWallMs": 344.39527400172665,
+          "maxPeakHostRssKiB": 122256,
+          "medianProfileMs": {
+            "loadMs": 7.915,
+            "setupMs": 42.059,
+            "drawMs": 5.326,
+            "readbackMs": 21.528,
+            "metricsMs": 13.643,
+            "outputMs": 247.027,
+            "jobMs": 346.356
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 0.7992310009048832
+    },
+    {
+      "job": "contract-film-fashion-0.5",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 879.1066230005526,
+          "peakHostRssKiB": 29576,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 24,
+            "loadMs": 5.111,
+            "setupMs": 0.561,
+            "drawMs": 44.255,
+            "readbackMs": 0.008,
+            "metricsMs": 53.952,
+            "outputMs": 770.384,
+            "jobMs": 875.131
+          }
+        },
+        "gpu": {
+          "wallMs": 929.6920289998525,
+          "peakHostRssKiB": 129884,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 24,
+            "loadMs": 4.985,
+            "setupMs": 43.467,
+            "drawMs": 6.519,
+            "readbackMs": 30.899,
+            "metricsMs": 53.862,
+            "outputMs": 773.758,
+            "jobMs": 923.174
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 869.1541469997901,
+          "maxWallMs": 886.4278719993308,
+          "minWallMs": 866.1316090001492,
+          "maxPeakHostRssKiB": 29772,
+          "medianProfileMs": {
+            "loadMs": 8.023,
+            "setupMs": 0.569,
+            "drawMs": 44.193,
+            "readbackMs": 0.008,
+            "metricsMs": 54.741,
+            "outputMs": 757.466,
+            "jobMs": 865.543
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 916.238928999519,
+          "maxWallMs": 933.918269998685,
+          "minWallMs": 905.1482089998899,
+          "maxPeakHostRssKiB": 130136,
+          "medianProfileMs": {
+            "loadMs": 7.919,
+            "setupMs": 42.898,
+            "drawMs": 5.33,
+            "readbackMs": 27.709,
+            "metricsMs": 54.607,
+            "outputMs": 763.348,
+            "jobMs": 909.81
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 0.9486108038968145
+    },
+    {
+      "job": "contract-film-fashion-1",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 2591.1820239998633,
+          "peakHostRssKiB": 56812,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 24,
+            "loadMs": 5.46,
+            "setupMs": 2.15,
+            "drawMs": 174.648,
+            "readbackMs": 0.011,
+            "metricsMs": 217.53,
+            "outputMs": 2184.387,
+            "jobMs": 2585.832
+          }
+        },
+        "gpu": {
+          "wallMs": 2490.9241079985804,
+          "peakHostRssKiB": 157684,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 24,
+            "loadMs": 4.885,
+            "setupMs": 45.235,
+            "drawMs": 5.279,
+            "readbackMs": 45.34,
+            "metricsMs": 210.348,
+            "outputMs": 2161.643,
+            "jobMs": 2485.39
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 2599.1414060008537,
+          "maxWallMs": 2624.3151300004683,
+          "minWallMs": 2574.584087000403,
+          "maxPeakHostRssKiB": 56904,
+          "medianProfileMs": {
+            "loadMs": 8.363,
+            "setupMs": 2.202,
+            "drawMs": 171.321,
+            "readbackMs": 0.012,
+            "metricsMs": 218.362,
+            "outputMs": 2193.44,
+            "jobMs": 2593.314
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 2503.3591690007597,
+          "maxWallMs": 2554.3976170010865,
+          "minWallMs": 2497.204850002163,
+          "maxPeakHostRssKiB": 157680,
+          "medianProfileMs": {
+            "loadMs": 7.844,
+            "setupMs": 44.499,
+            "drawMs": 5.254,
+            "readbackMs": 47.667,
+            "metricsMs": 211.998,
+            "outputMs": 2168.188,
+            "jobMs": 2497.838
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 1.038261484083535
+    },
+    {
+      "job": "foundation-diversity-study-editorial-collection-default",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 572.1348389997729,
+          "peakHostRssKiB": 32416,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 15,
+            "loadMs": 2.293,
+            "setupMs": 0.563,
+            "drawMs": 13.571,
+            "readbackMs": 0.005,
+            "metricsMs": 28.551,
+            "outputMs": 522.052,
+            "jobMs": 567.919
+          }
+        },
+        "gpu": {
+          "wallMs": 629.9147489989991,
+          "peakHostRssKiB": 130232,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 15,
+            "loadMs": 2.225,
+            "setupMs": 43.841,
+            "drawMs": 1.692,
+            "readbackMs": 17.709,
+            "metricsMs": 29.11,
+            "outputMs": 520.839,
+            "jobMs": 624.098
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 581.1338590028754,
+          "maxWallMs": 583.5979340008635,
+          "minWallMs": 579.0744590012764,
+          "maxPeakHostRssKiB": 32780,
+          "medianProfileMs": {
+            "loadMs": 4.212,
+            "setupMs": 0.568,
+            "drawMs": 13.256,
+            "readbackMs": 0.004,
+            "metricsMs": 28.457,
+            "outputMs": 530.668,
+            "jobMs": 577.53
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 641.5629029979755,
+          "maxWallMs": 646.8454740024754,
+          "minWallMs": 626.9347800007381,
+          "maxPeakHostRssKiB": 130392,
+          "medianProfileMs": {
+            "loadMs": 4.318,
+            "setupMs": 41.768,
+            "drawMs": 1.738,
+            "readbackMs": 18.128,
+            "metricsMs": 29.192,
+            "outputMs": 527.361,
+            "jobMs": 635.617
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 0.9058096350136211
+    },
+    {
+      "job": "foundation-diversity-study-editorial-collection-default-1",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 1514.2584610002814,
+          "peakHostRssKiB": 60964,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 15,
+            "loadMs": 2.414,
+            "setupMs": 2.244,
+            "drawMs": 41.19,
+            "readbackMs": 0.007,
+            "metricsMs": 114.127,
+            "outputMs": 1346.244,
+            "jobMs": 1509.118
+          }
+        },
+        "gpu": {
+          "wallMs": 1601.2675849997322,
+          "peakHostRssKiB": 208604,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 15,
+            "loadMs": 2.452,
+            "setupMs": 44.802,
+            "drawMs": 4.329,
+            "readbackMs": 66.384,
+            "metricsMs": 114.953,
+            "outputMs": 1343.341,
+            "jobMs": 1590.436
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 1506.432988000597,
+          "maxWallMs": 1525.0196119995962,
+          "minWallMs": 1497.1950010003638,
+          "maxPeakHostRssKiB": 61304,
+          "medianProfileMs": {
+            "loadMs": 4.189,
+            "setupMs": 2.179,
+            "drawMs": 39.732,
+            "readbackMs": 0.006,
+            "metricsMs": 115.711,
+            "outputMs": 1337.659,
+            "jobMs": 1501.848
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 1570.403425997938,
+          "maxWallMs": 1581.8370519991731,
+          "minWallMs": 1532.7884499965876,
+          "maxPeakHostRssKiB": 153352,
+          "medianProfileMs": {
+            "loadMs": 4.183,
+            "setupMs": 43.591,
+            "drawMs": 4.097,
+            "readbackMs": 32.102,
+            "metricsMs": 113.737,
+            "outputMs": 1349.817,
+            "jobMs": 1562.707
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 0.9592649653341848
+    },
+    {
+      "job": "foundation-product-promo-default",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 831.3560390015482,
+          "peakHostRssKiB": 41416,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 17,
+            "loadMs": 3.111,
+            "setupMs": 0.592,
+            "drawMs": 145.241,
+            "readbackMs": 0.006,
+            "metricsMs": 32.562,
+            "outputMs": 643.632,
+            "jobMs": 826.335
+          }
+        },
+        "gpu": {
+          "wallMs": 819.5282429987856,
+          "peakHostRssKiB": 133500,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 17,
+            "loadMs": 2.289,
+            "setupMs": 41.692,
+            "drawMs": 10.94,
+            "readbackMs": 36.55,
+            "metricsMs": 32.393,
+            "outputMs": 679.09,
+            "jobMs": 813.845
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 825.1798439996492,
+          "maxWallMs": 891.5267269985634,
+          "minWallMs": 820.1730019973184,
+          "maxPeakHostRssKiB": 41884,
+          "medianProfileMs": {
+            "loadMs": 4.36,
+            "setupMs": 0.566,
+            "drawMs": 144.199,
+            "readbackMs": 0.006,
+            "metricsMs": 33.887,
+            "outputMs": 637.522,
+            "jobMs": 820.936
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 789.9875650000467,
+          "maxWallMs": 808.0836820008699,
+          "minWallMs": 774.0794689998438,
+          "maxPeakHostRssKiB": 133536,
+          "medianProfileMs": {
+            "loadMs": 4.873,
+            "setupMs": 41.737,
+            "drawMs": 11.389,
+            "readbackMs": 38.657,
+            "metricsMs": 33.353,
+            "outputMs": 634.992,
+            "jobMs": 779.442
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 1.0445478898134306
+    },
+    {
+      "job": "foundation-product-promo-default-1",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 2158.6162019993935,
+          "peakHostRssKiB": 105976,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 17,
+            "loadMs": 2.579,
+            "setupMs": 2.276,
+            "drawMs": 396.936,
+            "readbackMs": 0.007,
+            "metricsMs": 132.407,
+            "outputMs": 1610.804,
+            "jobMs": 2150.472
+          }
+        },
+        "gpu": {
+          "wallMs": 1946.4297639970027,
+          "peakHostRssKiB": 222028,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 17,
+            "loadMs": 2.395,
+            "setupMs": 46.395,
+            "drawMs": 16.038,
+            "readbackMs": 116.512,
+            "metricsMs": 133.533,
+            "outputMs": 1603.382,
+            "jobMs": 1935.712
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 2181.687186999625,
+          "maxWallMs": 2194.954315000359,
+          "minWallMs": 2163.211029001104,
+          "maxPeakHostRssKiB": 106412,
+          "medianProfileMs": {
+            "loadMs": 4.697,
+            "setupMs": 2.2,
+            "drawMs": 403.442,
+            "readbackMs": 0.007,
+            "metricsMs": 134.767,
+            "outputMs": 1620.995,
+            "jobMs": 2174.314
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 1880.8570249966579,
+          "maxWallMs": 1892.6878929996747,
+          "minWallMs": 1868.5458880027,
+          "maxPeakHostRssKiB": 166840,
+          "medianProfileMs": {
+            "loadMs": 4.441,
+            "setupMs": 44.05,
+            "drawMs": 15.458,
+            "readbackMs": 59.301,
+            "metricsMs": 131.636,
+            "outputMs": 1601.197,
+            "jobMs": 1873.864
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 1.15994313124545
+    },
+    {
+      "job": "large-gaussian-blur-effect",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 1771.9596679999086,
+          "peakHostRssKiB": 80660,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 30,
+            "loadMs": 4.869,
+            "setupMs": 1.264,
+            "drawMs": 132.713,
+            "readbackMs": 0.012,
+            "metricsMs": 154.891,
+            "outputMs": 1469.91,
+            "jobMs": 1768.822
+          }
+        },
+        "gpu": {
+          "wallMs": 1781.7375089980487,
+          "peakHostRssKiB": 128972,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 30,
+            "loadMs": 4.184,
+            "setupMs": 44.309,
+            "drawMs": 4.126,
+            "readbackMs": 35.549,
+            "metricsMs": 159.968,
+            "outputMs": 1519.097,
+            "jobMs": 1776.552
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 1789.3029510014458,
+          "maxWallMs": 1857.8285309995408,
+          "minWallMs": 1762.8078599991568,
+          "maxPeakHostRssKiB": 80940,
+          "medianProfileMs": {
+            "loadMs": 7.519,
+            "setupMs": 1.289,
+            "drawMs": 136.213,
+            "readbackMs": 0.013,
+            "metricsMs": 153.717,
+            "outputMs": 1485.826,
+            "jobMs": 1786.253
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 1760.2341050005634,
+          "maxWallMs": 1788.1118249970314,
+          "minWallMs": 1749.3417290024809,
+          "maxPeakHostRssKiB": 129296,
+          "medianProfileMs": {
+            "loadMs": 7.72,
+            "setupMs": 42.503,
+            "drawMs": 4.173,
+            "readbackMs": 36.652,
+            "metricsMs": 152.839,
+            "outputMs": 1504.642,
+            "jobMs": 1754.87
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 1.0165141931509576
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "firstRun": {
+        "cpu": {
+          "wallMs": 1795.874706000177,
+          "peakHostRssKiB": 123096,
+          "profile": {
+            "backend": "cpu",
+            "renderer": "cpu",
+            "renderedFrames": 30,
+            "loadMs": 4.486,
+            "setupMs": 1.233,
+            "drawMs": 350.557,
+            "readbackMs": 0.018,
+            "metricsMs": 151.077,
+            "outputMs": 1276.913,
+            "jobMs": 1790.823
+          }
+        },
+        "gpu": {
+          "wallMs": 1706.4024899991637,
+          "peakHostRssKiB": 129580,
+          "profile": {
+            "backend": "ganesh-gl-experimental",
+            "renderer": "Quadro P1000/PCIe/SSE2",
+            "renderedFrames": 30,
+            "loadMs": 4.458,
+            "setupMs": 45.094,
+            "drawMs": 4.781,
+            "readbackMs": 41.223,
+            "metricsMs": 154.099,
+            "outputMs": 1442.994,
+            "jobMs": 1701.411
+          }
+        }
+      },
+      "statistics": {
+        "cpu": {
+          "count": 5,
+          "medianWallMs": 1802.7118999998493,
+          "maxWallMs": 1812.5283509980363,
+          "minWallMs": 1783.8882699979877,
+          "maxPeakHostRssKiB": 123952,
+          "medianProfileMs": {
+            "loadMs": 7.54,
+            "setupMs": 1.222,
+            "drawMs": 353.109,
+            "readbackMs": 0.018,
+            "metricsMs": 152.007,
+            "outputMs": 1275.272,
+            "jobMs": 1797.881
+          }
+        },
+        "gpu": {
+          "count": 5,
+          "medianWallMs": 1732.8748180007096,
+          "maxWallMs": 1733.3993050015124,
+          "minWallMs": 1726.0752799993497,
+          "maxPeakHostRssKiB": 129784,
+          "medianProfileMs": {
+            "loadMs": 7.932,
+            "setupMs": 43.205,
+            "drawMs": 4.931,
+            "readbackMs": 42.113,
+            "metricsMs": 155.381,
+            "outputMs": 1463.088,
+            "jobMs": 1727.119
+          }
+        }
+      },
+      "cpuOverGpuMedianWall": 1.0403012850516886
+    }
+  ],
+  "imagePathDifferences": [],
+  "nonPixelReportDifferences": [],
+  "opaqueRGBProbeFailures": [],
+  "worstImages": [
+    {
+      "job": "foundation-diversity-study-type-poster-default-1",
+      "file": "frames/0002.png",
+      "group": "foundation",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.013466917438271605,
+      "meanRGBA": 0.283506462191358,
+      "maxRGBA": 216,
+      "meanRGB": 0.37800861625514404,
+      "fractionRGBOver32": 0.004797935956790123,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "foundation-diversity-study-type-poster-default-1",
+      "file": "frames/0001.png",
+      "group": "foundation",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.013878279320987655,
+      "meanRGBA": 0.28186595775462964,
+      "maxRGBA": 216,
+      "meanRGB": 0.37582127700617285,
+      "fractionRGBOver32": 0.0047931134259259255,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "foundation-diversity-study-type-poster-default-1",
+      "file": "frames/0000.png",
+      "group": "foundation",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.00644579475308642,
+      "meanRGBA": 0.16325569058641975,
+      "maxRGBA": 216,
+      "meanRGB": 0.21767425411522634,
+      "fractionRGBOver32": 0.002091531635802469,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0010.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.1070713305898491,
+      "meanRGBA": 0.1604303840877915,
+      "maxRGBA": 54,
+      "meanRGB": 0.213907178783722,
+      "fractionRGBOver32": 4.6296296296296294e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0005.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10726937585733883,
+      "meanRGBA": 0.16037144204389575,
+      "maxRGBA": 53,
+      "meanRGB": 0.213828589391861,
+      "fractionRGBOver32": 4.715363511659808e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0015.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10709447873799725,
+      "meanRGBA": 0.160292566872428,
+      "maxRGBA": 54,
+      "meanRGB": 0.21372342249657064,
+      "fractionRGBOver32": 4.801097393689986e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0019.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10686128257887517,
+      "meanRGBA": 0.16011659807956105,
+      "maxRGBA": 54,
+      "meanRGB": 0.21348879743941473,
+      "fractionRGBOver32": 4.6296296296296294e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0020.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.1067781207133059,
+      "meanRGBA": 0.15986839849108367,
+      "maxRGBA": 56,
+      "meanRGB": 0.21315786465477823,
+      "fractionRGBOver32": 4.458161865569273e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0024.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10679698216735253,
+      "meanRGBA": 0.15972993827160495,
+      "maxRGBA": 53,
+      "meanRGB": 0.21297325102880657,
+      "fractionRGBOver32": 4.801097393689986e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0009.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10655349794238683,
+      "meanRGBA": 0.15958226165980796,
+      "maxRGBA": 56,
+      "meanRGB": 0.21277634887974395,
+      "fractionRGBOver32": 4.458161865569273e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0014.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10638803155006858,
+      "meanRGBA": 0.1593593535665295,
+      "maxRGBA": 54,
+      "meanRGB": 0.212479138088706,
+      "fractionRGBOver32": 4.5438957475994514e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0025.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10682184499314129,
+      "meanRGBA": 0.1592028892318244,
+      "maxRGBA": 50,
+      "meanRGB": 0.21227051897576588,
+      "fractionRGBOver32": 4.715363511659808e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0004.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10659722222222222,
+      "meanRGBA": 0.15876821844993141,
+      "maxRGBA": 50,
+      "meanRGB": 0.21169095793324189,
+      "fractionRGBOver32": 4.6296296296296294e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0028.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10651834705075446,
+      "meanRGBA": 0.15737718621399177,
+      "maxRGBA": 52,
+      "meanRGB": 0.20983624828532235,
+      "fractionRGBOver32": 5.401234567901235e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0001.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10674382716049383,
+      "meanRGBA": 0.15733217592592594,
+      "maxRGBA": 52,
+      "meanRGB": 0.20977623456790123,
+      "fractionRGBOver32": 5.5727023319615916e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0026.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10669753086419753,
+      "meanRGBA": 0.15666645233196158,
+      "maxRGBA": 53,
+      "meanRGB": 0.20888860310928212,
+      "fractionRGBOver32": 5.0582990397805215e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0006.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10671467764060356,
+      "meanRGBA": 0.15645747599451304,
+      "maxRGBA": 51,
+      "meanRGB": 0.20860996799268405,
+      "fractionRGBOver32": 5.229766803840878e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0003.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.10669753086419753,
+      "meanRGBA": 0.15641010802469135,
+      "maxRGBA": 50,
+      "meanRGB": 0.20854681069958847,
+      "fractionRGBOver32": 5.1440329218106995e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0002.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.1067309670781893,
+      "meanRGBA": 0.15626714677640605,
+      "maxRGBA": 52,
+      "meanRGB": 0.20835619570187472,
+      "fractionRGBOver32": 4.972565157750343e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    },
+    {
+      "job": "large-outer-glow-style-supported-keys",
+      "file": "frames/0023.png",
+      "group": "large-effects",
+      "sameSize": true,
+      "pngBytesEqual": false,
+      "changedFraction": 0.1064874828532236,
+      "meanRGBA": 0.1561809842249657,
+      "maxRGBA": 50,
+      "meanRGB": 0.20824131229995427,
+      "fractionRGBOver32": 4.972565157750343e-05,
+      "meanAlpha": 0.0,
+      "maxAlpha": 0
+    }
+  ],
+  "totalPngPairs": 1128,
+  "totalIdenticalPngPairs": 11,
+  "validation": {
+    "gpu": {
+      "pass": 27,
+      "fail": 0
+    },
+    "cpu": {
+      "pass": 25,
+      "fail": 0,
+      "notRun": [
+        "AC-19 clean container",
+        "AC-20 Android rebuild"
+      ]
+    },
+    "acceptedCpuRegression": {
+      "jobs": 6,
+      "pngPairs": 70,
+      "allPngBytesEqual": true,
+      "reportEqualExcept": [
+        "tool",
+        "timings"
+      ]
+    },
+    "unchangedCapturedContracts": 17,
+    "unchangedTemplates": 33,
+    "notRun": [
+      "K620",
+      "Proxmox/LXC",
+      "Android device",
+      "clean-container deployment"
+    ]
+  },
+  "evidenceFiles": {
+    "cpu-build-info.json": "3c63e48d2ec40343ea95821dd1dcb874be28dc55a2bc3318a93dfc9b386d47c2",
+    "cpu-checks.txt": "f7c762d460a2c89c413ba99fff40806c0a26bf53bd2129f3ab05efff913019f8",
+    "cpu-regression.json": "581661d3c10d31094874214004cd5c6be73a4ab9bd5f8fe9d3a801dfff96850c",
+    "environment.json": "ceed976e0f3682c288699097f44b962596da070c51ec750fdc937a05d777c070",
+    "gpu-build-info.json": "afcf1da4b4f12ef51f8d6ebb628c760836a2c795b2ba28896fed8b0c2e5bd4e0",
+    "gpu-checks.txt": "f7928f9f89a1c3aaa97ce4b521a84bfa2ce231e339c26da10629f29fb24aa26e",
+    "visual-glow.png": "3c535814d9e2f025ab5bda2020e7a20451300e490e954da0bbed2566cb7df458",
+    "visual-image.png": "092d589677f429ee9255c49c46b45be114bb69a9be40a7f755ae36934dbb3014",
+    "visual-matte.png": "bb6bdaf325ee7bd44aa65680d4039ddb69581c9290de39aa196f350d1dc58535",
+    "visual-type-poster.png": "ff944162feab6f6e1fa11c5e6982562fa25d07dbc0ff0fa62f28b58d4c29032e"
+  }
+}

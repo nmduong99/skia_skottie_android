@@ -37,7 +37,7 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 | Android native runtime v1 | m160 builds for all three ABIs; exact 30 exports and 16 KB alignment; shared core/JNI source unchanged | Foundation M-N1 device checks; both ARM binaries staged |
 | Host CPU render tool | v1 implemented and consumed; m160 producer checks 26/27 passed, AC-19 deferred | Continue foundation-driven fixes/extensions on `host-render-tool`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
 | Paired Skia upgrade | Merged into main after owner accepted consumer output; source/host review complete | [Consumer acceptance and remaining gates](delivery/SKIA_M160_CONSUMER_REVIEW.md) |
-| GPU host evaluation | Separate EGL/Ganesh prototype builds; initial 27 checks pass on P1000 without a display | [Phase 3 overview](proposals/HOST_GPU_EVALUATION.md); clean-source rerun, frozen image comparison and whole-job timings before adoption review |
+| GPU host evaluation | P3.1/P3.2 complete locally: 27 GPU checks pass, 117 paired jobs/1,128 PNG pairs; clean source `811cc955eb` | P3.3 consumer/adoption review; recommend CPU default and selective optional GPU. [Evidence](delivery/HOST_GPU_P1000_EVALUATION.md) |
 | Android Gradle demos | Four modules unchanged; build health not established | Narrow build/device evidence if changed |
 
 ## Ownership and direction
@@ -98,8 +98,15 @@ was unchanged by that sync. [Build paths](BUILD_TOOLING.md).
 Local GPU audit (2026-11-18): outside the device-isolating sandbox, Quadro P1000 4 GiB and
 NVIDIA 580.173.02 work through EGL 1.5 / OpenGL 4.6 with DISPLAY/Wayland unset. A 4x4 pbuffer
 clear/readback passed on the physical NVIDIA renderer. Earlier sandbox `nvidia-smi` errors were
-not host-driver failures. The following implementation adds a host-only EGL/Ganesh surface and
-shared render-loop profiling; initial GPU checks pass 27/27. Final artifact checks and timing
-evidence are being prepared on this branch; no consumer GPU adoption is claimed.
+not host-driver failures. GPU source `811cc955eb4c037c53cc0bf680a46591b5a43f77` adds a host-only
+EGL/Ganesh surface and shared render-loop profiling. Clean-source GPU checks pass 27/27; CPU
+25 passed/0 failed/AC-19+20 not run. Six CPU reference jobs preserve all 70 PNG bytes and reports
+except identity/timing. GPU comparison: 117 paired jobs/1,128 PNG pairs, 53/53 opaque RGB probe
+criteria; reports differ only in pixel-derived metrics after excluding identity/timing. GPU is
+not byte-identical to CPU. Twelve workloads measured five times each show benefit for larger
+numbers-only jobs, mixed/small benefit for PNG review. No consumer GPU adoption is claimed.
+Versioned results and artifact hashes: [P1000 evaluation](delivery/HOST_GPU_P1000_EVALUATION.md).
+Stable local experiment artifacts: `out/gpu-evaluation/artifacts/{cpu,gpu}/`; accepted handoff
+remains separate. Evidence-only commits after the build do not change its embedded source SHA.
 The owner's separate Debian/K620 system is a possible Proxmox LXC deployment, not a prerequisite
 for local GPU development; remote driver, guest and device access remain unverified.

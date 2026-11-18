@@ -13,7 +13,11 @@
   Continue host-tool work for foundation on `host-render-tool`; GPU is a separate workstream.
 - Active primary branch `host-gpu-evaluation` implements the owner-authorized P1000 prototype.
   Primary `dist/` now contains experimental-branch CPU/GPU builds; accepted `handoff/` and the
-  foundation worktree bundle are preserved. Initial GPU checks pass 27/27; final evidence pending.
+  foundation worktree bundle are preserved. Clean GPU source `811cc955eb` passes 27/27 checks;
+  branch CPU passes 25, zero failed, AC-19/20 not run. Accepted CPU vs branch CPU preserves all
+  70 PNG bytes across six jobs. GPU evaluation covers 117 jobs/1,128 PNG pairs; 53/53 graphics
+  probes meet the existing opaque RGB criteria. Whole-job benefit is workload-dependent;
+  recommend CPU default and selective optional GPU. [Evidence](../../delivery/HOST_GPU_P1000_EVALUATION.md).
 
 ## Implementation
 
