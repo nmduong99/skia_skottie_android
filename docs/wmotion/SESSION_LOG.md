@@ -251,3 +251,14 @@ A Ninja CPU rebuild compiled six host sources and relinked; all 28 published fil
 including the manifest retained their SHA-256. Foundation H13 supplies the limited
 ARMv7 readback evidence. No new device or clean-container run. Existing handoff
 copies are retained during consumer migration. [Layout and lock](delivery/NATIVE_RELEASES.md).
+
+## 2026-11-19 — Retire staging after the Foundation lock cutover
+
+Fast-forwarded local `main` through H17 (`a8dac51d5b`) and made it the sole checkout.
+Removed the integration worktree, m151 archive, two GPU experiment trees and legacy
+handoff payloads. Those paths occupied 10,413,551,104 bytes of allocated space before
+cleanup. Kept the published releases, local build staging and host GN tree.
+The [baseline](delivery/HOST_GPU_P1000_EVALUATION.md) and [metrics](delivery/HOST_GPU_METRICS_SLICE.md)
+records link to compressed per-run results verified against their recorded SHA-256.
+Verified the release manifest and all 27 payloads and ran Foundation's lock verifier
+with `--libs` against both staged ARM libraries.

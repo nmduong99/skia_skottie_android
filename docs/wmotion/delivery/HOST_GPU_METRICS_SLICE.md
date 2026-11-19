@@ -2,8 +2,7 @@
 
 Owner authorized the next slice after the Android FBO/performance audit, reaffirming CPU for
 GPU-free CI/CD and GPU as a useful local execution path. The slice was developed on `host-gpu-evaluation`.
-Baseline source/artifacts: `811cc955eb4c037c53cc0bf680a46591b5a43f77`, preserved in
-`out/gpu-evaluation/artifacts/{cpu,gpu}/`. The earlier [P1000 evaluation](HOST_GPU_P1000_EVALUATION.md)
+Baseline source: `811cc955eb4c037c53cc0bf680a46591b5a43f77`. The earlier [P1000 evaluation](HOST_GPU_P1000_EVALUATION.md)
 describes that baseline, not a performance ceiling for GPU.
 
 ## Implementation scope
@@ -35,11 +34,10 @@ respective `811cc955eb` backend for every report field except build identity and
 Each backend reproduced all 1,128 PNGs byte for byte. The comparison includes the measure job,
 the 540-frame metrics jobs, contact sheets and transparent content.
 
-The optimized executables and their build manifests are in `out/gpu-metrics-slice/artifacts/`.
-For local rendering, run the following from the repository root with a job and its output directory.
+The local experiment copies have been retired. For local rendering, run the following from the repository root with a job and its output directory.
 
 ```sh
-WMOTION_GPU_RENDERER='Quadro P1000' out/gpu-metrics-slice/artifacts/gpu/wmotion-render-gpu \
+WMOTION_GPU_RENDERER='Quadro P1000' skottie_player/wskottie_render_tool/dist/linux-x64/gpu/wmotion-render-gpu \
   render --job path/to/job.json --out path/to/output
 ```
 
@@ -86,7 +84,9 @@ out/wskottie_render_tool/linux-x64/wmotion-metrics-test
 out/wskottie_render_tool/linux-x64/wmotion-metrics-scalar-test
 ```
 
-Use `tests/evaluate_optimization.py` under `skottie_player/wskottie_render_tool/` with:
+To reproduce the original run, first recreate the baseline CPU/GPU builds at `811cc955eb`
+and the frozen corpus and results using the [P1000 evaluation](HOST_GPU_P1000_EVALUATION.md).
+Stage these inputs at the paths below, then run the following command from the fork root:
 
 ```sh
 python3 skottie_player/wskottie_render_tool/tests/evaluate_optimization.py \
@@ -105,4 +105,4 @@ CPU-vs-GPU image tolerance observation. It then measures twelve workloads with f
 (before/after CPU/GPU), one warmup and five fresh-process runs each, rotating execution order.
 Run outside GPU device isolation, with builds/functional checks finished before timing. Whole-job
 wall includes readback, metrics, output and exit; OS/driver caches are retained, no fsync requested.
-Peak RSS is process memory, not GPU VRAM. Full raw evidence stays under `out/gpu-metrics-slice/`.
+Peak RSS is process memory, not GPU VRAM. The [per-run results](gpu-p1000/metrics-results.json.gz) decompress to the raw-result SHA-256 in the versioned metrics summary.

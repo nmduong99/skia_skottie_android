@@ -20,7 +20,7 @@ python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk <Andro
 | `tests/` | Acceptance runner, fixtures, pinned font, Android export baseline |
 | `HOST_TOOL_NOTES.md` | Decisions, pins, toolchain, commands, deviations |
 | `SUPPORTED_FEATURES.md`, `supported-features.json` | What Skottie renders at this revision, read from its sources |
-| `handoff/` | [Foundation release location](handoff/HANDOFF.md) and legacy local copies during migration |
+| `handoff/` | [Foundation release location](handoff/HANDOFF.md) |
 | `sample-outputs/` | Reports, sheets and measurements of the contract's sample jobs |
 | `dist/` | Built executable and `build-info.json` (git-ignored) |
 

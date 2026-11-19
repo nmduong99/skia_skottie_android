@@ -39,9 +39,7 @@ without changing its alpha/bounds, and opacity 0 leaves the original pixels inta
 ## Baseline comparison
 
 [Reference identities](SKIA_M151_REFERENCE.json) retain the original m151 host and Android hashes.
-The host baseline is `cbad77aa3c`; the H1 Android artifacts are from `1b5ae1fa6a`. They were retained
-in the original checkout during integration. After the primary branch sync, they are archived
-under that checkout's `out/references/m151/`, with the original relative paths preserved.
+The host baseline is `cbad77aa3c`; the H1 Android artifacts are from `1b5ae1fa6a`. They were retained during integration. Their recorded hashes and comparison results survive the local archive cleanup.
 
 [Comparison results](SKIA_M160_COMPARISON.json) cover all six supplied jobs with identical input
 and font bytes. **All 70 PNGs are byte-identical**, including frames and contact sheets. Reports
@@ -69,9 +67,7 @@ bytes, needs glibc 2.38 and links only the C/C++ runtime. Android uses NDK 28.2.
 
 ## Delivery and remaining gates
 
-Artifacts remain in `out/worktrees/skia-m160/skottie_player/wskottie_render_tool/handoff/`.
-The primary checkout now also uses m160 and has hash-identical copies in its staging/handoff
-folders. This relocation does not change the original build identity or acceptance evidence.
+Foundation now obtains the host and Android libraries from the [release store](NATIVE_RELEASES.md).
 Foundation subsequently staged both m160 ARM libraries and validated host output; the owner
 authorized main publication. [Consumer review](SKIA_M160_CONSUMER_REVIEW.md) records that later step.
 
@@ -81,5 +77,4 @@ authorized main publication. [Consumer review](SKIA_M160_CONSUMER_REVIEW.md) rec
 - Source was subsequently fast-forwarded into `main` for owner-authorized publication. The
   artifact source/hash identity above is unchanged; no new binary build was needed.
 
-Session logs and complete build/comparison outputs are in this worktree's
-`out/upgrade-evidence/`; durable summaries are linked above and from the handoff.
+The versioned comparison and manifest above preserve the measurements from the retired integration worktree.

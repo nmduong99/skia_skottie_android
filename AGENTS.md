@@ -13,6 +13,6 @@ are bootstrap inputs, not the day-to-day project contract.
 This is a full Skia fork with a first-party overlay. Preserve upstream-owned sources and
 unrelated work. Fork documentation lives in `docs/wmotion/`; other `docs/` content belongs to
 upstream. The accepted product overlay remains `skottie_player/`; the host tool belongs
-in `skottie_player/wskottie_render_tool/` with its own GN root. The primary development checkout
-is `host-render-tool` on m160. Read the snapshot for accepted artifact identities, the retained
-foundation bundle and archived m151 outputs before using build commands.
+in `skottie_player/wskottie_render_tool/` with its own GN root. The primary checkout is on
+`main` at m160. Foundation consumes locked binaries from `skottie_player/releases/`.
+Read the snapshot for artifact identities and build paths.

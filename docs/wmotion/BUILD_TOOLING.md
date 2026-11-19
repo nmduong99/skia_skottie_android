@@ -4,23 +4,19 @@ Baseline commands verified 2026-11-17; the paired m160 integration is recorded i
 [upgrade evidence](delivery/SKIA_M160_UPGRADE.md). The Gradle commands were not executed.
 Use the selected revision's build scripts rather than guessing GN flags from current web docs.
 
-## Local workspace after the m160 branch sync
+## Local workspace
 
-- Use the primary `host-render-tool` checkout for CPU and optional GPU development on m160.
-- `out/worktrees/skia-m160` stays on `main` and retains the previous paired m160 bundle.
-  This older handoff is retained during the Foundation path transition.
+- Use the primary `main` checkout for CPU and optional GPU development on m160.
 - The primary checkout's 45 DEPS repositories match m160 and fresh host/three-ABI GN graphs
   generate with `--fail-on-unused-args`. Normal build commands below regenerate the graphs with
   the current source identity before compiling. No new native binary was built during this sync.
-- Primary CPU `handoff/` preserves accepted m160 from source `40615ba147`. Current host `dist/`
-  contains local builds. Give consumers the [published release](delivery/NATIVE_RELEASES.md).
+- The host GN tree is `out/wskottie_render_tool/`. Host `dist/` is build staging.
+  Foundation selects the [published release](delivery/NATIVE_RELEASES.md) through its lock.
 - GPU build: `python3 skottie_player/wskottie_render_tool/build.py --backend gpu --jobs 6`.
   Separate target/tree/artifact and runtime prerequisites are in
   [GPU_EXPERIMENT.md](../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
-- Previous m151 build trees, staging and handoff binaries are under `out/references/m151/`,
-  preserving their former repository-relative paths. Their hashes are in
-  [SKIA_M151_REFERENCE.json](delivery/SKIA_M151_REFERENCE.json). Moved GN trees are historical
-  evidence only; use fresh product output directories for builds.
+- The [m151 manifest](delivery/SKIA_M151_REFERENCE.json) records historical artifact hashes.
+  Local m151 build outputs have been removed.
 
 Local sync logs and pin verification are in `out/checkout-sync-20261118/`. The acceptance rerun
 against the copied host passed 25 checks, failed none, and did not rerun AC-19 (clean container)

@@ -1,7 +1,6 @@
 # Upstream synchronization runbook
 
-Owner/operator: fork maintainer. The paired m160 upgrade is accepted on `main`, and the primary
-`host-render-tool` checkout has been fast-forwarded to that baseline. Device/packaging gates
+Owner/operator: fork maintainer. The primary checkout uses `main`, which includes the paired m160 upgrade and H17. Device/packaging gates
 remain open; see [upgrade evidence](SKIA_M160_UPGRADE.md) and [current state](../STATE_SNAPSHOT.md).
 The procedure below is for a future explicitly scoped upstream update. The
 [initial audit](UPSTREAM_AUDIT_2026-11-18.md) is historical evidence, not the current checkout state.
@@ -11,7 +10,7 @@ Authority: [ADR-002/003](../DECISIONS.md), [layout](../proposals/OVERLAY_LAYOUT.
 
 | Operation | Meaning | Current applicability |
 |---|---|---|
-| Sync a development branch with `origin/main` | Incorporate the already accepted fork baseline | `host-render-tool` now includes the accepted m160 main revision |
+| Sync a development branch with `origin/main` | Incorporate the already accepted fork baseline | Use for an active development branch as needed |
 | Run `tools/git-sync-deps` | Materialize dependencies pinned by current DEPS | Build bootstrap when needed; not permission to upgrade engine |
 | Fetch and integrate Google Skia | Select a newer engine pin and possibly change APIs/output | Separate scoped paired update; not an implicit part of host feature work |
 
@@ -29,8 +28,8 @@ any later feature commits that also need to be included; do not use the old m151
 
 ```sh
 git status --short --branch
-git log --oneline main..host-render-tool
-git diff --stat main host-render-tool
+git branch -vv
+git worktree list
 ```
 
 Do not reset/rewrite shared history to force a fast-forward. The historical upstream ancestor is

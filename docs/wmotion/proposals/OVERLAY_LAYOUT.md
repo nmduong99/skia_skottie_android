@@ -40,13 +40,13 @@ See [ADR-002](../DECISIONS.md#adr-002-nested-overlay-and-independent-gn-roots) a
 
 Use `origin` for the fork and canonical Googlesource `upstream` for reviewed, pinned Skia merges.
 The CPU m151 reference and paired m160 upgrade are complete. Host maintenance for foundation
-continues on the synced `host-render-tool` branch; optional GPU work has its own scope in
+continues on `main`; optional GPU work has its own scope in
 [the GPU proposal](HOST_GPU_EVALUATION.md).
 
 Deliver host and Android artifacts in platform/ABI folders, with source/configuration identities
-and hashes. Keep unstripped Android symbols. Foundation selects the host through `WMOTION_RENDER`.
+and hashes. Keep unstripped Android symbols. Foundation resolves the host through its release lock.
 Do not share mutable build output directories across worktrees or treat open device gates as a
-requirement to keep an old branch checked out. Preserve reference artifacts and evidence instead.
+requirement to keep an old branch checked out. Keep the published release, baseline hashes and comparison results.
 Build commands and packaging limits live in [BUILD_TOOLING.md](../BUILD_TOOLING.md).
 
 Earlier candidate SHAs, pre-implementation questions and proposed commands are preserved in Git

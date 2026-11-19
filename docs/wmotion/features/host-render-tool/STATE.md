@@ -4,18 +4,13 @@
   host `022ce17832`, Android `40615ba147`. The evidence below describes earlier builds.
 - Verified 2026-11-18 on Mint 22.3: paired m160 integration, **26/27 producer checks passed,
   zero failed; AC-19 owner-deferred**. No device comparison or Debian execution.
-- The original paired m160 source is on `main` (from `integration/skia-m160`) and the synced `host-render-tool`
-  development branch; build source `40615ba14709bb190e89300c1f0b19ecb08798be`.
+- The original paired m160 source is on `main`; build source `40615ba14709bb190e89300c1f0b19ecb08798be`.
   Upstream `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160.
 - Original paired host SHA-256 `da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf`,
   19,571,928 bytes, glibc 2.38+. [Build notes](../../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md).
 - Owner-approved sequence: CPU m151 reference → paired upgrade → optional GPU evaluation.
-  m151 artifacts are archived under the primary checkout's `out/references/m151/`.
-  Accepted m160 artifacts remain in `out/worktrees/skia-m160` and are copied into primary staging.
-  Continue host-tool work for foundation on `host-render-tool`; GPU is a separate workstream.
-- Both maintained branches include the opt-in P1000 prototype.
-  Primary `dist/` now contains local CPU/GPU evaluation builds; accepted `handoff/` and the
-  foundation worktree bundle are preserved. Clean GPU source `811cc955eb` passes 27/27 checks;
+  Versioned manifests identify m151 and the original m160 pair. Development continues on `main`.
+- Host `dist/` holds local CPU/GPU builds. Clean GPU source `811cc955eb` passes 27/27 checks;
   branch CPU passes 25, zero failed, AC-19/20 not run. Accepted CPU vs branch CPU preserves all
   70 PNG bytes across six jobs. GPU evaluation covers 117 jobs/1,128 PNG pairs; 53/53 graphics
   probes meet the existing opaque RGB criteria. Whole-job benefit is workload-dependent;

@@ -2,7 +2,7 @@
 
 Owner: native producer unless specified. V1 implementation and handoff are complete; this is the
 remaining evidence backlog, not a list of missing v1 commands. Continue on the m160
-`host-render-tool` branch. Completed work lives in [STATE.md](STATE.md) and history.
+`main` branch. Completed work lives in [STATE.md](STATE.md) and history.
 
 | ID | Task / outcome | Depends on | Gate |
 |---|---|---|---|
@@ -20,7 +20,7 @@ comparison and long-running mode remain future scope. Add concrete consumer requ
 agreed; contract/schema extensions need explicit reconciliation with foundation.
 
 GPU is a separate optional workstream in [ROADMAP.md](ROADMAP.md), not the only possible next
-task. Preserve archived m151 artifacts/comparison results; open gates do not require an m151 branch.
+task. Preserve m151 artifact identities and comparison results; open gates do not require an m151 branch.
 
 P3.1/P3.2 are complete on the local P1000; [P1000 evidence](../../delivery/HOST_GPU_P1000_EVALUATION.md)
 supports retaining CPU as default. P3.3 remains a consumer decision on optional GPU selection,

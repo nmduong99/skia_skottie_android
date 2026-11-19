@@ -6,7 +6,7 @@ executable built from clean source `811cc955eb`; GPU checks pass 27/27, CPU chec
 [the P1000 evaluation](../delivery/HOST_GPU_P1000_EVALUATION.md). Recommendation: CPU stays default;
 GPU remains optional for measured larger workloads. P3.3 consumer adoption is pending. Details and
 commands: [GPU_EXPERIMENT.md](../../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
-Host-tool maintenance continues independently on `host-render-tool`. No driver installation or
+Host-tool maintenance continues on `main`. No driver installation or
 remote deployment is required. The earlier m160 merge itself contained no GPU implementation.
 ADR-003 remains the roadmap authority. The outcome can be either a useful optional GPU renderer
 or evidence that CPU remains the better choice for the actual jobs.

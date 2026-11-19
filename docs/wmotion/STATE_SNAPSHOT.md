@@ -7,20 +7,16 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 - Updated 2026-11-19. For Foundation use [release m160-20261119-01](delivery/NATIVE_RELEASES.md).
   It packages CPU host `022ce17832` and Android libraries from `40615ba147`.
-- The primary checkout uses `host-render-tool`. Both it and `main` include the optional GPU
-  implementation and its evaluation through `73ab24ec94`. Original paired CPU handoff build source:
-  `40615ba14709bb190e89300c1f0b19ecb08798be`; later GPU and metrics builds are identified separately below.
-- `main` remains in `out/worktrees/skia-m160`, with the former paired bundle kept during migration.
-  Keep that path stable. Both checkouts use m160; their dependencies and build outputs are independent.
+- The primary checkout is on `main` at m160. It includes H17 (`a8dac51d5b`) and the optional GPU
+  evaluation. Foundation resolves the release through its own lock file.
 - Upstream pin: `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. Merged with no conflicts.
   `origin` is the fork; `upstream` is `https://skia.googlesource.com/skia.git`.
 - Retained m151 references: upstream `76941bbcaf`, fork reference commit `bad97296f9`, original host
   binary `cbad77aa3c`, Android H1 binaries `1b5ae1fa6a`. Foundation has staged both m160 ARM
   libraries and validated host output; its m160 device gate remains pending.
   [Reference hashes](delivery/SKIA_M151_REFERENCE.json), [consumer review](delivery/SKIA_M160_CONSUMER_REVIEW.md).
-- m151 binaries, staging and old GN trees are archived under `out/references/m151/`, preserving
-  their original relative paths. The old manifest's paths are relative to that archive now.
-  `REFERENCE.json` records the relocation; do not use moved GN trees for new builds.
+- The m151 local binaries and build trees were retired. The reference hashes and six-job
+  [comparison results](delivery/SKIA_M160_COMPARISON.json) remain in Git.
 - Local docs before sync were backed up under `out/references/host-render-tool-sync-20261118/`.
   Their audit content is already in `docs/wmotion/`; superseded state/routing copies were removed.
   Captured contracts, templates, historical audit and acceptance evidence remain versioned.
@@ -34,7 +30,7 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 | Track | Current truth | Next gate |
 |---|---|---|
 | Android native runtime v1 | m160 builds for all three ABIs; exact 30 exports and 16 KB alignment; shared core/JNI source unchanged | Foundation M-N1 device checks; both ARM binaries staged |
-| Host CPU render tool | v1 implemented and consumed; m160 producer checks 26/27 passed, AC-19 deferred | Continue foundation-driven fixes/extensions on `host-render-tool`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
+| Host CPU render tool | v1 implemented and consumed; m160 producer checks 26/27 passed, AC-19 deferred | Continue foundation-driven fixes/extensions on `main`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
 | Paired Skia upgrade | Merged into main after owner accepted consumer output; source/host review complete | [Consumer acceptance and remaining gates](delivery/SKIA_M160_CONSUMER_REVIEW.md) |
 | GPU host evaluation | P3.1/P3.2 complete locally: 27 GPU checks pass, 117 paired jobs/1,128 PNG pairs; clean source `811cc955eb` | P3.3 consumer/adoption review; recommend CPU default and selective optional GPU. [Evidence](delivery/HOST_GPU_P1000_EVALUATION.md) |
 | Android Gradle demos | Four modules unchanged; build health not established | Narrow build/device evidence if changed |
@@ -45,7 +41,7 @@ The optimized CPU and P1000 builds from `022ce17832` use fused SSE2 metrics and 
 readback buffers between frames. Each backend reproduced its own baseline across all 117 jobs
 and 1,128 PNGs. For the 540-frame full-size metrics job, median wall time was 5.04 s on CPU
 and 1.79 s on P1000. Use CPU for GPU-free CI/CD and select GPU locally for larger metrics jobs.
-Builds and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`. [Slice record](delivery/HOST_GPU_METRICS_SLICE.md).
+Timing samples and artifact identities are versioned. [Slice record](delivery/HOST_GPU_METRICS_SLICE.md).
 
 - First-party code: `skottie_player/`. First-party docs: `docs/wmotion/` and root `AGENTS.md`.
   The diff against the upstream pin outside these paths is empty. Recheck collisions every sync.
@@ -55,13 +51,8 @@ Builds and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`. [Slice
   reuses the job/report shape but identifies `ganesh-gl-experimental`; it is not CPU v1 adoption.
   Renderer document `tr` now works on m160;
   `measure` and `nMeasureText` remain zero-tracking APIs with no new parameter.
-- CPU binary stays free of GL/EGL/Vulkan/fontconfig dependencies. The primary checkout's
-  `skottie_player/wskottie_render_tool/handoff/` preserves the accepted m160 CPU artifact.
-  Primary `dist/` contains local evaluation builds; it is not accepted handoff.
-  Foundation can switch to the release pointer. GPU has a separate `dist/linux-x64/gpu/`.
-- Branch cleanup does not depend on device or packaging acceptance. Preserve reference hashes
-  and artifacts; a branch name is not a required part of the m151 baseline. `main` holds accepted
-  milestones; `host-render-tool` is the development branch. GPU does not replace host maintenance.
+- The CPU binary stays free of GL/EGL/Vulkan/fontconfig dependencies. The handoff file points to
+  `skottie_player/releases/`. Host `dist/` holds local CPU and GPU build outputs.
 - Owner authorized main merge/publication after foundation validated output. Both ARM binaries
   are staged in the consumer; device and target-Linux checks remain separate evidence.
   Build/handoff: [upgrade](delivery/SKIA_M160_UPGRADE.md), [consumer review](delivery/SKIA_M160_CONSUMER_REVIEW.md).
@@ -111,7 +102,7 @@ criteria; reports differ only in pixel-derived metrics after excluding identity/
 not byte-identical to CPU. Twelve workloads measured five times each show benefit for larger
 numbers-only jobs, mixed/small benefit for PNG review. No consumer GPU adoption is claimed.
 Versioned results and artifact hashes: [P1000 evaluation](delivery/HOST_GPU_P1000_EVALUATION.md).
-Stable local experiment artifacts: `out/gpu-evaluation/artifacts/{cpu,gpu}/`; accepted handoff
-remains separate. Evidence-only commits after the build do not change its embedded source SHA.
+The evaluation record links to the retained measurements. The local benchmark trees were removed
+after the Foundation release cutover.
 The owner's separate Debian/K620 system is a possible Proxmox LXC deployment, not a prerequisite
 for local GPU development; remote driver, guest and device access remain unverified.

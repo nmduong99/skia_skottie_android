@@ -20,8 +20,7 @@ to act on these results. P3.3 consumer/backend adoption remains open.
 
 Both experiment binaries were built from clean source and embed the source SHA above. Artifact
 directories are `skottie_player/wskottie_render_tool/dist/linux-x64/{cpu,gpu}/`; their
-`build-info.json` records flags/toolchain/hash. Accepted primary and `main` worktree handoffs
-retain the accepted CPU hash; foundation's `WMOTION_RENDER` path was not changed.
+`build-info.json` records flags/toolchain/hash. The previous CPU handoff retained its original hash during the evaluation. Foundation now selects a published release through its lock.
 
 Machine: Mint 22.3, glibc 2.39, i5-10400, Quadro P1000 4096 MiB, NVIDIA 580.173.02.
 Hardware renderer: `Quadro P1000/PCIe/SSE2`, EGL 1.5/OpenGL 4.6. GPU checks/benchmarks ran outside
@@ -98,7 +97,7 @@ alone must not decide visual acceptance. Retained comparisons (CPU / GPU / absol
 
 Five-rerun median wall times below include all output work. Speedup is CPU/GPU time; values below
 1 mean GPU was slower. First observed runs, maxima, all profiles and peak RSS are retained in
-the [machine-readable summary](gpu-p1000/summary.json) and raw local results.
+the [machine-readable summary](gpu-p1000/summary.json) and [per-run results](gpu-p1000/p1000-results.json.gz).
 
 | Workload | CPU ms | GPU ms | Speedup |
 |---|---:|---:|---:|
@@ -162,8 +161,7 @@ in [the slice record](HOST_GPU_METRICS_SLICE.md). The original benchmark above s
    `811cc955eb` GPU binary shows scalar pixel loops in both metrics functions (SSE instructions
    outside those loops handle final numeric conversions). SIMD, fused passes and reusable
    ping-pong pixel buffers are candidates while preserving exact counts, bounds, `>2` difference
-   threshold and final rounding. This can help both CPU and GPU modes. Disassembly retained in
-   local `out/gpu-evaluation/performance-audit/`.
+   threshold and final rounding. This can help both CPU and GPU modes.
 2. Overlap stages with a bounded queue: GPU render/readback, then CPU metrics/PNG work, retaining
    request order and explicit buffer/context lifetimes. Pinned `SkSurface.h` exposes
    `asyncRescaleAndReadPixels`; asynchronous transfer depends on backend support and can fall
@@ -184,10 +182,8 @@ and remains separate scope. No implementation, build or benchmark changed in thi
 
 The implementation/commands and provisional interface are in
 [GPU_EXPERIMENT.md](../../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
-Full local evidence is retained under `out/gpu-evaluation/`: `corpus-final/corpus.json`,
-`results/results.json`, CPU/GPU images/reports, per-run stderr/profile/RSS, acceptance logs,
-`cpu-regression/comparison.json`, `environment.json` and stable experiment copies in
-`artifacts/{cpu,gpu}/`. Build logs are in `out/gpu-environment/`.
+The local evaluation tree has been retired.
+The [raw results](gpu-p1000/p1000-results.json.gz) decompress to the SHA-256 in the summary. Build logs are in `out/gpu-environment/`.
 
 Versioned evidence: [summary/hashes](gpu-p1000/summary.json), [GPU checks](gpu-p1000/gpu-checks.txt),
 [CPU checks](gpu-p1000/cpu-checks.txt), [CPU regression](gpu-p1000/cpu-regression.json),

@@ -26,9 +26,8 @@ From inside the directory named by the release ID:
 
 [First release manifest](releases/m160-20261119-01/release.json).
 The host comes from `022ce17832`. All six Android files retain their hashes from
-the paired `40615ba147` handoff. Foundation's lock/setup and retirement of its
-legacy paths follow the consumer switch. Existing local build directories remain
-available to producers.
+the paired `40615ba147` handoff. Foundation verifies the release files it uses against its lock.
+The handoff directory holds a pointer, and local builds stage under `dist/`.
 
 ## Publish a CPU bundle
 
@@ -43,14 +42,16 @@ identity, then renames the complete directory into place. An existing ID is refu
 The published directory is ignored by Git. The matching manifest under
 `docs/wmotion/delivery/releases/` is the version-controlled record.
 
-From the fork root, the inputs used for the first release were:
+For a host-only update, set `id` to the fresh ID in the reviewed manifest. Use the
+previous release named by that manifest for the Android inputs. For example, to
+carry the Android files from the first release:
 
 ```sh
-id=m160-20261119-01
+: "${id:?Set id to the new release ID}"
 python3 skottie_player/wskottie_render_tool/publish_release.py \
   "docs/wmotion/delivery/releases/$id/release.json" \
-  --host-dir out/gpu-metrics-slice/artifacts/cpu \
-  --android-dir skottie_player/wskottie_render_tool/handoff
+  --host-dir skottie_player/wskottie_render_tool/dist/linux-x64/cpu \
+  --android-dir skottie_player/releases/m160-20261119-01
 ```
 
 After checking the published copy, select it for Foundation from the primary checkout:

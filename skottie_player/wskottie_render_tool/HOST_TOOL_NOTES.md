@@ -108,7 +108,7 @@ The host keeps Expat disabled. Obsolete `skia_use_libavif` was removed for m160.
 | 2 | CPU or GPU | CPU. GPU is evaluated later, after the paired Skia upgrade (ADR-003) |
 | 3 | Fork commit to build from | Initial m151 reference `a46b40d2b3`; paired m160 upgrade pinned in ADR-007 and the identity table above |
 | 4 | Starting point | The Android runtime's JNI-free code, moved into `skottie_player/wmotion_core/` and compiled by both products. `SkottieTool.cpp` was read for the raster loop only |
-| 5 | Where the executable lives | Outside the foundation repository. `build.py` stages it in `dist/linux-x64/cpu/` (git-ignored) and `--out <dir>` copies it anywhere; the consumer points `WMOTION_RENDER` at it |
+| 5 | Where the executable lives | Outside the foundation repository. `build.py` stages it in `dist/linux-x64/cpu/` (git-ignored) for local builds. Foundation resolves the executable under `skottie_player/releases/` from its lock |
 
 ## Deviations from the contract, with reasons
 
