@@ -116,3 +116,13 @@ explicitly instead of rewriting their rationale. Owner means the repository owne
   [implementation guide](../../skottie_player/wskottie_render_tool/GPU_EXPERIMENT.md).
 - Verify: clean builds, JNI export sets/alignment, producer acceptance, baseline image/metric
   comparison and new text/style regression fixtures; then owner/device and target-Linux checks.
+
+## ADR-009: Local native releases
+
+2026-11-19, Foundation H17. Refines ADR-004 for producer delivery. Build trees
+remain per checkout. The producer copies verified binaries into one immutable
+release directory on the owner's machine. A text pointer recommends a CPU release.
+A host-only update may carry Android binaries from the previous handoff with both
+source revisions and matching hashes in the manifest. CPU and device comparison
+evidence is scoped to the actual binaries and workloads tested.
+[Publishing guide](delivery/NATIVE_RELEASES.md).

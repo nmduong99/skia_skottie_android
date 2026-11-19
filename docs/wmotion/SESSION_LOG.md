@@ -239,3 +239,15 @@ The optimized copies and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,
 Retain `host-render-tool` in the primary checkout and `main` in the existing m160 worktree.
 Both branch histories include integration tip `5c4795012d` and GPU evaluation tip `73ab24ec94`.
 CPU remains the default. GPU adoption and the existing device and packaging gates remain open.
+
+## 2026-11-19 — H17 local native release for Foundation
+
+Published CPU release `m160-20261119-01` from the verified host `022ce17832` and
+the six Android binary/symbol files from `40615ba147`. All 27 payload hashes and
+sizes and the live version matched after copying the bundle to a temporary path.
+All six bundled jobs ran there, producing 70 byte-identical PNGs versus the old
+handoff and matching reports excluding identity/timing and matching measurements.
+A Ninja CPU rebuild compiled six host sources and relinked; all 28 published files
+including the manifest retained their SHA-256. Foundation H13 supplies the limited
+ARMv7 readback evidence. No new device or clean-container run. Existing handoff
+copies are retained during consumer migration. [Layout and lock](delivery/NATIVE_RELEASES.md).

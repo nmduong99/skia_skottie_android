@@ -1,11 +1,13 @@
 # Host tool current state
 
+- Recommended Foundation CPU release: [m160-20261119-01](../../delivery/NATIVE_RELEASES.md),
+  host `022ce17832`, Android `40615ba147`. The evidence below describes earlier builds.
 - Verified 2026-11-18 on Mint 22.3: paired m160 integration, **26/27 producer checks passed,
   zero failed; AC-19 owner-deferred**. No device comparison or Debian execution.
-- Accepted source is on `main` (from `integration/skia-m160`) and the synced `host-render-tool`
+- The original paired m160 source is on `main` (from `integration/skia-m160`) and the synced `host-render-tool`
   development branch; build source `40615ba14709bb190e89300c1f0b19ecb08798be`.
   Upstream `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160.
-- Host SHA-256 `da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf`,
+- Original paired host SHA-256 `da1fdaf83fe6dcc49a5989d4295c2bde788568224ffdba793e369b78f0863acf`,
   19,571,928 bytes, glibc 2.38+. [Build notes](../../../../skottie_player/wskottie_render_tool/HOST_TOOL_NOTES.md).
 - Owner-approved sequence: CPU m151 reference → paired upgrade → optional GPU evaluation.
   m151 artifacts are archived under the primary checkout's `out/references/m151/`.

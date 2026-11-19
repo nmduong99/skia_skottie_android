@@ -1,8 +1,7 @@
 # Experimental headless GPU renderer
 
 The owner authorized the phase-3 prototype on local Quadro P1000. This is an evaluation artifact,
-not an adopted consumer backend. `wmotion-render` remains CPU v1; keep foundation's accepted
-`WMOTION_RENDER` path unchanged. No upstream, Android or `wmotion_core` changes are needed.
+not an adopted consumer backend. `wmotion-render` remains CPU v1; Foundation's [release pointer](handoff/HANDOFF.md) selects the CPU executable. No upstream, Android or `wmotion_core` changes are needed.
 
 From the repository root:
 

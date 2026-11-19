@@ -7,7 +7,7 @@
 
 Outputs:
     out/wskottie_render_tool/linux-x64/wmotion-render              build tree (git-ignored)
-    skottie_player/wskottie_render_tool/dist/linux-x64/cpu/        the file to hand over, with
+    skottie_player/wskottie_render_tool/dist/linux-x64/cpu/        local build staging, with
                                                                    its SHA-256 and build facts
 
 Requirements: Python 3, clang and clang++ on PATH, bin/gn and ninja (fetched by --sync).
@@ -92,6 +92,14 @@ def main():
     options = parser.parse_args()
     if options.jobs is not None and options.jobs < 1:
         parser.error("--jobs must be positive")
+
+    if options.out:
+        from pathlib import Path
+        from publish_release import release_root
+
+        dest = Path(options.out).resolve()
+        if dest.is_relative_to(release_root()):
+            parser.error("--out targets a published release directory; use publish_release.py")
 
     if options.sync:
         sync()

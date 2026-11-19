@@ -5,11 +5,12 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Updated 2026-11-18 after consolidating the m160 integration and local GPU evaluation branches.
+- Updated 2026-11-19. For Foundation use [release m160-20261119-01](delivery/NATIVE_RELEASES.md).
+  It packages CPU host `022ce17832` and Android libraries from `40615ba147`.
 - The primary checkout uses `host-render-tool`. Both it and `main` include the optional GPU
-  implementation and its evaluation through `73ab24ec94`. Accepted CPU handoff build source:
+  implementation and its evaluation through `73ab24ec94`. Original paired CPU handoff build source:
   `40615ba14709bb190e89300c1f0b19ecb08798be`; later GPU and metrics builds are identified separately below.
-- `main` remains in `out/worktrees/skia-m160`, with the accepted bundle used by foundation.
+- `main` remains in `out/worktrees/skia-m160`, with the former paired bundle kept during migration.
   Keep that path stable. Both checkouts use m160; their dependencies and build outputs are independent.
 - Upstream pin: `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. Merged with no conflicts.
   `origin` is the fork; `upstream` is `https://skia.googlesource.com/skia.git`.
@@ -57,7 +58,7 @@ Builds and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`. [Slice
 - CPU binary stays free of GL/EGL/Vulkan/fontconfig dependencies. The primary checkout's
   `skottie_player/wskottie_render_tool/handoff/` preserves the accepted m160 CPU artifact.
   Primary `dist/` contains local evaluation builds; it is not accepted handoff.
-  Foundation keeps using the accepted worktree bundle. GPU has a separate `dist/linux-x64/gpu/`.
+  Foundation can switch to the release pointer. GPU has a separate `dist/linux-x64/gpu/`.
 - Branch cleanup does not depend on device or packaging acceptance. Preserve reference hashes
   and artifacts; a branch name is not a required part of the m151 baseline. `main` holds accepted
   milestones; `host-render-tool` is the development branch. GPU does not replace host maintenance.
@@ -71,7 +72,7 @@ Builds and manifests are in `out/gpu-metrics-slice/artifacts/{cpu,gpu}/`. [Slice
 |---|---|---|
 | G4 | Android device checks after extraction/H1 and m160 have not run in this fork | Device tests with the new libraries |
 | G6 | Host needs glibc 2.38; only run on Mint 22.3 | Owner-deferred AC-19 on Debian/server or clean container |
-| G8 | Consumer has staged m160 ARM binaries; current APK/device behavior is not yet verified | Foundation M-N1 with the new APK and retained GL guard |
+| G8 | H13 verified 16 ARMv7 construct readbacks on SM-A115F; full M-N1 and arm64 parity remain open | Foundation M-N1 with the new APK and retained GL guard |
 | G9 | Noto Serif 2.004 fixture may differ from a phone's system font | Compare with exactly the same font bytes |
 | G12 | Foundation has two existing placeholder-warning test failures, reproduced on m151 and m160 | Foundation M-N2 fixes generator metadata/pixels; keep assertions intact |
 | G11 | Nonzero document tracking changes render layout; measure API has no tracking field | Keep its zero-tracking scope explicit; any API extension is separate work |
