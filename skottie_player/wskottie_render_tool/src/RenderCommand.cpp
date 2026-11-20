@@ -141,14 +141,17 @@ bool plan_frames(const RenderJob& job, const skottie::Animation& animation, int 
         case FrameSelection::kTimes: {
             // Match Animation::seekFrameTime / seekFrame: animators sample absolute
             // binary32 composition time, with an exclusive out-point.
+            const double lastLabel = std::max(0, frameCount - 1);
             const double ip = animation.inPoint();
             const double last = std::nextafterf(animation.outPoint(), ip);
             for (const double time : job.fTimes) {
-                const float sampled = static_cast<float>(
-                        std::clamp(ip + time * frameRate, ip, last));
-                const double frame = std::clamp(std::floor(sampled - ip), 0.0,
-                                                static_cast<double>(std::max(0, frameCount - 1)));
-                frames->push_back({static_cast<int>(frame), time});
+                const double relative = time * frameRate;
+                const float sampled = static_cast<float>(std::clamp(ip + relative, ip, last));
+                // Compare in the same absolute binary32 coordinates as a layer's
+                // start. Subtracting a fractional ip after rounding can lose a frame.
+                int frame = static_cast<int>(std::clamp(std::round(relative), 0.0, lastLabel));
+                if (frame > 0 && sampled < static_cast<float>(ip + frame)) --frame;
+                frames->push_back({frame, time});
             }
             return true;
         }

@@ -8,7 +8,7 @@
   "files": [
     {
       "path": "skottie-host-render-tool/README.md",
-      "sha256": "eec7e9e306780785f0d36919bad595ab0389eff89040960312dde124d8a5ab52",
+      "sha256": "0e845070e1612e66009a99629240555f05ecf5a916988889c4119490db3caddf",
       "captured_sha256": "5b75abe9fee52b79faff9c6f2e9356ddc86c27810918bc7e9a76f4c2cd0d74f1",
       "amendment": "H26 producer precision clarification, 2026-11-20. Captured bytes remain in fork base 7721b2bffe334d7ea4e0e2a2ce50ebf5866c82e2."
     },

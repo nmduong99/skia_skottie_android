@@ -344,8 +344,10 @@ Field rules:
 - For a requested time, `frames[].frame` and the sheet label use Skottie's sampled frame.
   Add `timeSeconds * frameRate` to the document in-point in binary64, round to binary32,
   and clamp between the in-point and the last binary32 value before the exclusive out-point.
-  Subtract the in-point, take the floor, and clamp the label to `0 .. max(0, frameCount - 1)`.
-  The rounding follows the renderer at both sides of a boundary without a fixed epsilon.
+  Use the nearest integer to `timeSeconds * frameRate` (halfway rounds away from zero),
+  bounded to `0 .. max(0, frameCount - 1)`. If the sample is below that frame's start
+  (`inPoint + frame` rounded to binary32), use the preceding frame, down to frame 0.
+  This compares samples and layer starts on the same timeline even for fractional in-points.
   `file` is null when `outputs.frames` is false.
 - `coverage` is the fraction of output pixels whose value differs from the cleared background
   in any channel. `bounds` is the smallest rectangle containing those pixels, as left, top,

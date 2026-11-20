@@ -57,7 +57,15 @@ def layer_boundaries(ctx):
         pixel = h.load_rgba(Path(ctx.ws.out("h26-inpoint")) / row["file"]).getpixel((0, 0))
         h.expect(row["frame"] == expected and (pixel[0] == 255) == (expected == 672),
                  "offset timeline: expected %d, got %r / %r" % (expected, row, pixel))
-    return "726 H23 labels/PNGs and seven in-point boundary samples match their one-frame layers"
+    # At this fractional in-point the binary32 starts of frames 2 and 3 are 2 and 3.
+    doc = timeline(ctx, 30, 2**-25, 10, [2])
+    rows = render(ctx, "h26-fractional-ip", doc, [f / 30 for f in range(10)], True)
+    h.expect([r["frame"] for r in rows] == list(range(10)), "fractional in-point labels")
+    for f, row in enumerate(rows):
+        pixel = h.load_rgba(Path(ctx.ws.out("h26-fractional-ip")) / row["file"]).getpixel((0, 0))
+        h.expect((pixel[0] == 255) == (f == 2), "fractional in-point pixel at frame %d" % f)
+    return "726 H23 labels/PNGs and 17 integer/fractional in-point boundary samples"
+
 
 
 def number_tokens(ctx):
