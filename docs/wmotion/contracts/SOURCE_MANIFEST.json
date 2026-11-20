@@ -4,11 +4,13 @@
   "source_head": "23aeed502d9c79e9ce090e9ef8456733be5bedfc",
   "source_worktree": "dirty; host contract renamed/edited, samples untracked; hashes identify captured bytes, not HEAD alone",
   "captured_on": "2026-11-17",
-  "authority": "Read-only input snapshot; owner-approved changes must reconcile with source contract. Not approval of proposed host implementation.",
+  "authority": "Captured consumer inputs with explicit producer amendments identified per file. sha256 identifies the current fork copy.",
   "files": [
     {
       "path": "skottie-host-render-tool/README.md",
-      "sha256": "5b75abe9fee52b79faff9c6f2e9356ddc86c27810918bc7e9a76f4c2cd0d74f1"
+      "sha256": "eec7e9e306780785f0d36919bad595ab0389eff89040960312dde124d8a5ab52",
+      "captured_sha256": "5b75abe9fee52b79faff9c6f2e9356ddc86c27810918bc7e9a76f4c2cd0d74f1",
+      "amendment": "H26 producer precision clarification, 2026-11-20. Captured bytes remain in fork base 7721b2bffe334d7ea4e0e2a2ce50ebf5866c82e2."
     },
     {
       "path": "skottie-host-render-tool/samples/fonts/README.md",

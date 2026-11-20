@@ -134,15 +134,24 @@ bool write_report(const std::string& outputDirectory, const ReportData& report) 
 }
 
 // Composition frames a request covers. False with |error| when the request is over a limit.
-bool plan_frames(const RenderJob& job, double frameRate, int frameCount,
+bool plan_frames(const RenderJob& job, const skottie::Animation& animation, int frameCount,
                  std::vector<FrameRequest>* frames, std::string* error) {
+    const double frameRate = animation.fps();
     switch (job.fSelection) {
-        case FrameSelection::kTimes:
+        case FrameSelection::kTimes: {
+            // Match Animation::seekFrameTime / seekFrame: animators sample absolute
+            // binary32 composition time, with an exclusive out-point.
+            const double ip = animation.inPoint();
+            const double last = std::nextafterf(animation.outPoint(), ip);
             for (const double time : job.fTimes) {
-                const int frame = static_cast<int>(std::floor(time * frameRate + 1e-6));
-                frames->push_back({std::clamp(frame, 0, std::max(0, frameCount - 1)), time});
+                const float sampled = static_cast<float>(
+                        std::clamp(ip + time * frameRate, ip, last));
+                const double frame = std::clamp(std::floor(sampled - ip), 0.0,
+                                                static_cast<double>(std::max(0, frameCount - 1)));
+                frames->push_back({static_cast<int>(frame), time});
             }
             return true;
+        }
         case FrameSelection::kCount:
             if (job.fCount > frameCount) {
                 *error = "job.frames: 'count' " + std::to_string(job.fCount) +
@@ -287,7 +296,7 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
     report.fBackground = job.fBackgroundText;
 
     std::vector<FrameRequest> requests;
-    if (!plan_frames(job, frameRate, report.fFrameCount, &requests, &error)) return reject(error);
+    if (!plan_frames(job, *animation, report.fFrameCount, &requests, &error)) return reject(error);
 
     SheetLayout layout;
     const bool sheets = job.fWriteSheet && !requests.empty();

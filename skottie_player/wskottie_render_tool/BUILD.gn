@@ -71,6 +71,8 @@ skia_executable(_target) {
     "src/Inputs.h",
     "src/Job.cpp",
     "src/Job.h",
+    "src/JobTimes.cpp",
+    "src/JobTimes.h",
     "src/Json.cpp",
     "src/Json.h",
     "src/MeasureCommand.cpp",

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 namespace wmr {
 
@@ -163,7 +164,7 @@ bool SheetWriter::add(const SkPixmap& frame, int requestIndex, int compositionFr
         strip.setColor(kLabelStrip);
         canvas->drawRect(SkRect::MakeXYWH(left, top, fLayout.fCellWidth, fLayout.fLabelHeight),
                          strip);
-        char text[64];
+        char text[std::numeric_limits<double>::max_exponent10 + 48];
         snprintf(text, sizeof(text), "#%02d  f%d  %.3fs", requestIndex, compositionFrame,
                  timeSeconds);
         canvas->save();

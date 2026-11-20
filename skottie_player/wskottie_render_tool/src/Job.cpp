@@ -2,7 +2,9 @@
 
 #include "modules/jsonreader/SkJSONReader.h"
 #include "skottie_player/wskottie_render_tool/src/Files.h"
+#include "skottie_player/wskottie_render_tool/src/JobTimes.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
@@ -117,11 +119,13 @@ struct LoadedJob {
     std::string                  fDirectory;
 };
 
-bool load_json(const std::string& jobPath, LoadedJob* loaded, std::string* error) {
+bool load_json(const std::string& jobPath, LoadedJob* loaded, std::string* error,
+               std::vector<double>* times = nullptr) {
     if (!ReadFile(jobPath, &loaded->fText)) {
         *error = "job file '" + jobPath + "' cannot be read";
         return false;
     }
+    if (times) ExtractJobTimes(&loaded->fText, times);
     loaded->fDom = std::make_unique<skjson::DOM>(loaded->fText.data(), loaded->fText.size());
     if (!loaded->fDom->root().is<ObjectValue>()) {
         *error = "job file '" + jobPath + "' is not a JSON object";
@@ -234,12 +238,10 @@ bool parse_frames(Reader& job, RenderJob* out, std::string* error) {
         if (list->size() > static_cast<size_t>(kMaxFrames)) {
             return reader.fail("more than 20000 frames requested");
         }
-        for (const Value& item : *list) {
-            const NumberValue* number = item;
-            if (!number || !std::isfinite(**number)) {
-                return reader.fail("field 'times' must be an array of finite numbers");
-            }
-            out->fTimes.push_back(**number);
+        if (list->size() != out->fTimes.size() ||
+            !std::all_of(out->fTimes.begin(), out->fTimes.end(),
+                         [](double time) { return std::isfinite(time); })) {
+            return reader.fail("field 'times' must be an array of finite numbers");
         }
         out->fSelection = FrameSelection::kTimes;
     } else if (!reader.absent("count")) {
@@ -291,7 +293,7 @@ bool parse_outputs(Reader& job, RenderJob* out, std::string* error) {
 bool LoadRenderJob(const std::string& jobPath, RenderJob* job, std::string* error) {
     error->clear();
     LoadedJob loaded;
-    if (!load_json(jobPath, &loaded, error)) return false;
+    if (!load_json(jobPath, &loaded, error, &job->fTimes)) return false;
     Reader reader(loaded.fDom->root().as<ObjectValue>(), "job", error);
     if (!reader.checkKeys({"contract", "document", "fonts", "images", "frames", "scale",
                            "background", "outputs"}) ||

@@ -32,7 +32,7 @@ def fingerprint(path):
         return {"bytes": path.stat().st_size, "sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
 
 
-def stage_payload(stage, commit, host, android):
+def stage_payload(stage, commit, host, android, acceptance=None):
     def copy(source, relative):
         dest = stage / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -56,6 +56,9 @@ def stage_payload(stage, commit, host, android):
     for name in ("NotoSerif-Regular.ttf", "OFL.txt"):
         sources["samples/fonts/" + name] = f"{TOOL}/tests/fixtures/fonts/{name}"
     sources["samples/skottie-native-runtime-sample.json"] = f"{CONTRACT}/samples/skottie-native-runtime-sample.json"
+    if acceptance is not None:
+        copy(acceptance, "acceptance-results.txt")
+        del sources["acceptance-results.txt"]
     for relative, source in sources.items():
         dest = stage / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -86,6 +89,8 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--host-dir", type=Path, required=True, help="CPU executable and build-info.json")
     parser.add_argument("--android-dir", type=Path, required=True, help="contains android/ and symbols/android/")
+    parser.add_argument("--acceptance-results", type=Path,
+                        help="acceptance output for the built CPU executable")
     args = parser.parse_args()
     raw = args.manifest.read_bytes()
     manifest = json.loads(raw)
@@ -100,7 +105,7 @@ def main():
         parser.error(f"release already exists: {dest}")
     with tempfile.TemporaryDirectory(prefix=".publish-", dir=root) as temp:
         stage = Path(temp) / "bundle"
-        stage_payload(stage, manifest["forkCommit"], args.host_dir, args.android_dir)
+        stage_payload(stage, manifest["forkCommit"], args.host_dir, args.android_dir, args.acceptance_results)
         verify(stage, manifest)
         (stage / "release.json").write_bytes(raw)
         for path in stage.rglob("*"):

@@ -136,9 +136,13 @@ The host keeps Expat disabled. Obsolete `skia_use_libavif` was removed for m160.
 8. **Log sources.** The shared runtime's messages (missing font, missing image, duplicate layer
    name) appear with source `tool`. An image asset no layer refers to is never requested by
    Skottie; the tool adds the same message for it. `skottie` is only Skottie's own logger.
-9. **Numbers in job files** are read by Skia's JSON reader as single-precision values, so a time
-   such as 0.3 reaches Skottie as 0.30000001. Skottie itself computes composition time in single
-   precision.
+9. **Explicit times (H26).** The host locates the numeric tokens at `frames.times` and
+   converts them directly with `std::from_chars(double)`. On a range error, C-locale
+   `strtod` distinguishes underflow to signed zero from overflow to infinity. Numeric
+   placeholders let skjson validate the structure even outside its float exponent range.
+   Other numeric fields retain their skjson representation. Report and sheet labels follow
+   Skottie's binary32 absolute composition time and exclusive out-point as specified in
+   the [v1 contract](../../docs/wmotion/contracts/skottie-host-render-tool/README.md).
 10. **`count` above the document's frame count**, an output over 4096 pixels and a document of
     more than 20000 frames under `all` are found after loading; the report then has `ok: false`
     with the error and the document facts, and the exit code is 2.

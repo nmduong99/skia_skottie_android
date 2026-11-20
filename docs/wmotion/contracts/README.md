@@ -16,7 +16,7 @@ Its HEAD was `23aeed502d9c79e9ce090e9ef8456733be5bedfc`, but the host contract w
 and samples untracked. **That commit alone does not identify these inputs.** File hashes do.
 The source files were copied byte-for-byte; external working files were not edited.
 
-These are read-only input snapshots for portable agent work. The foundation-owned contract plus
+These files preserve the supplied inputs apart from explicit producer amendments listed in the manifest. The foundation-owned contract plus
 explicit owner decisions is semantic authority. Local feature docs map implementation/evidence and
 record reconciliations; they do not silently fork schema semantics. Refresh snapshots deliberately,
 review diffs and update the manifest. Do not claim the captured proposal was already implemented.
@@ -41,7 +41,7 @@ The captured work order preserves pre-implementation wording. Current producer d
 Owner explicitly requested phase 2 after the upstream audit (ADR-007): both native products use
 `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. This supersedes the captured work order's
 m151-only phase restriction and AC-01 milestone value for the paired upgrade. CLI/JNI/job/report
-schemas remain v1. The captured inputs keep their original bytes and hashes under `docs/wmotion/`.
+schemas remain v1. The manifest records the original capture hashes.
 
 Document `tr` now affects rendered text. `measure` and `nMeasureText` still have no tracking
 argument and measure at zero tracking; their existing agreement check applies to that scope.
@@ -61,3 +61,10 @@ do not infer them from old bootstrap questions or delete the captured inputs dur
 
 The supplied sample omits the font intentionally. Acceptance uses the pinned Noto Serif fixture
 and records its identity; input JSON alone is not evidence of a successful font/render check.
+
+## H26 host precision clarification
+
+On 2026-11-20 Foundation requested a producer amendment to the v1 host contract. The
+`frames` and report number rules now specify binary64 timestamps and labels derived from
+Skottie's sampled position. The manifest records both hashes for the amended README.
+The Foundation coordinator owns adoption of the corresponding contract patch.

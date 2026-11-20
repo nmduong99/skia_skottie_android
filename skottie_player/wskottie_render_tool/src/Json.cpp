@@ -2,12 +2,13 @@
 
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 namespace wmr {
 
 std::string FormatNumber(double value, int decimals) {
     if (!std::isfinite(value)) return "null";
-    char buffer[64];
+    char buffer[std::numeric_limits<double>::max_exponent10 + 48];
     snprintf(buffer, sizeof(buffer), "%.*f", decimals, value);
     std::string text(buffer);
     const size_t dot = text.find('.');
