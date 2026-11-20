@@ -22,10 +22,14 @@ From inside the directory named by the release ID:
 | `android/<abi>/libskottie_android.so` | Stripped JNI library for arm64-v8a, armeabi-v7a, x86_64 |
 | `symbols/android/<abi>/libskottie_android.so` | Corresponding unstripped library |
 | `samples/` | Six contract jobs with documents, images, pinned Noto Serif font and OFL license under `fonts/`, plus the native runtime sample |
-| `SUPPORTED_FEATURES.md`, `supported-features.json`, `acceptance-results.txt` | Inventory and linked historical producer checks captured from the host build revision |
+| `SUPPORTED_FEATURES.md`, `supported-features.json`, `acceptance-results.txt` | Feature inventory and producer checks (historical checks in the first release) |
+
+The recommended H26 release ships the CPU timestamp fix and carries all Android libraries from
+the first release. The handoff includes the contract patch, pixel comparisons and hashes.
+[H26 handoff](releases/m160-20261120-02/H26-RESULT.md).
 
 [First release manifest](releases/m160-20261119-01/release.json).
-The host comes from `022ce17832`. All six Android files retain their hashes from
+That host comes from `022ce17832`. All six Android files retain their hashes from
 the paired `40615ba147` handoff. Foundation verifies the release files it uses against its lock.
 The handoff directory holds a pointer, and local builds stage under `dist/`.
 
@@ -53,6 +57,9 @@ python3 skottie_player/wskottie_render_tool/publish_release.py \
   --host-dir skottie_player/wskottie_render_tool/dist/linux-x64/cpu \
   --android-dir skottie_player/releases/m160-20261119-01
 ```
+
+Pass `--acceptance-results <runner-output>` to bundle acceptance output from the clean CPU
+executable. Its hash belongs in the reviewed manifest.
 
 After checking the published copy, select it for Foundation from the primary checkout:
 

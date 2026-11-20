@@ -1,0 +1,179 @@
+{
+  "existingSuite": {
+    "frameLabelsCompared": 757,
+    "renderedPngFilesCompared": 73,
+    "unchangedCleanupSentinelsWithPngExtension": 2,
+    "changedLabels": [],
+    "changedPngs": []
+  },
+  "grid": [
+    {
+      "fps": 12,
+      "offsetFrames": 0,
+      "requests": 20001,
+      "correctedLabels": 7741
+    },
+    {
+      "fps": 12,
+      "offsetFrames": 1e-09,
+      "requests": 20001,
+      "correctedLabels": 9998
+    },
+    {
+      "fps": 24,
+      "offsetFrames": 0,
+      "requests": 20001,
+      "correctedLabels": 7691
+    },
+    {
+      "fps": 24,
+      "offsetFrames": 1e-09,
+      "requests": 20001,
+      "correctedLabels": 9895
+    },
+    {
+      "fps": 25,
+      "offsetFrames": 0,
+      "requests": 20001,
+      "correctedLabels": 13076
+    },
+    {
+      "fps": 25,
+      "offsetFrames": 1e-09,
+      "requests": 20001,
+      "correctedLabels": 10652
+    },
+    {
+      "fps": 30,
+      "offsetFrames": 0,
+      "requests": 20001,
+      "correctedLabels": 9026
+    },
+    {
+      "fps": 30,
+      "offsetFrames": 1e-09,
+      "requests": 20001,
+      "correctedLabels": 10567
+    },
+    {
+      "fps": 60,
+      "offsetFrames": 0,
+      "requests": 20001,
+      "correctedLabels": 10452
+    },
+    {
+      "fps": 60,
+      "offsetFrames": 1e-09,
+      "requests": 20001,
+      "correctedLabels": 10967
+    },
+    {
+      "fps": 120,
+      "offsetFrames": 0,
+      "requests": 20001,
+      "correctedLabels": 8827
+    },
+    {
+      "fps": 120,
+      "offsetFrames": 1e-09,
+      "requests": 20001,
+      "correctedLabels": 10753
+    }
+  ],
+  "boundaryProbes": {
+    "h26-h23": {
+      "requests": 726,
+      "changes": [
+        {
+          "index": 649,
+          "seconds": 21.633336666666665,
+          "oldLabel": 648,
+          "newLabel": 649,
+          "oldCoverage": 1.0,
+          "newCoverage": 1.0,
+          "pngChanged": false
+        },
+        {
+          "index": 672,
+          "seconds": 22.400003333333334,
+          "oldLabel": 671,
+          "newLabel": 672,
+          "oldCoverage": 0.0,
+          "newCoverage": 1.0,
+          "pngChanged": true
+        },
+        {
+          "index": 676,
+          "seconds": 22.533336666666667,
+          "oldLabel": 675,
+          "newLabel": 676,
+          "oldCoverage": 1.0,
+          "newCoverage": 1.0,
+          "pngChanged": false
+        }
+      ]
+    },
+    "h26-inpoint": {
+      "requests": 7,
+      "changes": [
+        {
+          "index": 2,
+          "seconds": 22.399999666666666,
+          "oldLabel": 671,
+          "newLabel": 672,
+          "oldCoverage": 0.0,
+          "newCoverage": 1.0,
+          "pngChanged": true
+        },
+        {
+          "index": 3,
+          "seconds": 22.4,
+          "oldLabel": 671,
+          "newLabel": 672,
+          "oldCoverage": 1.0,
+          "newCoverage": 1.0,
+          "pngChanged": false
+        },
+        {
+          "index": 4,
+          "seconds": 22.400000000033334,
+          "oldLabel": 671,
+          "newLabel": 672,
+          "oldCoverage": 0.0,
+          "newCoverage": 1.0,
+          "pngChanged": true
+        }
+      ]
+    },
+    "h26-fractional-ip": {
+      "requests": 10,
+      "changes": []
+    }
+  },
+  "contractJobs": {
+    "collection": {
+      "identicalPngs": 18,
+      "reportDifferencesExcludingToolAndTimings": 0
+    },
+    "film-fashion-numbers": {
+      "identicalPngs": 0,
+      "reportDifferencesExcludingToolAndTimings": 0
+    },
+    "film-fashion": {
+      "identicalPngs": 26,
+      "reportDifferencesExcludingToolAndTimings": 0
+    },
+    "measure": {
+      "identicalPngs": 0,
+      "reportDifferencesExcludingToolAndTimings": 0
+    },
+    "product-card": {
+      "identicalPngs": 13,
+      "reportDifferencesExcludingToolAndTimings": 0
+    },
+    "product-launch": {
+      "identicalPngs": 13,
+      "reportDifferencesExcludingToolAndTimings": 0
+    }
+  }
+}

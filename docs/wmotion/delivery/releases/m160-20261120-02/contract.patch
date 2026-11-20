@@ -1,0 +1,46 @@
+diff --git a/docs/contracts/skottie-host-render-tool/README.md b/docs/contracts/skottie-host-render-tool/README.md
+index d3fac06742..6b41a66b70 100644
+--- a/docs/contracts/skottie-host-render-tool/README.md
++++ b/docs/contracts/skottie-host-render-tool/README.md
+@@ -224,9 +224,10 @@ Prints one JSON object to standard output and exits 0:
+ seconds from the in-point, and `frameCount` is `round(durationSeconds * frameRate)`.
+
+ - `{ "times": [0.0, 0.3, 2.0] }`: seconds from the in-point, the same meaning as `timeSeconds`
+-  in `nDraw`, passed to Skottie unchanged (not snapped), so a time between two frames renders
+-  the interpolated state exactly as the device does. Values outside the animation are clamped
+-  by Skottie. An empty list is valid and means "load the document and report, render nothing".
++  in `nDraw`. The host rounds each JSON number directly to the nearest IEEE 754 binary64
++  value (ties to even) and passes those seconds unchanged to `seekFrameTime`. Skottie
++  interpolates at its sampled composition time and clamps at the animation endpoints.
++  An empty list is valid and means "load the document and report, render nothing".
+ - `{ "count": N }`: N frames, N at least 2 and at most `frameCount`, spread from the first
+   composition frame to the last one: frame `round(i * (frameCount - 1) / (N - 1))` for
+   `i = 0 .. N-1`.
+@@ -322,7 +323,9 @@ Contact sheet rules:
+ Field rules:
+
+ - Numbers: times in seconds with 4 decimals, fractions with 4 decimals, always formatted the
+-  same way, so two runs compare equal as text.
++  same way, so two runs compare equal as text. This output rounding happens after sampling.
++  Only `frames.times` requires binary64 input precision. Other fractional job fields
++  (`scale`, `fontSize`, `lineHeight`, `boxWidth`, `boxHeight`) use skjson single precision.
+ - `ok` is false when the document could not be loaded; `error` then holds one sentence and
+   `frames` is empty. Everything known up to the failure is still reported.
+ - `log` holds every message Skottie's logger produced while building the animation, in order,
+@@ -338,8 +341,14 @@ Field rules:
+ - `layers` is present when `outputs.layers` is true: layer names in document order, with the
+   same kind letters `nListEditableLayers` uses (`T` transform, `O` opacity, `C` fill color,
+   `X` text). It comes from the same property observer the Android runtime installs.
+-- `frames[].frame` is the composition frame the time falls on, `floor(timeSeconds * frameRate)`
+-  with a small tolerance. `file` is null when `outputs.frames` is false.
++- For a requested time, `frames[].frame` and the sheet label use Skottie's sampled frame.
++  Add `timeSeconds * frameRate` to the document in-point in binary64, round to binary32,
++  and clamp between the in-point and the last binary32 value before the exclusive out-point.
++  Use the nearest integer to `timeSeconds * frameRate` (halfway rounds away from zero),
++  bounded to `0 .. max(0, frameCount - 1)`. If the sample is below that frame's start
++  (`inPoint + frame` rounded to binary32), use the preceding frame, down to frame 0.
++  This compares samples and layer starts on the same timeline even for fractional in-points.
++  `file` is null when `outputs.frames` is false.
+ - `coverage` is the fraction of output pixels whose value differs from the cleared background
+   in any channel. `bounds` is the smallest rectangle containing those pixels, as left, top,
+   right, bottom in composition pixels (output pixels divided by `scale`, left and top rounded

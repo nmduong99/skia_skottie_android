@@ -262,3 +262,11 @@ The [baseline](delivery/HOST_GPU_P1000_EVALUATION.md) and [metrics](delivery/HOS
 records link to compressed per-run results verified against their recorded SHA-256.
 Verified the release manifest and all 27 payloads and ran Foundation's lock verifier
 with `--libs` against both staged ARM libraries.
+
+## 2026-11-20 — H26 exact host times
+
+Published `m160-20261120-02` from clean CPU source `6fc1068922` on `main`. The exhaustive
+sweep passed all 240,012 labels. The H23 probe corrected three labels and restored the layer
+at frame 672. The existing CPU suite retained its pixels, and all six Android payloads match
+the prior release. Acceptance recorded 28 passed, zero failed, AC-19/20 not run.
+[Foundation handoff and contract patch](delivery/releases/m160-20261120-02/H26-RESULT.md).

@@ -5,8 +5,8 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Updated 2026-11-19. For Foundation use [release m160-20261119-01](delivery/NATIVE_RELEASES.md).
-  It packages CPU host `022ce17832` and Android libraries from `40615ba147`.
+- Updated 2026-11-20. Recommended CPU release [m160-20261120-02](delivery/releases/m160-20261120-02/H26-RESULT.md)
+  packages H26 host `6fc1068922` and the Android binaries from `40615ba147`. Foundation adoption is pending.
 - The primary checkout is on `main` at m160. It includes H17 (`a8dac51d5b`) and the optional GPU
   evaluation. Foundation resolves the release through its own lock file.
 - Upstream pin: `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. Merged with no conflicts.
@@ -22,7 +22,7 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
   Captured contracts, templates, historical audit and acceptance evidence remain versioned.
 - Owner selected `docs/wmotion/` for all fork docs (ADR-006). Upstream retains other docs,
   including `docs/examples/` and `docs/architecture/CPU.*`. Root `AGENTS.md` routes here.
-- Templates and captured contract files retain their bytes/hashes; sources and authority are in
+- Template provenance, original contract hashes and the H26 producer amendment are recorded in
   [template provenance](agents/PROVENANCE.json) and [contract reconciliation](contracts/README.md).
 
 ## Active tracks
@@ -30,7 +30,7 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 | Track | Current truth | Next gate |
 |---|---|---|
 | Android native runtime v1 | m160 builds for all three ABIs; exact 30 exports and 16 KB alignment; shared core/JNI source unchanged | Foundation M-N1 device checks; both ARM binaries staged |
-| Host CPU render tool | v1 implemented and consumed; m160 producer checks 26/27 passed, AC-19 deferred | Continue foundation-driven fixes/extensions on `main`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
+| Host CPU render tool | H26 released for adoption. CPU checks 28 passed, AC-19 deferred, AC-20 rebuild excluded by H26 | Continue foundation-driven fixes/extensions on `main`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
 | Paired Skia upgrade | Merged into main after owner accepted consumer output; source/host review complete | [Consumer acceptance and remaining gates](delivery/SKIA_M160_CONSUMER_REVIEW.md) |
 | GPU host evaluation | P3.1/P3.2 complete locally: 27 GPU checks pass, 117 paired jobs/1,128 PNG pairs; clean source `811cc955eb` | P3.3 consumer/adoption review; recommend CPU default and selective optional GPU. [Evidence](delivery/HOST_GPU_P1000_EVALUATION.md) |
 | Android Gradle demos | Four modules unchanged; build health not established | Narrow build/device evidence if changed |

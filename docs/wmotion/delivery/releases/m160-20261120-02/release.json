@@ -1,0 +1,158 @@
+{
+  "releaseId": "m160-20261120-02",
+  "date": "2026-11-20",
+  "channel": "cpu",
+  "forkCommit": "6fc106892290f73390707c3732fefe23697397ca",
+  "upstreamCommit": "90f942bba5b7b919aedfa3ea05dcfe9c571325b1",
+  "skiaMilestone": 160,
+  "contracts": {
+    "cli": 1,
+    "job": 1,
+    "report": 1,
+    "jni": 1
+  },
+  "hostVersion": {
+    "contract": 1,
+    "skiaMilestone": 160,
+    "forkCommit": "6fc106892290f73390707c3732fefe23697397ca",
+    "unicodeBackend": "icu",
+    "backend": "cpu"
+  },
+  "hostPlatform": "Linux x86_64, glibc 2.38+",
+  "pairing": {
+    "sameForkCommit": false,
+    "androidForkCommit": "40615ba14709bb190e89300c1f0b19ecb08798be",
+    "sameUpstreamCommit": true,
+    "previousDelivery": "m160-20261119-01",
+    "previousManifestSha256": "6225171ba1adb6bc1d750d2476853d5348eaf128675a2daad8756c9cf7ab33e7",
+    "previousHostSha256": "77228c9253e912cef179da971d09457bde2984d9adbdd1a0bed134486fda28a9",
+    "carriedAndroidFilesPreviousSha256": {
+      "android/arm64-v8a/libskottie_android.so": "236f3193fc9a6f9b7f32020b2fc90c9c7c7554e48821ab9df7c5d77b17b8f47f",
+      "symbols/android/arm64-v8a/libskottie_android.so": "b79f9a56ab3fa35eead88320f8aa6d9b01c81a83d5576e0b510d91fedc6d1f70",
+      "android/armeabi-v7a/libskottie_android.so": "9f790a3fb7a9409a30216553cb77b429d6ff490873aa36f405a2ee70b1cead44",
+      "symbols/android/armeabi-v7a/libskottie_android.so": "50a10637f1dc79d36561c40af6e849ba4322aed11769d7af51ce5b17c32bf2c2",
+      "android/x86_64/libskottie_android.so": "bb2167e3207fff00b3e399a90be3e4faf0892e9cd8386db5008b88dbff4e1a71",
+      "symbols/android/x86_64/libskottie_android.so": "0c837fba83b7cb86ce1de59e0862831098edc50513f20318adc9390d3ab144aa"
+    },
+    "hostAndroidPixelEvidence": "Historical H13 evidence belongs to m160-20261119-01. H26 compared host release binaries and all carried Android hashes."
+  },
+  "notVerified": [
+    "AC-19 clean Debian/container execution remains deferred.",
+    "H26 carries all three ABIs and their symbols from m160-20261119-01. AC-20 rebuild and device tests were outside this host-only order."
+  ],
+  "changes": {
+    "behavior": "H26 reads explicit times at binary64 precision and labels the frame sampled by Skottie on the binary32 composition timeline. CLI, job, report and JNI remain v1.",
+    "comparison": "All 240012 grid labels correct. H23 labels corrected at 649, 672 and 676. The one-frame layer now draws at 672. The existing suite retained 757 labels and 73 PNGs. The six contract jobs retained all 70 PNGs and matched reports excluding tool identity and timing.",
+    "supersedes": "m160-20261120-01. Frame starts and samples now use the same binary32 coordinates for fractional document in-points."
+  },
+  "files": {
+    "SUPPORTED_FEATURES.md": {
+      "bytes": 59284,
+      "sha256": "8852996c0c0d6480b4af20f384a03c66f6518037c3190f6012871b52351db12d"
+    },
+    "acceptance-results.txt": {
+      "bytes": 3651,
+      "sha256": "606f06fa8e37f3ad59b5f1dfdfa1f7e8f426190f0fea16adaff7fc056fc7de71"
+    },
+    "android/arm64-v8a/libskottie_android.so": {
+      "bytes": 17973520,
+      "sha256": "236f3193fc9a6f9b7f32020b2fc90c9c7c7554e48821ab9df7c5d77b17b8f47f"
+    },
+    "android/armeabi-v7a/libskottie_android.so": {
+      "bytes": 15146908,
+      "sha256": "9f790a3fb7a9409a30216553cb77b429d6ff490873aa36f405a2ee70b1cead44"
+    },
+    "android/x86_64/libskottie_android.so": {
+      "bytes": 18409784,
+      "sha256": "bb2167e3207fff00b3e399a90be3e4faf0892e9cd8386db5008b88dbff4e1a71"
+    },
+    "linux-x64/cpu/build-info.json": {
+      "bytes": 2322,
+      "sha256": "bb06db8d9ea10d8ee29ce4ac517d382040648c8ce4ffa62b52730328e4449ae8"
+    },
+    "linux-x64/cpu/wmotion-render": {
+      "bytes": 19582072,
+      "sha256": "a94e5f5add936da7842562dd1c9d428cd2bef087e324bc381b6bf797a3a61001"
+    },
+    "samples/fonts/NotoSerif-Regular.ttf": {
+      "bytes": 588876,
+      "sha256": "9d7583b7dc9e812afd32a14280c5cac3160012efe50c8d08938f4fea266ff67f"
+    },
+    "samples/fonts/OFL.txt": {
+      "bytes": 4137,
+      "sha256": "8441b7a1951c2de780f8ee6a4452a3c395c313dc98a11ed894f529716ffe20d3"
+    },
+    "samples/images/landscape.png": {
+      "bytes": 2202,
+      "sha256": "f0c804a3ee510ca397c4b97cab60aefe2a94f8466faa696f71d8d64ce8fe77e3"
+    },
+    "samples/images/portrait.png": {
+      "bytes": 2983,
+      "sha256": "ea7246ae21508d2941320331958411de1a313454ff69ff4afa59731d867bbc42"
+    },
+    "samples/images/square.png": {
+      "bytes": 3634,
+      "sha256": "fe073866c9dc15e926899f52fb8c277c185a8b2117dc257657b3af59f17c3665"
+    },
+    "samples/job-collection.json": {
+      "bytes": 639,
+      "sha256": "32e73321f411188fe07fb837415d578288b12e142c94843e4386c5e2a03ed3c6"
+    },
+    "samples/job-film-fashion-numbers.json": {
+      "bytes": 507,
+      "sha256": "6eb336971aa1787ebf37eee0da8355765919804176363a28fcfd52048983bc08"
+    },
+    "samples/job-film-fashion.json": {
+      "bytes": 641,
+      "sha256": "d771774870e567d0895906fa68fce961890c5e497916f3162decc9a764e23496"
+    },
+    "samples/job-measure.json": {
+      "bytes": 1129,
+      "sha256": "2435b2bbbc2c7d11fbc849fdced445cabdcb68e7166ce06b915a4824d6b02b0c"
+    },
+    "samples/job-product-card.json": {
+      "bytes": 483,
+      "sha256": "892f9a984bc2e403ff22de71944d36bc8ff5ee55f92daff30b93082c3fc02505"
+    },
+    "samples/job-product-launch.json": {
+      "bytes": 489,
+      "sha256": "3a02542de258e0521acb9173fc6cd0d23c36e1ac98ff4208e557df582fdeed5a"
+    },
+    "samples/skottie-native-runtime-sample.json": {
+      "bytes": 3021,
+      "sha256": "9a4acfe397a2e9f2a3410c76c0b6b404ad394367bab683026992ab076f43ca51"
+    },
+    "samples/wmotion-collection.json": {
+      "bytes": 57077,
+      "sha256": "53c274fd2f0e254d9a6ecc1126588038b9aaa1ad508b8c986ca39aa5fb68e118"
+    },
+    "samples/wmotion-film-fashion.json": {
+      "bytes": 136321,
+      "sha256": "0e4f28d52479a1a80dfe2c8e90aed1a4790c66348874a17cf4987294f24f1df8"
+    },
+    "samples/wmotion-product-card.json": {
+      "bytes": 5309,
+      "sha256": "f77712e1dc8eff8d1e5e7e04b7de29b52bf5c0c16096c03156d5085192c82e23"
+    },
+    "samples/wmotion-product-launch.json": {
+      "bytes": 48207,
+      "sha256": "12d2bcc69af6784c1e0e9ba9948c2d492920db4c0bebc9d48eee20eb41e106d2"
+    },
+    "supported-features.json": {
+      "bytes": 86029,
+      "sha256": "596c2fa74d2900b5d7efaae5b3692411c84b28cdbe735c9e63a8bceae73175a7"
+    },
+    "symbols/android/arm64-v8a/libskottie_android.so": {
+      "bytes": 25751480,
+      "sha256": "b79f9a56ab3fa35eead88320f8aa6d9b01c81a83d5576e0b510d91fedc6d1f70"
+    },
+    "symbols/android/armeabi-v7a/libskottie_android.so": {
+      "bytes": 21338704,
+      "sha256": "50a10637f1dc79d36561c40af6e849ba4322aed11769d7af51ce5b17c32bf2c2"
+    },
+    "symbols/android/x86_64/libskottie_android.so": {
+      "bytes": 25262368,
+      "sha256": "0c837fba83b7cb86ce1de59e0862831098edc50513f20318adc9390d3ab144aa"
+    }
+  }
+}
