@@ -270,3 +270,12 @@ sweep passed all 240,012 labels. The H23 probe corrected three labels and restor
 at frame 672. The existing CPU suite retained its pixels, and all six Android payloads match
 the prior release. Acceptance recorded 28 passed, zero failed, AC-19/20 not run.
 [Foundation handoff and contract patch](delivery/releases/m160-20261120-02/H26-RESULT.md).
+
+## 2026-11-21 — H35A runtime hooks and paired release
+
+Foundation handoff `8477b7f`, fork base `8ff5c75ee7`. Implemented typed slot edits and marker
+metadata in the shared builder and seven additive JNI methods. Deleted the fork Kotlin copy.
+Published local CPU release `m160-20261121-01` from `3d55b3e317` on main. Verified all three
+ABIs, 30 prior plus seven new exports, alignment, fixed-time live-edit pixels and all 28 payload
+hashes. Six regression jobs matched H26. Acceptance 30 passed, zero failed, AC-19 deferred.
+Foundation owns adoption and H35A device checks. [Result and signatures](delivery/releases/m160-20261121-01/H35A-RESULT.md).

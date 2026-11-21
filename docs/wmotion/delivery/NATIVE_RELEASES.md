@@ -24,8 +24,11 @@ From inside the directory named by the release ID:
 | `samples/` | Six contract jobs with documents, images, pinned Noto Serif font and OFL license under `fonts/`, plus the native runtime sample |
 | `SUPPORTED_FEATURES.md`, `supported-features.json`, `acceptance-results.txt` | Feature inventory and producer checks (historical checks in the first release) |
 
-The recommended H26 release ships the CPU timestamp fix and carries all Android libraries from
-the first release. The handoff includes the contract patch, pixel comparisons and hashes.
+The recommended H35A release builds the CPU host and three Android ABIs from `3d55b3e317`.
+Its bundle includes the sid template at `samples/runtime-hooks.json`.
+[H35B signatures, hashes and verification](releases/m160-20261121-01/H35A-RESULT.md).
+
+The earlier H26 release shipped the CPU timestamp fix and carried its Android libraries.
 [H26 handoff](releases/m160-20261120-02/H26-RESULT.md).
 
 [First release manifest](releases/m160-20261119-01/release.json).

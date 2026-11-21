@@ -106,6 +106,7 @@ From the repository root:
 ```sh
 python3 skottie_player/wskottie_render_tool/build.py           # generate, build, copy
 python3 skottie_player/wskottie_render_tool/build.py --sync    # fresh clone: fetch deps first
+third_party/ninja/ninja -C out/wskottie_render_tool/linux-x64 wmotion-runtime-hooks-test
 python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk /absolute/path/to/ndk
 ```
 

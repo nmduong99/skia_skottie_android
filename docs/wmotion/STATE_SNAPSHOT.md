@@ -5,15 +5,15 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Updated 2026-11-20. Recommended CPU release [m160-20261120-02](delivery/releases/m160-20261120-02/H26-RESULT.md)
-  packages H26 host `6fc1068922` and the Android binaries from `40615ba147`. Foundation adoption is pending.
+- Updated 2026-11-21. Recommended CPU release [m160-20261121-01](delivery/releases/m160-20261121-01/H35A-RESULT.md)
+  builds host and all three Android ABIs from `3d55b3e317`. Foundation H35B owns adoption and Kotlin declarations.
 - The primary checkout is on `main` at m160. It includes H17 (`a8dac51d5b`) and the optional GPU
   evaluation. Foundation resolves the release through its own lock file.
 - Upstream pin: `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. Merged with no conflicts.
   `origin` is the fork; `upstream` is `https://skia.googlesource.com/skia.git`.
 - Retained m151 references: upstream `76941bbcaf`, fork reference commit `bad97296f9`, original host
   binary `cbad77aa3c`, Android H1 binaries `1b5ae1fa6a`. Foundation has staged both m160 ARM
-  libraries and validated host output; its m160 device gate remains pending.
+  libraries and validated host output; its H35A device gate remains pending.
   [Reference hashes](delivery/SKIA_M151_REFERENCE.json), [consumer review](delivery/SKIA_M160_CONSUMER_REVIEW.md).
 - The m151 local binaries and build trees were retired. The reference hashes and six-job
   [comparison results](delivery/SKIA_M160_COMPARISON.json) remain in Git.
@@ -29,8 +29,8 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 | Track | Current truth | Next gate |
 |---|---|---|
-| Android native runtime v1 | m160 builds for all three ABIs; exact 30 exports and 16 KB alignment; shared core/JNI source unchanged | Foundation M-N1 device checks; both ARM binaries staged |
-| Host CPU render tool | H26 released for adoption. CPU checks 28 passed, AC-19 deferred, AC-20 rebuild excluded by H26 | Continue foundation-driven fixes/extensions on `main`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
+| Android native runtime v1 + H35A | Three ABIs, 30 prior exports plus seven live slot/marker calls, 16 KB alignment | Foundation H35B lock, Kotlin declarations and device validation |
+| Host CPU render tool | H35A host checks including fixed-time slot pixel reads and AC-20. 30 passed, zero failed, AC-19 deferred | Continue foundation-driven fixes/extensions on `main`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
 | Paired Skia upgrade | Merged into main after owner accepted consumer output; source/host review complete | [Consumer acceptance and remaining gates](delivery/SKIA_M160_CONSUMER_REVIEW.md) |
 | GPU host evaluation | P3.1/P3.2 complete locally: 27 GPU checks pass, 117 paired jobs/1,128 PNG pairs; clean source `811cc955eb` | P3.3 consumer/adoption review; recommend CPU default and selective optional GPU. [Evidence](delivery/HOST_GPU_P1000_EVALUATION.md) |
 | Android Gradle demos | Four modules unchanged; build health not established | Narrow build/device evidence if changed |
@@ -63,14 +63,17 @@ Timing samples and artifact identities are versioned. [Slice record](delivery/HO
 |---|---|---|
 | G4 | Android device checks after extraction/H1 and m160 have not run in this fork | Device tests with the new libraries |
 | G6 | Host needs glibc 2.38; only run on Mint 22.3 | Owner-deferred AC-19 on Debian/server or clean container |
-| G8 | H13 verified 16 ARMv7 construct readbacks on SM-A115F; full M-N1 and arm64 parity remain open | Foundation M-N1 with the new APK and retained GL guard |
+| G8 | Foundation contract at `8477b7f` reports prior arm64 M-N1 passed on SM-G988B. H13 covered 16 ARMv7 construct readbacks. H35A library/device parity is open | Foundation device tests on the H35A lock |
 | G9 | Noto Serif 2.004 fixture may differ from a phone's system font | Compare with exactly the same font bytes |
-| G12 | Foundation has two existing placeholder-warning test failures, reproduced on m151 and m160 | Foundation M-N2 fixes generator metadata/pixels; keep assertions intact |
 | G11 | Nonzero document tracking changes render layout; measure API has no tracking field | Keep its zero-tracking scope explicit; any API extension is separate work |
 
 ## Verified evidence
 
-Host source `40615ba147`, clang 18.1.3, GN 2175, Ninja 1.12.1, Mint 22.3 / glibc 2.39:
+H35A source `3d55b3e317`: all 28 release payloads verified, five live slot types and composition
+markers verified on CPU. All six regression jobs matched H26, including 70 PNGs.
+[Manifest and handoff](delivery/releases/m160-20261121-01/H35A-RESULT.md).
+
+Historical m160 host source `40615ba147`, clang 18.1.3, GN 2175, Ninja 1.12.1, Mint 22.3 / glibc 2.39:
 
 - Executable builds/links, reports m160 and retains CPU-only runtime linkage; glibc floor 2.38.
 - Three focused upgrade cases pass: document tracking, Color Overlay and zero-glyph bidi content.

@@ -1,8 +1,9 @@
 # Host tool current state
 
-- Recommended Foundation CPU release [m160-20261120-02](../../delivery/releases/m160-20261120-02/H26-RESULT.md)
-  packages H26 host `6fc1068922` and Android `40615ba147`. All 240,012 explicit-time labels pass.
-  Clean CPU acceptance recorded 28 passes, zero failures, AC-19/20 not run. The evidence below describes earlier builds.
+- Recommended Foundation CPU release [m160-20261121-01](../../delivery/releases/m160-20261121-01/H35A-RESULT.md)
+  builds host and Android at `3d55b3e317`. Host hook tests cover all five slot types, fixed-time pixel
+  changes and marker metadata. Acceptance recorded 30 passes, zero failures and AC-19 deferred.
+  All six regression jobs match H26, including 70 PNGs. Earlier builds are documented below.
 - Verified 2026-11-18 on Mint 22.3: paired m160 integration, **26/27 producer checks passed,
   zero failed; AC-19 owner-deferred**. No device comparison or Debian execution.
 - The original paired m160 source is on `main`; build source `40615ba14709bb190e89300c1f0b19ecb08798be`.

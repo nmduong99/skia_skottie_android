@@ -1,0 +1,212 @@
+{
+  "releaseId": "m160-20261121-01",
+  "date": "2026-11-21",
+  "channel": "cpu",
+  "forkCommit": "3d55b3e3175bd0cadf110b90fc430075a9a6a7b2",
+  "forkBaseCommit": "8ff5c75ee7e30aaf07d55cb29a6381c75ed3f41e",
+  "upstreamCommit": "90f942bba5b7b919aedfa3ea05dcfe9c571325b1",
+  "skiaMilestone": 160,
+  "contracts": {
+    "cli": 1,
+    "job": 1,
+    "report": 1,
+    "jni": 1
+  },
+  "hostVersion": {
+    "contract": 1,
+    "skiaMilestone": 160,
+    "forkCommit": "3d55b3e3175bd0cadf110b90fc430075a9a6a7b2",
+    "unicodeBackend": "icu",
+    "backend": "cpu"
+  },
+  "hostPlatform": "Linux x86_64, glibc 2.38+",
+  "pairing": {
+    "sameForkCommit": true,
+    "androidForkCommit": "3d55b3e3175bd0cadf110b90fc430075a9a6a7b2",
+    "sameUpstreamCommit": true,
+    "previousDelivery": "m160-20261120-02",
+    "previousManifestSha256": "8c58ffbbdf3be412606e8c951b8889927d10d69dda5ccf4266459fbb069bd1d4"
+  },
+  "changes": {
+    "behavior": "H35A adds seven slot and marker calls. Foundation owns Kotlin declarations. The host GN test exercises the shared runtime on CPU.",
+    "comparison": "70 byte-identical PNGs across six jobs. Measures and reports match excluding tool identity and timings."
+  },
+  "androidBuild": {
+    "ndk": "28.2.13676358",
+    "abis": {
+      "arm64-v8a": {
+        "previousExports": 30,
+        "exports": 37,
+        "removed": [],
+        "loadAlignments": [
+          "0x4000",
+          "0x4000",
+          "0x4000",
+          "0x4000"
+        ],
+        "relroEnd": "0x1130000",
+        "gzipBytes": 6923405
+      },
+      "armeabi-v7a": {
+        "previousExports": 30,
+        "exports": 37,
+        "removed": [],
+        "loadAlignments": [
+          "0x4000",
+          "0x4000",
+          "0x4000",
+          "0x4000"
+        ],
+        "relroEnd": "0xe7c000",
+        "gzipBytes": 6341535
+      },
+      "x86_64": {
+        "previousExports": 30,
+        "exports": 37,
+        "removed": [],
+        "loadAlignments": [
+          "0x4000",
+          "0x4000",
+          "0x4000",
+          "0x4000"
+        ],
+        "relroEnd": "0x119c000",
+        "gzipBytes": 7111164
+      }
+    },
+    "addedJniExports": [
+      "Java_com_dw_skottie_gl_SkottieRuntimeNative_nListMarkers",
+      "Java_com_dw_skottie_gl_SkottieRuntimeNative_nListSlots",
+      "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetSlotColor",
+      "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetSlotImage",
+      "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetSlotScalar",
+      "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetSlotText",
+      "Java_com_dw_skottie_gl_SkottieRuntimeNative_nSetSlotVec2"
+    ]
+  },
+  "acceptance": {
+    "passed": 30,
+    "failed": 0,
+    "notRun": [
+      "AC-19 clean distribution/container"
+    ]
+  },
+  "notVerified": [
+    "H35A Android JNI/GL behavior on device and Foundation H35B adoption.",
+    "AC-19 clean distribution/container."
+  ],
+  "files": {
+    "SUPPORTED_FEATURES.md": {
+      "bytes": 59210,
+      "sha256": "11fb15e186c1c83b4a786dfe3dc1a72106e02dbef5c72ded602d5fa483545690"
+    },
+    "acceptance-results.txt": {
+      "bytes": 3762,
+      "sha256": "2ecc1f55314e9e7d6f6786724e7362cc4e402d0aec1d179acb691088f6dfdb84"
+    },
+    "android/arm64-v8a/libskottie_android.so": {
+      "bytes": 17995552,
+      "sha256": "99a846fd1e7f7d9bef6e24235bbbf1401a10350aae8281b05c856d5d257b9e7b"
+    },
+    "android/armeabi-v7a/libskottie_android.so": {
+      "bytes": 15160604,
+      "sha256": "e0e909085774866f9579e966fda50977065f865d422ce466741461800e46165e"
+    },
+    "android/x86_64/libskottie_android.so": {
+      "bytes": 18430872,
+      "sha256": "23e007f07b0b297068339d57a7f3ccaadeb4f9b07c017114e59b1329ff7cc4a7"
+    },
+    "linux-x64/cpu/build-info.json": {
+      "bytes": 2322,
+      "sha256": "13a25251096b86d07718b153a217524d946259f24604402aaca59fc84e908eda"
+    },
+    "linux-x64/cpu/wmotion-render": {
+      "bytes": 19582384,
+      "sha256": "1be8e2781d3b8b24dd6d6539718a2251aeaa35acadba6c50aec01af21b140636"
+    },
+    "samples/fonts/NotoSerif-Regular.ttf": {
+      "bytes": 588876,
+      "sha256": "9d7583b7dc9e812afd32a14280c5cac3160012efe50c8d08938f4fea266ff67f"
+    },
+    "samples/fonts/OFL.txt": {
+      "bytes": 4137,
+      "sha256": "8441b7a1951c2de780f8ee6a4452a3c395c313dc98a11ed894f529716ffe20d3"
+    },
+    "samples/images/landscape.png": {
+      "bytes": 2202,
+      "sha256": "f0c804a3ee510ca397c4b97cab60aefe2a94f8466faa696f71d8d64ce8fe77e3"
+    },
+    "samples/images/portrait.png": {
+      "bytes": 2983,
+      "sha256": "ea7246ae21508d2941320331958411de1a313454ff69ff4afa59731d867bbc42"
+    },
+    "samples/images/square.png": {
+      "bytes": 3634,
+      "sha256": "fe073866c9dc15e926899f52fb8c277c185a8b2117dc257657b3af59f17c3665"
+    },
+    "samples/job-collection.json": {
+      "bytes": 639,
+      "sha256": "32e73321f411188fe07fb837415d578288b12e142c94843e4386c5e2a03ed3c6"
+    },
+    "samples/job-film-fashion-numbers.json": {
+      "bytes": 507,
+      "sha256": "6eb336971aa1787ebf37eee0da8355765919804176363a28fcfd52048983bc08"
+    },
+    "samples/job-film-fashion.json": {
+      "bytes": 641,
+      "sha256": "d771774870e567d0895906fa68fce961890c5e497916f3162decc9a764e23496"
+    },
+    "samples/job-measure.json": {
+      "bytes": 1129,
+      "sha256": "2435b2bbbc2c7d11fbc849fdced445cabdcb68e7166ce06b915a4824d6b02b0c"
+    },
+    "samples/job-product-card.json": {
+      "bytes": 483,
+      "sha256": "892f9a984bc2e403ff22de71944d36bc8ff5ee55f92daff30b93082c3fc02505"
+    },
+    "samples/job-product-launch.json": {
+      "bytes": 489,
+      "sha256": "3a02542de258e0521acb9173fc6cd0d23c36e1ac98ff4208e557df582fdeed5a"
+    },
+    "samples/runtime-hooks.json": {
+      "bytes": 1453,
+      "sha256": "b08f3c672b3c925f2b9fddb8170cb40c119a7d5490c667725918dfbddfc72ee5"
+    },
+    "samples/skottie-native-runtime-sample.json": {
+      "bytes": 3021,
+      "sha256": "9a4acfe397a2e9f2a3410c76c0b6b404ad394367bab683026992ab076f43ca51"
+    },
+    "samples/wmotion-collection.json": {
+      "bytes": 57077,
+      "sha256": "53c274fd2f0e254d9a6ecc1126588038b9aaa1ad508b8c986ca39aa5fb68e118"
+    },
+    "samples/wmotion-film-fashion.json": {
+      "bytes": 136321,
+      "sha256": "0e4f28d52479a1a80dfe2c8e90aed1a4790c66348874a17cf4987294f24f1df8"
+    },
+    "samples/wmotion-product-card.json": {
+      "bytes": 5309,
+      "sha256": "f77712e1dc8eff8d1e5e7e04b7de29b52bf5c0c16096c03156d5085192c82e23"
+    },
+    "samples/wmotion-product-launch.json": {
+      "bytes": 48207,
+      "sha256": "12d2bcc69af6784c1e0e9ba9948c2d492920db4c0bebc9d48eee20eb41e106d2"
+    },
+    "supported-features.json": {
+      "bytes": 85915,
+      "sha256": "a039351f9a854b3f96a76b9d08a7cb1a05a3b14258870b690e686af90522b0d5"
+    },
+    "symbols/android/arm64-v8a/libskottie_android.so": {
+      "bytes": 25779992,
+      "sha256": "72570f20b087f9fc34bda226e694ccc13f15e7e7a55802d00b95762018ca002f"
+    },
+    "symbols/android/armeabi-v7a/libskottie_android.so": {
+      "bytes": 21358372,
+      "sha256": "ec8f63f9752edde3dbd74ec111db80b76817320fc1398d6fe6ef45b35a085427"
+    },
+    "symbols/android/x86_64/libskottie_android.so": {
+      "bytes": 25288216,
+      "sha256": "993e0a16bc00a9213d7bdfbf98f9521dab1d50163f23625291e499223578bea3"
+    }
+  }
+}
