@@ -19,8 +19,8 @@ How to read the columns:
   so it shows up in the render report's `log` array with `source: "skottie"`; the Note quotes the message.
   `no` means the construct is dropped or altered silently. `-` is used for `full` rows.
 - Statements about "this project" refer to how `skottie_player/wmotion_core/AnimationBuilder.cpp` configures
-  Skottie: a resource provider, HarfBuzz text shaping, a property observer and a logger are installed; no font
-  manager, marker observer, expression manager or precomp interceptor.
+  Skottie: a resource provider, HarfBuzz text shaping, a property observer and a logger are installed. Android also collects
+  markers and retains the slot manager. The builder uses its default font manager setting.
 
 ## Layer types and layer flags
 
@@ -324,7 +324,7 @@ Category `slot`, 9 entries.
 | Text slot | `sid on t.d` | full | - | `modules/skottie/src/Skottie.cpp:258` | Tracked in SlotManager (setTextSlot). |
 | Slots of other property types | `sid on a path, gradient or 3D vector property` | partial | no | `modules/skottie/src/SlotManager.cpp:180` | Load-time substitution still happens, but SlotManager has no setter for these types, so they cannot be changed afterwards. |
 | Unresolved slot id | `sid without slots / sid not in slots` | none | yes | `modules/skottie/src/animator/Animator.cpp:64` | Logs warning 'Slotid found but no slots were found in the json. Using default values.' or "Specified slotID not found in 'slots'. Using default values." and keeps the property's own value. For image assets the text ends in 'Using default asset.' Verified with wmotion-render. |
-| Changing slots at run time | `SlotManager API` | none | no | `modules/skottie/src/SlotManager.cpp:54` | Skottie exposes Animation::Builder::getSlotManager(), but nothing under skottie_player/wmotion_core or the render tool calls it; slots only act as load-time defaults here. |
+| Changing slots at run time | `SlotManager API` | full | - | `modules/skottie/src/SlotManager.cpp:54` | The Android runtime and host hook test retain the builder's SlotManager. They edit five tracked types on a live animation. Host render jobs use authored defaults. |
 
 ## Markers
 
@@ -332,7 +332,7 @@ Category `marker`, 2 entries.
 
 | Name | Key | Support | Logged | Source | Note |
 |---|---|---|---|---|---|
-| Composition markers | `markers[]: cm, tm, dr` | none | no | `modules/skottie/src/Skottie.cpp:195` | Markers are only forwarded to a MarkerObserver and never affect rendering. This project installs no observer, so they are skipped before any validation (verified: no log even for a malformed marker). With an observer, a bad entry would log warning 'Ignoring unexpected marker.' |
+| Composition markers | `markers[]: cm, tm, dr` | full | - | `modules/skottie/src/Skottie.cpp:195` | The Android runtime and host hook test collect composition markers in document order through MarkerObserver. Host render jobs omit the observer. Markers have no pixel effect. |
 | Layer markers | `(per-layer marker keys)` | none | no | `modules/skottie/src/Layer.cpp` | No layer-level marker key is read (grep). |
 
 ## Expressions
@@ -413,7 +413,7 @@ These are the silent cases most likely to bite: nothing appears in the log, and 
 - **Polystar roundness (`is`/`os`) is ignored**; stars and polygons always have sharp corners.
 - **A gradient without `g.p` makes its shape disappear**, with no log entry.
 - **Fill rule: only `r: 1` is non-zero.** Any other value, including 0, is even-odd.
-- **`cl`/`ct` (collapse transformations), `mb` (motion blur) and markers have no effect.**
+- **`cl`/`ct` (collapse transformations), `mb` (motion blur) and markers have no pixel effect.**
 - **Split position must be written as `p: {"s": true, "x": ..., "y": ...}`.** Top-level `px`/`py` are not read.
 - **A track matte source stays visible unless it has `td: 1` or `hd: true`.**
 - **A mask used as a text path still masks the layer** unless its mode is `"n"`.

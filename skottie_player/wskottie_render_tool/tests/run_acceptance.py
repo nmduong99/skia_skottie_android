@@ -5,6 +5,7 @@
         [--tool <wmotion-render>]      default: $WMOTION_RENDER, then the build script's dist/
         [--ndk <Android NDK>]          builds the Android library and compares its exports (20)
         [--clean-image <image>]        runs the executable in that container image (19)
+        [--runtime-hooks-test <path>]  H35A test built in the host GN tree by default
         [--keep]                       keep the scratch directory
 
 Prints one line per check: PASS, FAIL or NOT-RUN. A check whose prerequisite is missing is
@@ -16,6 +17,7 @@ import argparse
 import hashlib
 import os
 import platform
+import subprocess
 import sys
 import traceback
 
@@ -59,10 +61,21 @@ def headless(ctx, results):
     return "%s; no GL, EGL, Vulkan, X11, Wayland or fontconfig library is linked" % hidden
 
 
+def runtime_hooks(ctx):
+    test = os.path.abspath(ctx.options.runtime_hooks_test)
+    if not os.path.isfile(test):
+        raise h.NotRun("build the wmotion-runtime-hooks-test target or pass --runtime-hooks-test")
+    result = subprocess.run([test], cwd=h.ROOT, env=ctx.tool.env, capture_output=True, text=True)
+    h.expect(result.returncode == 0, result.stderr.strip() or "runtime hook test failed")
+    return result.stdout.strip()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tool", default=os.environ.get("WMOTION_RENDER", h.DEFAULT_TOOL))
+    parser.add_argument("--runtime-hooks-test", default=os.path.join(
+        h.ROOT, "out/wskottie_render_tool/linux-x64/wmotion-runtime-hooks-test"))
     parser.add_argument("--ndk")
     parser.add_argument("--clean-image", dest="clean_image")
     parser.add_argument("--keep", action="store_true")
@@ -105,6 +118,9 @@ def main():
             status, detail = run_one(function, ctx)
             rules.append(status)
             print("%-7s H26   %s: %s" % (status, title, detail))
+        status, detail = run_one(runtime_hooks, ctx)
+        rules.append(status)
+        print("%-7s H35A  Runtime hooks: %s" % (status, detail))
     finally:
         if options.keep:
             print("\nscratch directory kept: %s" % workspace.root)

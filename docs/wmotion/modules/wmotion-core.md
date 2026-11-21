@@ -13,6 +13,7 @@ measures what the device does. Nothing here knows about JNI, GL, files, jobs or 
 |---|---|
 | `Log.h/.cpp` | `LogSink` interface (`onSkottie`, `onRuntime`, `runtimef`) and the Skottie logger adapter |
 | `Resources.h/.cpp` | Font manager (custom empty FreeType), codec registration, `Resources` registry, live image slots, `RuntimeResourceProvider`, optional `ResourceLookupListener` |
+| `RuntimeHooks.h/.cpp` | Per-animation SlotManager, typed live edits and composition marker collection. [API](../contracts/H35A-runtime-hooks.md) |
 | `LayerObserver.h/.cpp` | Editable handles per layer name, kind letters, duplicate-name report |
 | `TextMeasure.h/.cpp` | `MeasureText`: the shaping call behind `nMeasureText` and `measure` |
 | `AnimationBuilder.h/.cpp` | `BuildAnimation`: the one configuration of `skottie::Animation::Builder` |

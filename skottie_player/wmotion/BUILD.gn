@@ -24,6 +24,7 @@ skia_shared_library("libskottie_android") {
     "../SkottiePlayer/SkottieRuntimeEdits.cpp",
     "../SkottiePlayer/SkottieRuntimeInternal.h",
     "../SkottiePlayer/SkottieRuntimeJni.cpp",
+    "../SkottiePlayer/SkottieRuntimeHooks.cpp",
 
     # Legacy surface, unchanged: com.dw.skottie.gl.SkottieNative
     "../SkottiePlayer/DwImageResourcesProvider.cpp",

@@ -240,7 +240,7 @@ def check_19_packaging(ctx):
     return summary + "; runs on a clean %s" % ctx.options.clean_image
 
 
-def check_20_android_untouched(ctx):
+def check_20_android_exports(ctx):
     if not ctx.options.ndk:
         raise h.NotRun("needs --ndk <path> to build the Android library and list its exports")
     build = os.path.join(h.ROOT, "skottie_player", "wmotion", "build.py")
@@ -276,5 +276,5 @@ CHECKS = [
     (17, "Bad input", check_17_bad_input),
     (18, "Measure agrees with render", check_18_measure_agrees),
     (19, "Packaging", check_19_packaging),
-    (20, "Android untouched", check_20_android_untouched),
+    (20, "Android ABI exports", check_20_android_exports),
 ]

@@ -68,3 +68,8 @@ On 2026-11-20 Foundation requested a producer amendment to the v1 host contract.
 `frames` and report number rules now specify binary64 timestamps and labels derived from
 Skottie's sampled position. The manifest records both hashes for the amended README.
 The Foundation coordinator owns adoption of the corresponding contract patch.
+
+## H35A runtime hooks
+
+Foundation handoff `8477b7f` adds seven JNI functions and assigns Kotlin declarations to the consumer.
+The historical capture above retains the original requirements. [Producer extension and hook decisions](H35A-runtime-hooks.md).

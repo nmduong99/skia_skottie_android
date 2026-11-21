@@ -18,6 +18,8 @@ skia_source_set("wmotion_core") {
     "Log.h",
     "Resources.cpp",
     "Resources.h",
+    "RuntimeHooks.cpp",
+    "RuntimeHooks.h",
     "TextMeasure.cpp",
     "TextMeasure.h",
   ]

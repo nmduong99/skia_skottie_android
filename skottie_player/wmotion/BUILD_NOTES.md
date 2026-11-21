@@ -6,13 +6,13 @@ Implements `docs/wmotion/contracts/skottie-native-runtime.md` (v1) from HDD-Foun
 
 | Path | Role |
 |---|---|
-| `../SkottiePlayer/SkottieRuntime.cpp` | New JNI class `com.dw.skottie.gl.SkottieRuntimeNative` (22 functions) |
+| `../SkottiePlayer/SkottieRuntime.cpp` | Baseline JNI class `com.dw.skottie.gl.SkottieRuntimeNative` (22 original functions across the runtime sources) |
 | `../SkottiePlayer/glSkottie.cpp` | Legacy `com.dw.skottie.gl.SkottieNative` (8 functions), unchanged, linked into the same library |
 | `BUILD.gn` | The fork's own GN root target, `//skottie_player/wmotion:libskottie_android` |
 | `exports.map` | Linker version script: only `Java_*` is exported |
 | `build.py` | Sync (optional), generate, build, strip and check every ABI |
 | `args/<abi>.gn` | The GN arguments used per ABI (written by `build.py`; NDK path omitted) |
-| `SkottieRuntimeNative.kt` | Kotlin declaration, copied verbatim from the contract |
+| `../SkottiePlayer/SkottieRuntimeHooks.cpp` | Seven H35A extensions. Foundation owns Kotlin. [Declarations](../../docs/wmotion/contracts/H35A-runtime-hooks.md) |
 | `dist/<abi>/libskottie_android.so` | Stripped output (git-ignored) |
 
 Unstripped libraries for symbolization stay in `out/wmotion/<abi>/libskottie_android.so`.

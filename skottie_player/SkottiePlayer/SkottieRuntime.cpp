@@ -303,9 +303,11 @@ JNIEXPORT jlong JNICALL RT(nCreateAnimation)(JNIEnv* env, jobject, jlong engineH
         animation->fResources = sk_ref_sp(reinterpret_cast<Resources*>(resourcesHandle));
     }
 
+    animation->fHooks = sk_make_sp<wmotion::RuntimeHooks>();
     animation->fAnimation = wmotion::BuildAnimation(static_cast<const char*>(data->data()),
                                                     data->size(), animation->fResources,
-                                                    animation->fLog, animation->fObserver);
+                                                    animation->fLog, animation->fObserver,
+                                                    nullptr, animation->fHooks);
     if (!animation->fAnimation) {
         global_log()->add("nCreateAnimation: the document could not be built");
         const std::string details = animation->fLog->take();

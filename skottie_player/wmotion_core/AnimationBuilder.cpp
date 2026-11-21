@@ -11,7 +11,8 @@ sk_sp<skottie::Animation> BuildAnimation(const char json[], size_t size,
                                          sk_sp<Resources> resources,
                                          sk_sp<LogSink> log,
                                          sk_sp<LayerObserver> observer,
-                                         ResourceLookupListener* listener) {
+                                         ResourceLookupListener* listener,
+                                         sk_sp<RuntimeHooks> hooks) {
     RegisterCodecsOnce();
 
     sk_sp<skresources::ResourceProvider> provider;
@@ -22,12 +23,15 @@ sk_sp<skottie::Animation> BuildAnimation(const char json[], size_t size,
                 nullptr, skresources::ImageDecodeStrategy::kPreDecode, FontManager());
     }
 
-    return skottie::Animation::Builder()
+    skottie::Animation::Builder builder;
+    auto animation = builder.setMarkerObserver(hooks)
             .setResourceProvider(std::move(provider))
             .setTextShapingFactory(sk_make_sp<SkShapers::HarfbuzzFactory>())
             .setPropertyObserver(std::move(observer))
             .setLogger(sk_make_sp<SkottieLogger>(std::move(log)))
             .make(json, size);
+    if (animation && hooks) hooks->attach(*animation, builder.getSlotManager());
+    return animation;
 }
 
 }  // namespace wmotion

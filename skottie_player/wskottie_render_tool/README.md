@@ -9,6 +9,7 @@ python3 skottie_player/wskottie_render_tool/build.py            # add --sync on 
 dist/linux-x64/cpu/wmotion-render version
 dist/linux-x64/cpu/wmotion-render render  --job job.json --out out/
 dist/linux-x64/cpu/wmotion-render measure --job job.json --out out/
+third_party/ninja/ninja -C out/wskottie_render_tool/linux-x64 wmotion-runtime-hooks-test
 python3 skottie_player/wskottie_render_tool/tests/run_acceptance.py --ndk <Android NDK>
 ```
 

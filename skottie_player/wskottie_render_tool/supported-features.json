@@ -1977,19 +1977,19 @@
       "category": "slot",
       "name": "Changing slots at run time",
       "key": "SlotManager API",
-      "support": "none",
-      "logged": false,
+      "support": "full",
+      "logged": null,
       "source": "modules/skottie/src/SlotManager.cpp:54",
-      "note": "Skottie exposes Animation::Builder::getSlotManager(), but nothing under skottie_player/wmotion_core or the render tool calls it; slots only act as load-time defaults here."
+      "note": "The Android runtime and host hook test retain the builder's SlotManager. They edit five tracked types on a live animation. Host render jobs use authored defaults."
     },
     {
       "category": "marker",
       "name": "Composition markers",
       "key": "markers[]: cm, tm, dr",
-      "support": "none",
-      "logged": false,
+      "support": "full",
+      "logged": null,
       "source": "modules/skottie/src/Skottie.cpp:195",
-      "note": "Markers are only forwarded to a MarkerObserver and never affect rendering. This project installs no observer, so they are skipped before any validation (verified: no log even for a malformed marker). With an observer, a bad entry would log warning 'Ignoring unexpected marker.'"
+      "note": "The Android runtime and host hook test collect composition markers in document order through MarkerObserver. Host render jobs omit the observer. Markers have no pixel effect."
     },
     {
       "category": "marker",

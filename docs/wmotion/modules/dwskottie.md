@@ -6,7 +6,7 @@ Included Android library; consumers `:app` and `:democompose`. Source inspected 
 - Plugins: Android library, Kotlin Android, parcelize. Namespace `com.example.dwskottie`;
   code includes `com.dw.skottie` and `com.dw.skottie.gl`. debug/release, minify disabled.
 - Dependency scope: implementation AndroidX/Material/ExoPlayer; no `api` dependency declaration
-  observed. Does not compile the new `wmotion/SkottieRuntimeNative.kt` automatically.
+  observed. Foundation owns the modern runtime Kotlin declarations.
 - `gl/`: current `SkottieGLSurfaceView` → `SkottieGLRenderer` → eight-function `SkottieNative`.
   State is playback progress/duration and native handles; actions load/play/pause/seek/release;
   completion is render-thread work. No comprehensive typed failure/event API is established.

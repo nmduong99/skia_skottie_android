@@ -15,6 +15,7 @@
 #include "skottie_player/wmotion_core/LayerObserver.h"
 #include "skottie_player/wmotion_core/Log.h"
 #include "skottie_player/wmotion_core/Resources.h"
+#include "skottie_player/wmotion_core/RuntimeHooks.h"
 
 #include <jni.h>
 
@@ -65,6 +66,7 @@ struct Animation {
     sk_sp<TextLogSink>            fLog;
     sk_sp<wmotion::LayerObserver> fObserver;
     sk_sp<skottie::Animation>     fAnimation;
+    sk_sp<wmotion::RuntimeHooks>  fHooks;
     sk_sp<SkSurface>              fInternalSurface;
     int                           fInternalWidth = 0;
     int                           fInternalHeight = 0;

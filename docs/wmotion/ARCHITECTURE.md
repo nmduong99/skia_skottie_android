@@ -14,7 +14,7 @@ Current Gradle settings: skottie_player/SkottieAndroid/
 
 Native products, shared structure retained through the paired m160 upgrade (m151 reference a46b40d2b3):
   //skottie_player/wmotion:libskottie_android            (Android, Ganesh GL)
-    -> SkottieRuntime*.cpp (22 JNI functions) + glSkottie.cpp (8 legacy functions)
+    -> SkottieRuntime*.cpp (29 JNI functions) + glSkottie.cpp (8 legacy functions)
     -> //skottie_player/wmotion_core
   //skottie_player/wskottie_render_tool:wmotion_render   (Linux x86_64, CPU raster)
     -> src/ (job, render loop, numbers, sheets, report, measure)
@@ -38,12 +38,12 @@ exist once, in `wmotion_core`; both products compile it. See [wmotion-core](modu
 | Demo launcher `com.dw.skottieandroid.MainActivity` | `:app` | Frame rendered by the GL owner; an Activity launch is not playback evidence |
 | Demo launcher `com.bstech.democompose.MainActivity` | `:democompose` | Pick/parse/replace input reaches rendered output |
 | Eight `SkottieNative` JNI calls | Legacy native GL adapter | Drawing and resource release on caller's GL context |
-| 22 `SkottieRuntimeNative` JNI calls | Runtime at selected baseline | Documented result/log, drawing flush/submit, or terminal resource action |
+| 29 `SkottieRuntimeNative` JNI calls | Runtime at selected baseline | Documented result/log, drawing flush/submit, or terminal resource action |
 | `wmotion-render` `version`, `render`, `measure` | Host process | Exit code plus completed contract outputs |
 
 No Service/Receiver/Provider/deep-link component appears in the four overlay source manifests.
 Merged manifests were not built. Old Java `SkottieRunner`/`SkottieAnimation` expose another JNI
-surface; do not assume the modern 30-symbol library implements it.
+surface; do not assume the modern JNI library implements it.
 
 ## State ownership
 

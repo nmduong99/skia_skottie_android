@@ -12,11 +12,11 @@ three ABIs before and after the shared-core extraction.
 - `SkottiePlayer/SkottieRuntime.cpp`: engine, resource registration, animation and draw JNI.
 - `SkottiePlayer/SkottieRuntimeEdits.cpp`: layer edits, `nMeasureText`, `nTakeLog` JNI.
 - `SkottiePlayer/SkottieRuntimeJni.cpp`, `SkottieRuntimeInternal.h`: Java string conversion, the
-  flat-text log sink behind `nTakeLog`, engine/animation records. 22 runtime JNI methods in all.
+  flat-text log sink behind `nTakeLog`, engine/animation records. 22 baseline runtime JNI methods.
 - `wmotion_core/`: lookup, observer, measurement and builder code shared with the host tool.
 - `SkottiePlayer/glSkottie.cpp` plus resource provider/json11: eight legacy GL JNI methods.
-- `wmotion/SkottieRuntimeNative.kt`: contract declaration delivered to consumers, not automatically
-  a compiled source of the in-repo Gradle `:DwSkottie` module.
+- `SkottiePlayer/SkottieRuntimeHooks.cpp`: seven additive slot/marker methods. Foundation owns
+  Kotlin declarations. [H35A signatures, semantics and inventory](../contracts/H35A-runtime-hooks.md).
 
 ## Public boundary
 

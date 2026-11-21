@@ -56,6 +56,9 @@ def stage_payload(stage, commit, host, android, acceptance=None):
     for name in ("NotoSerif-Regular.ttf", "OFL.txt"):
         sources["samples/fonts/" + name] = f"{TOOL}/tests/fixtures/fonts/{name}"
     sources["samples/skottie-native-runtime-sample.json"] = f"{CONTRACT}/samples/skottie-native-runtime-sample.json"
+    hook_fixture = f"{TOOL}/tests/fixtures/runtime-hooks.json"
+    if git("ls-tree", "--name-only", commit, "--", hook_fixture).strip():
+        sources["samples/runtime-hooks.json"] = hook_fixture
     if acceptance is not None:
         copy(acceptance, "acceptance-results.txt")
         del sources["acceptance-results.txt"]

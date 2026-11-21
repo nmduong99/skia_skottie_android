@@ -116,3 +116,19 @@ skia_executable(_target) {
     "//modules/skunicode",
   ]
 }
+
+# Exercises the same builder, property observer, registries and hook calls as JNI on CPU.
+skia_executable("wmotion_runtime_hooks_test") {
+  output_name = "wmotion-runtime-hooks-test"
+  check_includes = false
+  sources = [
+    "src/HostLog.cpp",
+    "tests/RuntimeHooksTest.cpp",
+  ]
+  configs = [ "//:skia_private" ]
+  deps = [
+    "../wmotion_core",
+    "//:skia",
+    "//modules/skottie",
+  ]
+}
