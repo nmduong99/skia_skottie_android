@@ -279,3 +279,7 @@ Published local CPU release `m160-20261121-01` from `3d55b3e317` on main. Verifi
 ABIs, 30 prior plus seven new exports, alignment, fixed-time live-edit pixels and all 28 payload
 hashes. Six regression jobs matched H26. Acceptance 30 passed, zero failed, AC-19 deferred.
 Foundation owns adoption and H35A device checks. [Result and signatures](delivery/releases/m160-20261121-01/H35A-RESULT.md).
+
+## 2026-11-22 — H40 runtime API delivery
+
+Published `m160-20261122-01` from `3afc3e02da` with five new JNI calls, host live edits, guarded DstOver highlights, underline and karaoke. All 70 regression PNGs matched. 35 checks passed, AC-19 deferred. Standalone EGL/JNI probes passed on SM-G988B and SM-A115F. [Result, timing samples and lock hashes](delivery/releases/m160-20261122-01/H40-RESULT.md).

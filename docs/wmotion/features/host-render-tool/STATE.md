@@ -1,6 +1,7 @@
 # Host tool current state
 
-- Recommended Foundation CPU release [m160-20261121-01](../../delivery/releases/m160-20261121-01/H35A-RESULT.md)
+- Recommended H40 CPU release [m160-20261122-01](../../delivery/releases/m160-20261122-01/H40-RESULT.md) adds slot jobs, marker reports, explicit character fallback and decorators. 35 passed, 0 failed, AC-19 deferred. Six jobs preserved all 70 PNGs.
+- Previous Foundation CPU release [m160-20261121-01](../../delivery/releases/m160-20261121-01/H35A-RESULT.md)
   builds host and Android at `3d55b3e317`. Host hook tests cover all five slot types, fixed-time pixel
   changes and marker metadata. Acceptance recorded 30 passes, zero failures and AC-19 deferred.
   All six regression jobs match H26, including 70 PNGs. Earlier builds are documented below.

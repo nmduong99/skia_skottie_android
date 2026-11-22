@@ -2,7 +2,6 @@
 """Measure the CPU draw cost of text isolation and highlights with paired, rotating runs."""
 import argparse
 import json
-from pathlib import Path
 import statistics
 from types import SimpleNamespace
 
@@ -10,12 +9,16 @@ import checks_h40
 import harness as h
 
 
-def benchmark(tool, ws):
+def benchmark(tool, ws, text_only=False):
     doc, images = checks_h40.highlight_scene(SimpleNamespace(ws=ws))
     doc.update(w=720, h=1280, fr=30, ip=0, op=120)
     for layer in doc["layers"]:
         layer.update(ip=0, op=120)
     doc["layers"][1]["ks"] = {"s": {"k": [100 * 720/128, 100 * 1280/96]}}
+    if text_only:
+        doc["layers"] = doc["layers"][:1]
+        doc["assets"] = []
+        images = []
     jobs = {}
     for name, opacity, decorator in [
         ("underline100", 100, dict(name="underline", thickness=3)),
@@ -39,16 +42,17 @@ def benchmark(tool, ws):
             if round_id:
                 samples[name].append(row["drawMs"] / row["renderedFrames"])
         order = order[1:] + order[:1]
-    return dict(version=tool.version(), size=[720,1280], frames=120, unit="draw ms/frame",
+    return dict(version=tool.version(), background="clear" if text_only else "image", size=[720,1280], frames=120, unit="draw ms/frame",
                 samples=samples, median={name: statistics.median(v) for name,v in samples.items()})
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tool", default=h.DEFAULT_TOOL)
+    parser.add_argument("--text-only", action="store_true", help="measure with only the caption on the cleared surface")
     args = parser.parse_args()
     ws = h.Workspace()
     try:
-        print(json.dumps(benchmark(h.Tool(args.tool), ws), indent=2))
+        print(json.dumps(benchmark(h.Tool(args.tool), ws, args.text_only), indent=2))
     finally:
         ws.close()

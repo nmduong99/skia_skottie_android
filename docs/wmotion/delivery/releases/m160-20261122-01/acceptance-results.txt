@@ -1,0 +1,44 @@
+tool     /home/dw/DevSpace/RND/skia_skottie_android/skottie_player/wskottie_render_tool/dist/linux-x64/cpu/wmotion-render
+sha256   9e76585dba5f149d3bacd938b1ce67fdddabae2f8902dfa5951f95cc672a621a
+version  {"contract": 1, "skiaMilestone": 160, "forkCommit": "3afc3e02da6ef02dbd5e1527a56fd7002a51b4d6", "unicodeBackend": "icu", "backend": "cpu"}
+machine  Linux-7.0.0-28-generic-x86_64-with-glibc2.39, x86_64, Python 3.12.3
+
+PASS    AC-01 Version: commit 3afc3e02da6e, unicode icu
+PASS    AC-02 Headless: DISPLAY removed from the tool's environment; no GL, EGL, Vulkan, X11, Wayland or fontconfig library is linked
+PASS    AC-03 Load only: 1080x1920, 30 fps, 3.0 s, 90 frames, no images
+PASS    AC-04 Fonts: 4401 title pixels; measured 777x195 in the box, 2 lines, 0 missing glyphs
+PASS    AC-05 No system fonts: no title pixels, shapes drawn, 2 tool log entries for brand-regular
+PASS    AC-06 Images: picture upright at 2.0 s; without it the asset is missing and shapes still draw
+PASS    AC-07 Time: hidden at 0.0 s, arriving at 0.3 s, settled at 2.0 s
+PASS    AC-08 Determinism: 13 PNG files byte-identical, reports equal apart from timings (single worker)
+PASS    AC-09 Scale: 270x480, whole composition (mean difference from the reduced full frame 0.65/255)
+PASS    AC-10 Contact sheet: 12 frames on one 1120x1532 sheet, 20-pixel label strip; 30 frames continue on 3 sheets
+PASS    AC-11 Frame numbers: still span 0, moving frames above 0, loop 0.0000; non-looping fixture 0.0810
+PASS    AC-12 Coverage and bounds: scale 1: bounds [100, 60, 260, 180] coverage 0.1600; scale 0.5: bounds [100, 60, 260, 180] coverage 0.1600
+PASS    AC-13 Compiler documents: product-card 90 frames 8 layers; product-launch 270 frames 16 layers; collection 409 frames 20 layers; film-fashion 540 frames 35 layers
+PASS    AC-14 Mattes: picture inside product#clip in all 6 sampled frames that show it
+PASS    AC-15 Numbers only: 540 frame entries, no image files, render 336 ms
+PASS    AC-16 Unsupported content: expression: logged; unsupported effect: logged
+PASS    AC-17 Bad input: exit 1 for three bad documents, exit 2 for four bad jobs or outputs, no crash
+PASS    AC-18 Measure agrees with render: render [228, 160, 850, 240] inside measure (228.2, 160.0, 849.6, 240.0); only no-such-font fails
+NOT-RUN AC-19 Packaging: ldd lists only the C/C++ runtime (6 entries), needs glibc 2.38; the clean-container run needs --clean-image <image> and docker or podman
+PASS    AC-20 Android ABI exports: three ABIs build from this tree and export exactly the 42 baseline names; behavior on a device is owner evidence, not checked here
+
+PASS    RULE  Output directory: earlier frames and sheets removed, four unrelated files untouched
+PASS    RULE  Limits: 6 over-limit requests end with exit 2 and a report
+PASS    RULE  Strict job: 7 invalid jobs end with exit 2 and a report
+PASS    RULE  Text lines: line counts 1, 3, 2, 2, 2 for plain, newline, carriage return, both and wrapped text
+PASS    UPGRADE Document tracking: document tr=250 increases ABCD width by 63 pixels; measure API remains zero-tracking
+PASS    UPGRADE Color Overlay style: style 7 recolors at 100%, preserves alpha/bounds, and leaves pixels unchanged at 0%
+PASS    UPGRADE Zero-glyph runs: bidi controls shape to invisible content without errors or a crash
+PASS    H26   All frame labels: 240012 labels across frames 0..20000, six rates, exact and +1e-9 frame
+PASS    H26   Layer start pixels: 726 H23 labels/PNGs and 17 integer/fractional in-point boundary samples
+PASS    H26   Job number tokens: escaped keys, exponent/range, report precision and finite-number diagnostics
+PASS    H40   Slot jobs: all five typed edits before seek, invalid type and field rejected
+PASS    H40   Text ascent: four multiline pixel comparisons, with and without declared ascent
+PASS    H40   Fallback: Ahem primary preserved, explicit fallback supplies Vietnamese glyph in render and measure
+PASS    H40   Decorators and markers: markers, fixed underline and multiline karaoke at four out-of-order seeks
+PASS    H40   Highlight isolation: word/line DstOver on patterned image, glyph interiors intact, unisolated skip + log
+PASS    H35A  Runtime hooks: five live slots and both listings, one build, fixed-time CPU pixel readback
+
+35 passed, 0 failed, 1 not run

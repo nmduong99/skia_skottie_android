@@ -5,10 +5,9 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 ## Baseline and authority
 
-- Updated 2026-11-21. Recommended CPU release [m160-20261121-01](delivery/releases/m160-20261121-01/H35A-RESULT.md)
-  builds host and all three Android ABIs from `3d55b3e317`. Foundation H35B owns adoption and Kotlin declarations.
-- The primary checkout is on `main` at m160. It includes H17 (`a8dac51d5b`) and the optional GPU
-  evaluation. Foundation resolves the release through its own lock file.
+- Updated 2026-11-22. Recommended CPU release [m160-20261122-01](delivery/releases/m160-20261122-01/H40-RESULT.md)
+  builds host and all three Android ABIs from `3afc3e02da` on `h40/runtime-api-completion`,
+  based on main at `2cfd5a62fc`. Foundation owns adoption, its lock and Kotlin declarations.
 - Upstream pin: `90f942bba5b7b919aedfa3ea05dcfe9c571325b1`, milestone 160. Merged with no conflicts.
   `origin` is the fork; `upstream` is `https://skia.googlesource.com/skia.git`.
 - Retained m151 references: upstream `76941bbcaf`, fork reference commit `bad97296f9`, original host
@@ -29,8 +28,8 @@ Replace stale facts; chronology belongs in `SESSION_LOG.md`.
 
 | Track | Current truth | Next gate |
 |---|---|---|
-| Android native runtime v1 + H35A | Three ABIs, 30 prior exports plus seven live slot/marker calls, 16 KB alignment | Foundation H35B lock, Kotlin declarations and device validation |
-| Host CPU render tool | H35A host checks including fixed-time slot pixel reads and AC-20. 30 passed, zero failed, AC-19 deferred | Continue foundation-driven fixes/extensions on `main`; [backlog](features/host-render-tool/TASKS.md) distinguishes packaging and device evidence |
+| Android native runtime v1 + H40 | Three ABIs, all 37 prior JNI exports plus five, 16 KB alignment, standalone EGL probes passed on SM-G988B and SM-A115F | Foundation lock and app-level acceptance |
+| Host CPU render tool | 35 passed, zero failed, AC-19 deferred. Full slot jobs, marker reports and explicit font fallback. 70/70 identical regression PNGs | Foundation checker adoption and clean-distribution gate |
 | Paired Skia upgrade | Merged into main after owner accepted consumer output; source/host review complete | [Consumer acceptance and remaining gates](delivery/SKIA_M160_CONSUMER_REVIEW.md) |
 | GPU host evaluation | P3.1/P3.2 complete locally: 27 GPU checks pass, 117 paired jobs/1,128 PNG pairs; clean source `811cc955eb` | P3.3 consumer/adoption review; recommend CPU default and selective optional GPU. [Evidence](delivery/HOST_GPU_P1000_EVALUATION.md) |
 | Android Gradle demos | Four modules unchanged; build health not established | Narrow build/device evidence if changed |
@@ -61,7 +60,7 @@ Timing samples and artifact identities are versioned. [Slice record](delivery/HO
 
 | ID | Fact / impact | Next evidence |
 |---|---|---|
-| G4 | Android device checks after extraction/H1 and m160 have not run in this fork | Device tests with the new libraries |
+| G4 | Full extraction/H1 device suite remains open after H40’s focused two-device JNI probes | Device tests with the new libraries |
 | G6 | Host needs glibc 2.38; only run on Mint 22.3 | Owner-deferred AC-19 on Debian/server or clean container |
 | G8 | Foundation contract at `8477b7f` reports prior arm64 M-N1 passed on SM-G988B. H13 covered 16 ARMv7 construct readbacks. H35A library/device parity is open | Foundation device tests on the H35A lock |
 | G9 | Noto Serif 2.004 fixture may differ from a phone's system font | Compare with exactly the same font bytes |
@@ -69,7 +68,9 @@ Timing samples and artifact identities are versioned. [Slice record](delivery/HO
 
 ## Verified evidence
 
-H35A source `3d55b3e317`: all 28 release payloads verified, five live slot types and composition
+H40 source `3afc3e02da`: verified 28 payloads, source scope, JNI descriptors, ABI alignment, six jobs and two device probes. [Handoff and benchmark](delivery/releases/m160-20261122-01/H40-RESULT.md).
+
+Historical H35A source `3d55b3e317`: all 28 release payloads verified, five live slot types and composition
 markers verified on CPU. All six regression jobs matched H26, including 70 PNGs.
 [Manifest and handoff](delivery/releases/m160-20261121-01/H35A-RESULT.md).
 

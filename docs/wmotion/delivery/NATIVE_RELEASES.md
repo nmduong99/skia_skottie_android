@@ -24,7 +24,10 @@ From inside the directory named by the release ID:
 | `samples/` | Six contract jobs with documents, images, pinned Noto Serif font and OFL license under `fonts/`, plus the native runtime sample |
 | `SUPPORTED_FEATURES.md`, `supported-features.json`, `acceptance-results.txt` | Feature inventory and producer checks (historical checks in the first release) |
 
-The recommended H35A release builds the CPU host and three Android ABIs from `3d55b3e317`.
+The recommended H40 release builds the CPU host and three ABIs from `3afc3e02da`.
+[H40 coordinator note, declarations and lock hashes](releases/m160-20261122-01/H40-RESULT.md).
+
+The previous H35A release builds the CPU host and three Android ABIs from `3d55b3e317`.
 Its bundle includes the sid template at `samples/runtime-hooks.json`.
 [H35B signatures, hashes and verification](releases/m160-20261121-01/H35A-RESULT.md).
 
