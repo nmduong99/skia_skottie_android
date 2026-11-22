@@ -30,7 +30,6 @@ skia_shared_library("libskottie_android") {
     "../SkottiePlayer/DwImageResourcesProvider.cpp",
     "../SkottiePlayer/DwImageResourcesProvider.h",
     "../SkottiePlayer/glSkottie.cpp",
-    "../SkottiePlayer/json11.cpp",
     "../SkottiePlayer/json11.hpp",
     "../SkottiePlayer/logger.h",
   ]

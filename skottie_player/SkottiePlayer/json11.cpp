@@ -709,6 +709,9 @@ namespace json11 {
 						if (ch != ':')
 							return fail("expected ':' in object, got " + esc(ch));
 
+						if (strategy == JsonParse::UNIQUE_KEYS && data.count(key))
+							return fail("duplicate object key");
+
 						data[std::move(key)] = parse_json(depth + 1);
 						if (failed)
 							return Json();

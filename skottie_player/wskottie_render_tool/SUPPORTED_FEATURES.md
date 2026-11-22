@@ -19,8 +19,8 @@ How to read the columns:
   so it shows up in the render report's `log` array with `source: "skottie"`; the Note quotes the message.
   `no` means the construct is dropped or altered silently. `-` is used for `full` rows.
 - Statements about "this project" refer to how `skottie_player/wmotion_core/AnimationBuilder.cpp` configures
-  Skottie: a resource provider, HarfBuzz text shaping, a property observer and a logger are installed. Android also collects
-  markers and retains the slot manager. The builder uses its default font manager setting.
+  Skottie: a resource provider, HarfBuzz text shaping, a property observer and a logger are installed. Both products collect
+  markers and retain the slot manager. The [H40 contract](../../docs/wmotion/contracts/H40-runtime-api.md) specifies character fallback and slot decorators.
 
 ## Layer types and layer flags
 
@@ -252,7 +252,7 @@ Category `text`, 35 entries.
 |---|---|---|---|---|---|
 | Font declaration | `fonts.list[]: fName, fFamily, fStyle, fPath, ascent` | full | - | `modules/skottie/src/layers/TextLayer.cpp:182` | `fName`, `fFamily` (non-empty) and `fStyle` are required, else error 'Invalid font.' Text documents refer to the font by `fName` through `f`. `ascent` positions the first baseline. |
 | Font loaded through the ResourceProvider | `fName / fPath -> loadTypeface` | full | - | `modules/skottie/src/layers/TextLayer.cpp:265` | First choice: ResourceProvider::loadTypeface(fName, fPath). In this project that means a font registered under `fName` in the job, or a data URI in `fPath`. |
-| System font fallback by family and style | `fFamily / fStyle -> SkFontMgr` | partial | yes | `modules/skottie/src/layers/TextLayer.cpp:275` | Skottie can match fFamily/fStyle through an SkFontMgr, but this project's builder (skottie_player/wmotion_core/AnimationBuilder.cpp) sets none. An unregistered font logs error 'Could not load typeface for %s|%s because no SkFontMgr provided.' and later warning "Missing %zu glyphs for '%s'."; no glyphs are drawn. Verified with wmotion-render. |
+| System font fallback by family and style | `fFamily / fStyle -> SkFontMgr` | partial | yes | `modules/skottie/src/layers/TextLayer.cpp:275` | Primary faces resolve by registered name or embedded data. Missing glyphs can use Android system fonts or files explicitly marked fallback in a host job. Family lookup alone does not supply a missing primary. |
 | Unknown font name in a text document | `t.d.k[].s.f not in fonts.list` | none | yes | `modules/skottie/src/text/TextValue.cpp:48` | Logs error 'Unknown font: "%s".' followed by 'Could not parse keyframed property.'; the layer shows no text. Verified with wmotion-render. |
 | Variable font axes | `fonts.list[].fVariation: {"wght": 700, ...}` | full | - | `modules/skottie/src/layers/TextLayer.cpp:116` | Four-character axis tags with numeric values, applied to the resolved typeface. |
 | Glyph-path fonts | `chars[] (ch, fFamily, style, w, data.shapes)` | full | - | `modules/skottie/src/layers/TextLayer.cpp:311` | Builds a custom typeface from static paths. Used only for fonts that could not be resolved natively (kPreferEmbeddedFonts is not set here), unless a composition glyph is present. `ch` must be a single code point up to U+FFFF; errors log 'Invalid glyph.' or 'Font not found (%s, %s).' |
@@ -324,7 +324,7 @@ Category `slot`, 9 entries.
 | Text slot | `sid on t.d` | full | - | `modules/skottie/src/Skottie.cpp:258` | Tracked in SlotManager (setTextSlot). |
 | Slots of other property types | `sid on a path, gradient or 3D vector property` | partial | no | `modules/skottie/src/SlotManager.cpp:180` | Load-time substitution still happens, but SlotManager has no setter for these types, so they cannot be changed afterwards. |
 | Unresolved slot id | `sid without slots / sid not in slots` | none | yes | `modules/skottie/src/animator/Animator.cpp:64` | Logs warning 'Slotid found but no slots were found in the json. Using default values.' or "Specified slotID not found in 'slots'. Using default values." and keeps the property's own value. For image assets the text ends in 'Using default asset.' Verified with wmotion-render. |
-| Changing slots at run time | `SlotManager API` | full | - | `modules/skottie/src/SlotManager.cpp:54` | The Android runtime and host hook test retain the builder's SlotManager. They edit five tracked types on a live animation. Host render jobs use authored defaults. |
+| Changing slots at run time | `SlotManager API` | full | - | `modules/skottie/src/SlotManager.cpp:54` | JNI and host render jobs share live setters for the five tracked types, including full text patches and decorators. Android can read all five types. |
 
 ## Markers
 

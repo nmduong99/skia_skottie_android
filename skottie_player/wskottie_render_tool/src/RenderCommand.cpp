@@ -88,10 +88,18 @@ struct RenderProfile {
 
 class FrameRenderer {
 public:
-    FrameRenderer(sk_sp<skottie::Animation> animation, RenderSurface& surface,
-                  const SkImageInfo& info, SkColor background, RenderProfile& profile)
-            : fAnimation(std::move(animation)), fSurface(surface), fBackground(background)
-            , fDestination(SkRect::MakeWH(info.width(), info.height())), fProfile(profile) {}
+    FrameRenderer(sk_sp<skottie::Animation> animation,
+                  wmotion::RuntimeHooks& hooks,
+                  RenderSurface& surface,
+                  const SkImageInfo& info,
+                  SkColor background,
+                  RenderProfile& profile)
+            : fHooks(hooks)
+            , fAnimation(std::move(animation))
+            , fSurface(surface)
+            , fBackground(background)
+            , fDestination(SkRect::MakeWH(info.width(), info.height()))
+            , fProfile(profile) {}
 
     bool initialize(std::string* error) {
         fSurface.canvas()->clear(fBackground);
@@ -106,6 +114,7 @@ public:
         auto started = Clock::now();
         SkCanvas* canvas = fSurface.canvas();
         canvas->clear(fBackground);
+        fHooks.setTime(timeSeconds);
         fAnimation->seekFrameTime(timeSeconds);
         {
             SkAutoCanvasRestore restore(canvas, true);
@@ -120,6 +129,7 @@ public:
     }
     uint32_t backgroundPixel() const { return fBackgroundPixel; }
 private:
+    wmotion::RuntimeHooks& fHooks;
     const sk_sp<skottie::Animation> fAnimation;
     RenderSurface& fSurface;
     const SkColor fBackground;
@@ -239,9 +249,10 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
     LookupRecorder lookups;
     const DocumentScan scan = ScanDocument(document.data(), document.size());
     sk_sp<skottie::Animation> animation;
+    auto hooks = sk_make_sp<wmotion::RuntimeHooks>();
     if (scan.fIsObject) {
-        animation = wmotion::BuildAnimation(document.data(), document.size(), resources, log,
-                                            observer, &lookups);
+        animation = wmotion::BuildAnimation(
+                document.data(), document.size(), resources, log, observer, &lookups, hooks);
     }
     DescribeResources(scan, job, registeredSizes, lookups, log.get(), &report);
     report.fLoadMs = ms_since(started);
@@ -267,6 +278,17 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
         return finish(kExitDocument);
     }
 
+    report.fMarkers = hooks->listMarkers();
+    for (const auto& slot : job.fSlots) {
+        const auto& type = slot["type"].string_value();
+        const auto& id = slot["id"].string_value();
+        if (!hooks->setValue(
+                    type, SkString(id.data(), id.size()), slot["value"], resources.get())) {
+            report.fError = "invalid " + type + " slot edit for '" + id + "'";
+            fprintf(stderr, "wmotion-render: %s\n", report.fError.c_str());
+            return finish(kExitUsage);
+        }
+    }
     const double frameRate = animation->fps();
     report.fHasDocumentFacts = true;
     report.fWidth = animation->size().width();
@@ -320,7 +342,7 @@ int RunRender(const std::string& jobPath, const std::string& outputDirectory) {
     surface = MakeRenderSurface(info, &error);
     if (!surface) return internalError();
     profile.fRenderer = surface->renderer();
-    FrameRenderer renderer(animation, *surface, info, job.fBackground, profile);
+    FrameRenderer renderer(animation, *hooks, *surface, info, job.fBackground, profile);
     if (!renderer.initialize(&error)) return internalError();
     profile.fSetupMs = ms_since(setupStarted);
     if (job.fWriteFrames && !MakeDirectory(JoinPath(outputDirectory, "frames"))) {

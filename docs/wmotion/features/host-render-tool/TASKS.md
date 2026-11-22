@@ -15,7 +15,7 @@ Foundation's `docs/features/motion-probe/TASKS.md` still records M-B2b as pendin
 Its M-N2 placeholder failures belong to the foundation generators; they reproduce on m151.
 
 Host handoff and the paired m160 main merge were accepted on 2026-11-18. No new host v2 work
-order was found in the current foundation contract: per-layer metrics, slot/edit jobs, reference
+order was found in the current foundation contract: per-layer metrics, reference
 comparison and long-running mode remain future scope. Add concrete consumer requests here when
 agreed; contract/schema extensions need explicit reconciliation with foundation.
 

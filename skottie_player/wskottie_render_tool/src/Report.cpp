@@ -117,6 +117,9 @@ std::string RenderReportJson(const ReportData& data) {
         json.null();
     }
 
+    json.key("markers");
+    json.encodedValue(data.fMarkers);
+
     json.key("log");
     json.beginArray(data.fLog.empty());
     for (const LogEntry& entry : data.fLog) {

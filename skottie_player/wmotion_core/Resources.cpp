@@ -48,6 +48,24 @@ bool LiveImageAsset::hasImage() {
     return fImage != nullptr;
 }
 
+std::optional<std::string> Resources::fontName(const SkTypeface* face) {
+    std::lock_guard<std::mutex> lock(fMutex);
+    for (const auto& [name, font] : fFonts) {
+        if (font.get() == face)
+            return name;
+    }
+    return std::nullopt;
+}
+
+std::optional<std::string> Resources::imageName(const skresources::ImageAsset* asset) {
+    std::lock_guard<std::mutex> lock(fMutex);
+    for (const auto& [id, slot] : fImages) {
+        if (slot.get() == asset)
+            return id;
+    }
+    return std::nullopt;
+}
+
 sk_sp<SkTypeface> Resources::font(const std::string& name) {
     std::lock_guard<std::mutex> lock(fMutex);
     auto it = fFonts.find(name);
@@ -92,6 +110,7 @@ sk_sp<skresources::ImageAsset> RuntimeResourceProvider::loadImageAsset(const cha
     }
     if (auto embedded = fDataUri->loadImageAsset(path, name, id)) {
         if (fListener) fListener->onImageLookup(key, ResourceSource::kEmbedded, embedded);
+        fEmbeddedNames[embedded.get()] = key;
         return embedded;
     }
     fLog->runtimef("missing image: asset id '%s' is not registered and has no embedded data",
@@ -99,6 +118,14 @@ sk_sp<skresources::ImageAsset> RuntimeResourceProvider::loadImageAsset(const cha
     if (fListener) fListener->onImageLookup(key, ResourceSource::kMissing, nullptr);
     // Bind to an empty slot so a later registration for this id shows up without a rebuild.
     return fResources->imageSlot(key);
+}
+
+std::optional<std::string> RuntimeResourceProvider::embeddedImageName(
+        const skresources::ImageAsset* asset) const {
+    auto it = fEmbeddedNames.find(asset);
+    if (it != fEmbeddedNames.end())
+        return it->second;
+    return std::nullopt;
 }
 
 sk_sp<SkTypeface> RuntimeResourceProvider::loadTypeface(const char name[], const char url[]) const {

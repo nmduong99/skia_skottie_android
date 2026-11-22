@@ -1521,7 +1521,7 @@
       "support": "partial",
       "logged": true,
       "source": "modules/skottie/src/layers/TextLayer.cpp:275",
-      "note": "Skottie can match fFamily/fStyle through an SkFontMgr, but this project's builder (skottie_player/wmotion_core/AnimationBuilder.cpp) sets none. An unregistered font logs error 'Could not load typeface for %s|%s because no SkFontMgr provided.' and later warning \"Missing %zu glyphs for '%s'.\"; no glyphs are drawn. Verified with wmotion-render."
+      "note": "Primary faces resolve by registered name or embedded data. Missing glyphs can use Android system fonts or files explicitly marked fallback in a host job. Family lookup alone does not supply a missing primary."
     },
     {
       "category": "text",
@@ -1980,7 +1980,7 @@
       "support": "full",
       "logged": null,
       "source": "modules/skottie/src/SlotManager.cpp:54",
-      "note": "The Android runtime and host hook test retain the builder's SlotManager. They edit five tracked types on a live animation. Host render jobs use authored defaults."
+      "note": "JNI and host render jobs share live setters for the five tracked types, including full text patches and decorators. Android can read all five types."
     },
     {
       "category": "marker",

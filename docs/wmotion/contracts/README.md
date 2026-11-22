@@ -73,3 +73,7 @@ The Foundation coordinator owns adoption of the corresponding contract patch.
 
 Foundation handoff `8477b7f` adds seven JNI functions and assigns Kotlin declarations to the consumer.
 The historical capture above retains the original requirements. [Producer extension and hook decisions](H35A-runtime-hooks.md).
+
+## H40 producer extension
+
+Foundation order `304deb0` and the owner's isolated-highlight refinement authorize the [H40 extension](H40-runtime-api.md). This supersedes the slot-job deferral and bundled-only device fallback for H40 onwards. The original captured contracts retain their provenance.

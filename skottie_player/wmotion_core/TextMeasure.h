@@ -9,6 +9,7 @@
 #include "include/core/SkTypeface.h"
 
 #include <string>
+#include "include/core/SkFontMgr.h"
 
 namespace wmotion {
 
@@ -21,6 +22,8 @@ struct TextMeasureRequest {
     std::string fText;         // UTF-8; line breaks are normalized by MeasureText
     float       fFontSize = 0;
     float       fLineHeight = 0;
+    float fAscent = 0;
+    sk_sp<SkFontMgr> fFallback;
     float       fBoxWidth = 0;
     float       fBoxHeight = 0;
     int         fAlign = 0;    // 0 start, 1 end, 2 center; clamped

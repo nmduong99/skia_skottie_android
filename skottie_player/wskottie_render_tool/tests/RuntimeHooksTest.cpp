@@ -76,6 +76,60 @@ int main() {
     require(hooks->listMarkers() ==
                     R"([{"name":"cut \"A\" 🎬","startSeconds":0.5,"durationSeconds":0.5},{"name":"cut \"A\" 🎬","startSeconds":0,"durationSeconds":0}])",
             "marker order, duplicate names, escaping, timing from nonzero in-point and malformed entry");
+    auto read = [&](const char* kind, const char* id) {
+        return hooks->getValue(kind, SkString(id), resources.get());
+    };
+    using json11::Json;
+    require(read("color", "ink") == Json("#FFFF0000") && read("scalar", "opacity") == Json(100) &&
+                    read("vec2", "center") == Json(Json::array{20, 20}) &&
+                    read("image", "photo") == Json("original") && !read("text", "photo"),
+            "typed getters");
+    const auto initial = read("text", "caption");
+    require(initial && (*initial)["fontName"] == "serif" && (*initial)["ascent"] == -12,
+            "authored text value");
+    Json::object patch{
+            {"text", "Hi"},
+            {"fontSize", 18},
+            {"fontName", "blocks"},
+            {"fontFamily", "Ahem"},
+            {"minFontSize", 8},
+            {"maxFontSize", 24},
+            {"maxLines", 2},
+            {"lineHeight", 20},
+            {"lineShift", 1},
+            {"ascent", -12},
+            {"tracking", 50},
+            {"box", Json::array{2, 40, 110, 48}},
+            {"horizontalAlign", 2},
+            {"verticalAlign", 3},
+            {"resizePolicy", 2},
+            {"lineBreakPolicy", 0},
+            {"direction", 1},
+            {"capitalization", 1},
+            {"locale", "vi"},
+            {"fillColor", "#FE12ABCD"},
+            {"hasFill", true},
+            {"strokeColor", "#80214365"},
+            {"strokeWidth", 2},
+            {"hasStroke", true},
+            {"strokeJoin", 1},
+            {"paintOrder", 1},
+            {"decorator",
+             Json::object{{"name", "underline"}, {"color", "#FF112233"}, {"thickness", 1}}}};
+    const SkString caption("caption");
+    auto set = [&](const Json& v) { return hooks->setValue("text", caption, v, resources.get()); };
+    require(set(patch) && read("text", "caption") == Json(patch), "full text round trip");
+    require(!set(Json::object{{"text", "discard"}, {"strokeJoin", 4}}) &&
+                    read("text", "caption") == Json(patch),
+            "invalid patches are atomic");
+    require(set(Json::object{{"maxFontSize", 16}}) &&
+                    (*read("text", "caption"))["maxFontSize"] == 16,
+            "independent auto-size limit");
+    require(set(Json::object{{"hasFill", false}, {"hasStroke", false}}), "disable paints");
+    auto noPaint = lettering(frame(*animation));
+    require(std::all_of(noPaint.begin(), noPaint.end(), [](auto p) { return p == 0; }),
+            "hide painted text");
+    require(set(*initial) && read("text", "caption") == initial, "restore authored value");
     require(hooks->setVec2(SkString("center"), 22, 20) &&
                     frame(*animation).getColor(27, 20) == SK_ColorRED,
             "set before first draw");
@@ -95,6 +149,11 @@ int main() {
     require(hooks->setImage(SkString("photo"), "replacement", resources.get()) &&
                     frame(*animation).getColor(86, 22) == SK_ColorYELLOW,
             "live image rebinding");
+    require(read("image", "photo") == Json("replacement") &&
+                    read("color", "ink") == Json("#FF00FF00") &&
+                    read("scalar", "opacity") == Json(50) &&
+                    read("vec2", "center") == Json(Json::array{46, 20}),
+            "live getter readback");
     resources->imageSlot("replacement")->setImage(tile(SK_ColorCYAN));
     require(frame(*animation).getColor(86, 22) == SK_ColorCYAN, "rebound image remains live");
 

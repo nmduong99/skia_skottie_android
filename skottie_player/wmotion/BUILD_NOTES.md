@@ -105,3 +105,7 @@ ICU; that was not done here.
     scissor and all other state remain whatever Skia left; the caller sets those. Ganesh's
     cached vertex state is invalidated at the same point. The legacy `SkottieNative` surface
     (`glSkottie.cpp`) is unchanged and gives no such guarantee.
+
+## H40 runtime
+
+Character-only fallback uses the Android font manager and vendored Expat at API 24. Five additional JNI exports bring the total to 42. See the [H40 runtime contract](../../docs/wmotion/contracts/H40-runtime-api.md).

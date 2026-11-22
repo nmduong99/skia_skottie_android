@@ -91,4 +91,26 @@ JNIEXPORT jboolean JNICALL RT(nSetSlotText)(JNIEnv* env,
     return a->fHooks->setText(*id, edit, a->fResources.get());
 }
 
+JNIEXPORT jboolean JNICALL
+RT(nSetSlotTextValue)(JNIEnv* env, jobject, jlong handle, jstring sid, jstring patch) {
+    auto* a = reinterpret_cast<Animation*>(handle);
+    auto id = slotId(env, sid);
+    std::string bytes, error;
+    if (!a || !id || !to_utf8(env, patch, &bytes))
+        return JNI_FALSE;
+    auto value = json11::Json::parse(bytes, error, json11::UNIQUE_KEYS);
+    return error.empty() && a->fHooks->setValue("text", *id, value, a->fResources.get());
+}
+
+JNIEXPORT jstring JNICALL
+RT(nGetSlotValue)(JNIEnv* env, jobject, jlong handle, jstring type, jstring sid) {
+    auto* a = reinterpret_cast<Animation*>(handle);
+    auto id = slotId(env, sid);
+    std::string kind;
+    if (!a || !id || !to_utf8(env, type, &kind))
+        return nullptr;
+    auto value = a->fHooks->getValue(kind, *id, a->fResources.get());
+    return value ? to_jstring(env, value->dump()) : nullptr;
+}
+
 }  // extern "C"

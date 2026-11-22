@@ -10,6 +10,7 @@
 
 #include <string>
 #include <vector>
+#include "skottie_player/SkottiePlayer/json11.hpp"
 
 namespace wmr {
 
@@ -18,6 +19,7 @@ inline constexpr int kMaxOutputEdge = 4096;
 inline constexpr int kMaxFrames = 20000;
 
 struct FontEntry {
+    bool fFallback = false;
     std::string fName;
     std::string fFile;      // as written in the job
     std::string fPath;      // resolved against the job's directory
@@ -43,6 +45,8 @@ struct RenderJob {
     std::vector<FontEntry>  fFonts;
     std::vector<ImageEntry> fImages;
 
+    json11::Json::array fSlots;
+
     FrameSelection      fSelection = FrameSelection::kTimes;
     std::vector<double> fTimes;
     int                 fCount = 0;
@@ -63,6 +67,7 @@ struct MeasureItem {
     std::string fText;
     float       fFontSize = 0;
     float       fLineHeight = 0;
+    float fAscent = 0;
     float       fBoxWidth = 0;
     float       fBoxHeight = 0;
     int         fAlign = 0;

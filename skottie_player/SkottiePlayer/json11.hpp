@@ -74,7 +74,7 @@
 namespace json11 {
 
 	enum JsonParse {
-		STANDARD, COMMENTS
+		STANDARD, COMMENTS, UNIQUE_KEYS
 	};
 
 	class JsonValue;

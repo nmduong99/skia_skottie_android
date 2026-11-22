@@ -39,7 +39,7 @@ ES 2 style draw. It restores nothing else. Requested by the foundation's hand-of
 
 Resource mutations are serialized by the caller with construction/drawing. Image slots are live;
 borrowed textures remain caller-owned. Typeface lookup is registered `fName`, data URI, then none.
-Custom-empty FreeType + HarfBuzz + ICU is the selected baseline configuration, with no system fallback.
+H40 keeps that primary lookup and supplies Android system fonts for missing glyphs. The five new calls and opt-out are in the [H40 contract](../contracts/H40-runtime-api.md).
 
 ## Shared-core boundary
 

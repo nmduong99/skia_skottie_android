@@ -45,8 +45,7 @@ The script searches `bin/gn` or PATH and bundled Ninja or PATH.
 - Source of args: `COMMON_ARGS` in `build.py`; it rewrites tracked `args/<abi>.gn` excluding
   machine-specific NDK paths. Review resulting diffs; never commit local NDK paths.
 - m160 removes `skia_use_libavif`; both product configs and Android `COMMON_ARGS` omit it.
-- Configuration: release, static vendored dependencies, Ganesh GL, FreeType custom-empty font
-  manager, HarfBuzz, ICU, PNG/JPEG/GIF/WebP decoders, API 24, 16 KB segment requirements.
+- Configuration: release, static vendored dependencies, Ganesh GL, FreeType custom-empty decoder and Android character fallback manager with vendored Expat, HarfBuzz, ICU, PNG/JPEG/GIF/WebP decoders, API 24, 16 KB segment requirements.
 - Recorded builds: Windows (2026-11-13) and Linux Mint 22.3 (2026-11-17), both NDK 28.2.13676358,
   clang 19.0.1, GN 2175. Sources now include `SkottieRuntimeEdits.cpp`, `SkottieRuntimeJni.cpp`
   and the `wmotion_core` source set.

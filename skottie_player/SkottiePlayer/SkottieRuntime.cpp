@@ -33,6 +33,10 @@
 #include "skottie_player/SkottiePlayer/SkottieRuntimeInternal.h"
 #include "skottie_player/wmotion_core/AnimationBuilder.h"
 
+#include "include/ports/SkFontMgr_android.h"
+#include "include/ports/SkFontScanner_FreeType.h"
+#include "skottie_player/wmotion_core/FallbackFonts.h"
+
 #include <android/bitmap.h>
 #include <jni.h>
 
@@ -48,6 +52,12 @@ using namespace wmotion_android;
 using wmotion::Resources;
 
 namespace {
+
+sk_sp<SkFontMgr> systemFallback() {
+    static auto manager = wmotion::CharacterFallback(
+            {}, SkFontMgr_New_Android(nullptr, SkFontScanner_Make_FreeType()));
+    return manager;
+}
 
 constexpr jint kRuntimeVersion = 1;
 
@@ -173,7 +183,19 @@ JNIEXPORT void JNICALL RT(nSetResourceCacheLimit)(JNIEnv*, jobject, jlong handle
 // ---- Resources -----------------------------------------------------------------------------
 
 JNIEXPORT jlong JNICALL RT(nCreateResources)(JNIEnv*, jobject) {
-    return reinterpret_cast<jlong>(new Resources());
+    auto resources = sk_make_sp<Resources>();
+    resources->fallback = systemFallback();
+    return reinterpret_cast<jlong>(resources.release());
+}
+
+JNIEXPORT jboolean JNICALL RT(nSetSystemFontFallback)(JNIEnv*,
+                                                      jobject,
+                                                      jlong handle,
+                                                      jboolean enabled) {
+    if (!handle)
+        return JNI_FALSE;
+    reinterpret_cast<Resources*>(handle)->fallback = enabled ? systemFallback() : nullptr;
+    return JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL RT(nDeleteResources)(JNIEnv*, jobject, jlong handle) {
@@ -301,6 +323,9 @@ JNIEXPORT jlong JNICALL RT(nCreateAnimation)(JNIEnv* env, jobject, jlong engineH
     animation->fObserver = sk_make_sp<wmotion::LayerObserver>(animation->fLog);
     if (resourcesHandle) {
         animation->fResources = sk_ref_sp(reinterpret_cast<Resources*>(resourcesHandle));
+    } else {
+        animation->fResources = sk_make_sp<Resources>();
+        animation->fResources->fallback = systemFallback();
     }
 
     animation->fHooks = sk_make_sp<wmotion::RuntimeHooks>();
@@ -352,6 +377,7 @@ JNIEXPORT jboolean JNICALL RT(nDraw)(JNIEnv*, jobject, jlong handle, jint target
     // Whatever happens below, hand vertex attribute state back clean.
     const VertexStateRestore restoreVertexState(animation->fEngine.get());
 
+    animation->fHooks->setTime(timeSeconds);
     animation->fAnimation->seekFrameTime(timeSeconds);
 
     const SkRect destination = SkRect::MakeWH(targetWidth, targetHeight);

@@ -153,7 +153,9 @@ bool parse_fonts(Reader& job, const std::string& directory, std::vector<FontEntr
         if (!object) return job.fail("every entry of 'fonts' must be an object");
         Reader reader(*object, "job.fonts[" + std::to_string(fonts->size()) + "]", error);
         FontEntry entry;
-        if (!reader.checkKeys({"name", "file"}) || !reader.string("name", true, &entry.fName) ||
+        if (!reader.checkKeys({"name", "file", "fallback"}) ||
+            !reader.boolean("fallback", false, &entry.fFallback) ||
+            !reader.string("name", true, &entry.fName) ||
             !reader.string("file", true, &entry.fFile)) {
             return false;
         }
@@ -295,11 +297,32 @@ bool LoadRenderJob(const std::string& jobPath, RenderJob* job, std::string* erro
     LoadedJob loaded;
     if (!load_json(jobPath, &loaded, error, &job->fTimes)) return false;
     Reader reader(loaded.fDom->root().as<ObjectValue>(), "job", error);
-    if (!reader.checkKeys({"contract", "document", "fonts", "images", "frames", "scale",
-                           "background", "outputs"}) ||
-        !check_contract(reader) ||
-        !reader.string("document", true, &job->fDocumentFile)) {
+    if (!reader.checkKeys({"contract",
+                           "document",
+                           "fonts",
+                           "images",
+                           "frames",
+                           "scale",
+                           "background",
+                           "outputs",
+                           "slots"}) ||
+        !check_contract(reader) || !reader.string("document", true, &job->fDocumentFile)) {
         return false;
+    }
+    if (!reader.absent("slots")) {
+        // Keep exact JSON numbers and strings in the same representation JNI receives.
+        std::string parseError;
+        auto parsed = json11::Json::parse(loaded.fText, parseError, json11::UNIQUE_KEYS);
+        if (!parseError.empty())
+            return reader.fail(parseError);
+        if (!parsed["slots"].is_array())
+            return reader.fail("slots must be an array");
+        job->fSlots = parsed["slots"].array_items();
+        for (const auto& slot : job->fSlots) {
+            if (slot.object_items().size() != 3 || !slot["type"].is_string() ||
+                !slot["id"].is_string() || !slot.object_items().count("value"))
+                return reader.fail("each slot needs type, id and value");
+        }
     }
     if (job->fDocumentFile.empty()) return reader.fail("field 'document' must not be empty");
     job->fDocumentPath = ResolvePath(loaded.fDirectory, job->fDocumentFile);
@@ -335,12 +358,19 @@ bool LoadMeasureJob(const std::string& jobPath, MeasureJob* job, std::string* er
         if (!object) return reader.fail("every entry of 'items' must be an object");
         Reader item(*object, "job.items[" + std::to_string(job->fItems.size()) + "]", error);
         MeasureItem out;
-        double fontSize = 0, lineHeight = 0, boxWidth = 0, boxHeight = 0;
-        if (!item.checkKeys({"id", "fontName", "text", "fontSize", "lineHeight", "boxWidth",
-                             "boxHeight", "align", "resize"}) ||
-            !item.string("id", true, &out.fId) ||
-            !item.string("fontName", true, &out.fFontName) ||
-            !item.string("text", true, &out.fText) ||
+        double ascent = 0, fontSize = 0, lineHeight = 0, boxWidth = 0, boxHeight = 0;
+        if (!item.checkKeys({"id",
+                             "fontName",
+                             "text",
+                             "fontSize",
+                             "lineHeight",
+                             "boxWidth",
+                             "boxHeight",
+                             "align",
+                             "resize",
+                             "ascent"}) ||
+            !item.string("id", true, &out.fId) || !item.string("fontName", true, &out.fFontName) ||
+            !item.string("text", true, &out.fText) || !item.number("ascent", false, &ascent) ||
             !item.number("fontSize", true, &fontSize) ||
             !item.number("lineHeight", true, &lineHeight) ||
             !item.number("boxWidth", true, &boxWidth) ||
@@ -354,6 +384,7 @@ bool LoadMeasureJob(const std::string& jobPath, MeasureJob* job, std::string* er
         if (fontSize <= 0) return item.fail("field 'fontSize' must be positive");
         if (boxWidth < 0 || boxHeight < 0) return item.fail("box size must not be negative");
         if (!ids.insert(out.fId).second) return item.fail("id '" + out.fId + "' appears twice");
+        out.fAscent = static_cast<float>(ascent);
         out.fFontSize = static_cast<float>(fontSize);
         out.fLineHeight = static_cast<float>(lineHeight);
         out.fBoxWidth = static_cast<float>(boxWidth);

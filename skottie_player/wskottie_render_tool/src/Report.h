@@ -67,6 +67,7 @@ struct ReportData {
     std::vector<std::string> fUnusedFonts;
     std::vector<std::string> fUnusedImages;
 
+    std::string fMarkers = "[]";
     bool                  fHasLayers = false;
     std::vector<LayerRow> fLayers;
 

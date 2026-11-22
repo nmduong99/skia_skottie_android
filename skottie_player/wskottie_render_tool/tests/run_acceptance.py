@@ -22,6 +22,7 @@ import sys
 import traceback
 
 import checks_content
+import checks_h40
 import checks_core
 import checks_rules
 import checks_times
@@ -118,6 +119,10 @@ def main():
             status, detail = run_one(function, ctx)
             rules.append(status)
             print("%-7s H26   %s: %s" % (status, title, detail))
+        for title, function in checks_h40.CHECKS:
+            status, detail = run_one(function, ctx)
+            rules.append(status)
+            print("%-7s H40   %s: %s" % (status, title, detail))
         status, detail = run_one(runtime_hooks, ctx)
         rules.append(status)
         print("%-7s H35A  Runtime hooks: %s" % (status, detail))

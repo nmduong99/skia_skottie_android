@@ -2,7 +2,7 @@
  * wmotion core: registered fonts and images, and the resource provider Skottie asks.
  *
  * Lookup order, images: registered image, data: URI in the document, empty live slot.
- * Fonts: registered typeface, data:font/ URI, none. There is no file or system font fallback.
+ * Fonts: registered typeface, data:font/ URI, none. Character fallback is configured independently.
  */
 
 #ifndef WMOTION_CORE_RESOURCES_H
@@ -16,8 +16,10 @@
 #include "skottie_player/wmotion_core/Log.h"
 
 #include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace wmotion {
 
@@ -44,6 +46,9 @@ private:
 
 class Resources final : public SkRefCnt {
 public:
+    std::optional<std::string> fontName(const SkTypeface*);
+    std::optional<std::string> imageName(const skresources::ImageAsset*);
+    sk_sp<SkFontMgr> fallback;  // configured before build or measure, serialized by caller
     sk_sp<SkTypeface> font(const std::string& name);
     void setFont(const std::string& name, sk_sp<SkTypeface> typeface);
 
@@ -76,11 +81,13 @@ public:
     RuntimeResourceProvider(sk_sp<Resources> resources, sk_sp<LogSink> log,
                             ResourceLookupListener* listener = nullptr);
 
+    std::optional<std::string> embeddedImageName(const skresources::ImageAsset*) const;
     sk_sp<skresources::ImageAsset> loadImageAsset(const char path[], const char name[],
                                                   const char id[]) const override;
     sk_sp<SkTypeface> loadTypeface(const char name[], const char url[]) const override;
 
 private:
+    mutable std::unordered_map<const skresources::ImageAsset*, std::string> fEmbeddedNames;
     const sk_sp<Resources>                     fResources;
     const sk_sp<LogSink>                       fLog;
     const sk_sp<skresources::ResourceProvider> fDataUri;

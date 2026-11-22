@@ -36,9 +36,8 @@ Rules:
   current measure/render agreement promise.
 
 - No include of `jni.h`, Android, GLES/EGL or Ganesh headers; no file or network access.
-- No system font, family-name or path fallback. A missing font stays missing.
-- The builder sets a resource provider, the HarfBuzz shaping factory, the observer and the
-  logger, and deliberately no font manager: that is what the device has always done.
+- [H40](../contracts/H40-runtime-api.md) adds an optional character-only manager, deterministic file order on host and Android system glyphs on device. The resource provider still owns primary face lookup.
+- Both products use the same full slot codec, decorator registry and per-animation seek clock. The host parses jobs and the Android adapter owns system discovery.
 - A sink decides presentation. Core code formats complete messages and never truncates.
 - A behavior change here changes the Android library. Follow ADR-005: resolve it with the owner
   first, then rebuild Android and compare exports (host acceptance check 20).

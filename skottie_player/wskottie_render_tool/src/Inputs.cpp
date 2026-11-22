@@ -9,6 +9,8 @@
 #include "skottie_player/wskottie_render_tool/src/Files.h"
 #include "skottie_player/wskottie_render_tool/src/Json.h"
 
+#include "skottie_player/wmotion_core/FallbackFonts.h"
+
 #include <cmath>
 #include <set>
 
@@ -46,6 +48,7 @@ const char* source_name(wmotion::ResourceSource source) {
 
 bool RegisterFonts(const std::vector<FontEntry>& fonts, wmotion::Resources* resources,
                    std::string* error) {
+    std::vector<sk_sp<SkTypeface>> fallback;
     for (const FontEntry& font : fonts) {
         std::string bytes;
         if (!ReadFile(font.fPath, &bytes)) {
@@ -58,8 +61,11 @@ bool RegisterFonts(const std::vector<FontEntry>& fonts, wmotion::Resources* reso
             *error = "font file '" + font.fFile + "' is not a usable TTF/OTF file";
             return false;
         }
+        if (font.fFallback)
+            fallback.push_back(typeface);
         resources->setFont(font.fName, std::move(typeface));
     }
+    resources->fallback = wmotion::CharacterFallback(std::move(fallback));
     return true;
 }
 
@@ -174,11 +180,20 @@ void DescribeResources(const DocumentScan& scan, const RenderJob& job, const Ima
         }
     }
 
+    std::set<std::string> slotFonts, slotImages;
+    for (const auto& slot : job.fSlots) {
+        if (slot["type"].string_value() == "text")
+            slotFonts.insert(slot["value"]["fontName"].string_value());
+        if (slot["type"].string_value() == "image")
+            slotImages.insert(slot["value"].string_value());
+    }
     for (const FontEntry& font : job.fFonts) {
-        if (!fontSources.count(font.fName)) report->fUnusedFonts.push_back(font.fName);
+        if (!font.fFallback && !slotFonts.count(font.fName) && !fontSources.count(font.fName))
+            report->fUnusedFonts.push_back(font.fName);
     }
     for (const ImageEntry& image : job.fImages) {
-        if (!declaredImages.count(image.fAssetId)) report->fUnusedImages.push_back(image.fAssetId);
+        if (!slotImages.count(image.fAssetId) && !declaredImages.count(image.fAssetId))
+            report->fUnusedImages.push_back(image.fAssetId);
     }
 }
 

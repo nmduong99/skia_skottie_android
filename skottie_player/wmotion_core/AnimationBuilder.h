@@ -20,7 +20,7 @@ namespace wmotion {
 // |resources| may be null: only data: URIs in the document are then resolved.
 // |listener| may be null and is used only together with |resources|.
 // Pass a fresh |hooks| per animation. Use it only after a successful build and while the
-// animation is alive. Omit it for ordinary render jobs.
+// animation is alive. CPU jobs retain it for slot edits and markers.
 // Returns null when Skottie builds no animation; the reasons are in |log|.
 sk_sp<skottie::Animation> BuildAnimation(const char json[], size_t size,
                                          sk_sp<Resources> resources,

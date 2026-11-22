@@ -15,9 +15,14 @@ sk_sp<skottie::Animation> BuildAnimation(const char json[], size_t size,
                                          sk_sp<RuntimeHooks> hooks) {
     RegisterCodecsOnce();
 
+    auto fallback = resources ? resources->fallback : nullptr;
     sk_sp<skresources::ResourceProvider> provider;
     if (resources) {
-        provider = sk_make_sp<RuntimeResourceProvider>(std::move(resources), log, listener);
+        auto runtimeProvider =
+                sk_make_sp<RuntimeResourceProvider>(std::move(resources), log, listener);
+        if (hooks)
+            hooks->setProvider(runtimeProvider);
+        provider = std::move(runtimeProvider);
     } else {
         provider = skresources::DataURIResourceProviderProxy::Make(
                 nullptr, skresources::ImageDecodeStrategy::kPreDecode, FontManager());
@@ -25,12 +30,19 @@ sk_sp<skottie::Animation> BuildAnimation(const char json[], size_t size,
 
     skottie::Animation::Builder builder;
     auto animation = builder.setMarkerObserver(hooks)
-            .setResourceProvider(std::move(provider))
-            .setTextShapingFactory(sk_make_sp<SkShapers::HarfbuzzFactory>())
-            .setPropertyObserver(std::move(observer))
-            .setLogger(sk_make_sp<SkottieLogger>(std::move(log)))
-            .make(json, size);
-    if (animation && hooks) hooks->attach(*animation, builder.getSlotManager());
+                             .setFontManager(std::move(fallback))
+                             .setResourceProvider(std::move(provider))
+                             .setTextShapingFactory(sk_make_sp<SkShapers::HarfbuzzFactory>())
+                             .setPropertyObserver(observer)
+                             .setLogger(sk_make_sp<SkottieLogger>(log))
+                             .make(json, size);
+    if (animation && hooks) {
+        auto slots = builder.getSlotManager();
+        if (!slots->getSlotInfo().fTextSlotIDs.empty()) {
+            hooks->configureHighlight(json, size, std::move(observer), std::move(log));
+        }
+        hooks->attach(*animation, std::move(slots));
+    }
     return animation;
 }
 

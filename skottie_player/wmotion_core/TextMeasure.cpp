@@ -47,7 +47,7 @@ TextMeasureResult MeasureText(const sk_sp<SkTypeface>& typeface,
             kMaxSize,
             request.fLineHeight,
             /*fLineShift=*/0,
-            /*fAscent=*/0,
+            request.fAscent,
             kAligns[std::min(std::max(request.fAlign, 0), 2)],
             skottie::Shaper::VAlign::kVisualCenter,
             kResize[std::min(std::max(request.fResize, 0), 2)],
@@ -62,9 +62,12 @@ TextMeasureResult MeasureText(const sk_sp<SkTypeface>& typeface,
             /*fFontFamily=*/nullptr,
     };
     const std::string text = NormalizeLineBreaks(request.fText);
-    const auto result = skottie::Shaper::Shape(SkString(text.data(), text.size()), desc, box,
-                                               FontManager(),
-                                               sk_make_sp<SkShapers::HarfbuzzFactory>());
+    const auto result =
+            skottie::Shaper::Shape(SkString(text.data(), text.size()),
+                                   desc,
+                                   box,
+                                   request.fFallback ? request.fFallback : FontManager(),
+                                   sk_make_sp<SkShapers::HarfbuzzFactory>());
     const SkRect bounds = result.computeVisualBounds();
     uint32_t lines = 0;
     for (const auto& fragment : result.fFragments) {

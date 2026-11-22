@@ -92,3 +92,7 @@ CPU rendering for host tests. The canvas is borrowed for one synchronous draw. C
 frame, uploading/copying pixels or isolating pending effects on an intermediate surface can add
 cost. These costs are inferred from the callback path and have not been benchmarked. H35A ships
 live image slots for registered images and textures. External drawing remains a separate design.
+
+## H40 inventory update
+
+The historical decisions above describe H35A. H40 exposes complete text values, typed slot readback, layer skew/axis, character fallback, glyph decorators, ascent-aware measurement and CPU job edits/marker reports. The additive descriptors and limits are in the [H40 contract](H40-runtime-api.md).

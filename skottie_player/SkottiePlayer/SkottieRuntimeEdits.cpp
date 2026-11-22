@@ -44,6 +44,18 @@ JNIEXPORT jboolean JNICALL RT(nSetLayerTransform)(JNIEnv* env, jobject, jlong ha
     return JNI_TRUE;
 }
 
+JNIEXPORT jboolean JNICALL RT(nSetLayerSkew)(
+        JNIEnv* env, jobject, jlong handle, jstring layerName, jfloat degrees, jfloat axisDegrees) {
+    auto* layer = find_layer(env, handle, layerName);
+    if (!layer || !layer->fTransform || !std::isfinite(degrees) || !std::isfinite(axisDegrees))
+        return JNI_FALSE;
+    auto transform = layer->fTransform->get();
+    transform.fSkew = degrees;
+    transform.fSkewAxis = axisDegrees;
+    layer->fTransform->set(transform);
+    return JNI_TRUE;
+}
+
 JNIEXPORT jboolean JNICALL RT(nSetLayerOpacity)(JNIEnv* env, jobject, jlong handle,
                                                 jstring layerName, jfloat opacity) {
     auto* layer = find_layer(env, handle, layerName);
@@ -72,13 +84,7 @@ JNIEXPORT jboolean JNICALL RT(nSetLayerText)(JNIEnv* env, jobject, jlong handle,
         value.fText.set(utf8.data(), utf8.size());
     }
     if (!std::isnan(fontSize) && fontSize > 0) {
-        if (value.fTextSize > 0) {
-            // Line height and ascent are authored relative to the size.
-            const float ratio = fontSize / value.fTextSize;
-            value.fLineHeight *= ratio;
-            value.fAscent *= ratio;
-        }
-        value.fTextSize = fontSize;
+        wmotion::ResizeText(value, fontSize);
     }
     if (fillArgb != 0) {
         value.fFillColor = static_cast<SkColor>(fillArgb);
@@ -99,10 +105,18 @@ JNIEXPORT jstring JNICALL RT(nListEditableLayers)(JNIEnv* env, jobject, jlong ha
 }
 
 // ---- Text measurement ----------------------------------------------------------------------
-JNIEXPORT jboolean JNICALL RT(nMeasureText)(JNIEnv* env, jobject, jlong handle, jstring fontName,
-                                            jstring text, jfloat fontSize, jfloat lineHeight,
-                                            jfloat boxWidth, jfloat boxHeight, jint align,
-                                            jint resize, jfloatArray out) {
+static jboolean measure(JNIEnv* env,
+                        jlong handle,
+                        jstring fontName,
+                        jstring text,
+                        jfloat fontSize,
+                        jfloat lineHeight,
+                        jfloat boxWidth,
+                        jfloat boxHeight,
+                        jint align,
+                        jint resize,
+                        jfloat ascent,
+                        jfloatArray out) {
     std::string name;
     wmotion::TextMeasureRequest request;
     if (!handle || !out || env->GetArrayLength(out) < 7 || !to_utf8(env, fontName, &name) ||
@@ -112,6 +126,8 @@ JNIEXPORT jboolean JNICALL RT(nMeasureText)(JNIEnv* env, jobject, jlong handle, 
     const sk_sp<SkTypeface> typeface = reinterpret_cast<wmotion::Resources*>(handle)->font(name);
     if (!typeface) return JNI_FALSE;
 
+    request.fAscent = ascent;
+    request.fFallback = reinterpret_cast<wmotion::Resources*>(handle)->fallback;
     request.fFontSize = fontSize;
     request.fLineHeight = lineHeight;
     request.fBoxWidth = boxWidth;
@@ -125,6 +141,61 @@ JNIEXPORT jboolean JNICALL RT(nMeasureText)(JNIEnv* env, jobject, jlong handle, 
     };
     env->SetFloatArrayRegion(out, 0, 7, values);
     return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL RT(nMeasureText)(JNIEnv* env,
+                                            jobject,
+                                            jlong handle,
+                                            jstring fontName,
+                                            jstring text,
+                                            jfloat fontSize,
+                                            jfloat lineHeight,
+                                            jfloat boxWidth,
+                                            jfloat boxHeight,
+                                            jint align,
+                                            jint resize,
+                                            jfloatArray out) {
+    return measure(env,
+                   handle,
+                   fontName,
+                   text,
+                   fontSize,
+                   lineHeight,
+                   boxWidth,
+                   boxHeight,
+                   align,
+                   resize,
+                   0,
+                   out);
+}
+
+JNIEXPORT jboolean JNICALL RT(nMeasureTextWithAscent)(JNIEnv* env,
+                                                      jobject,
+                                                      jlong handle,
+                                                      jstring fontName,
+                                                      jstring text,
+                                                      jfloat fontSize,
+                                                      jfloat lineHeight,
+                                                      jfloat boxWidth,
+                                                      jfloat boxHeight,
+                                                      jint align,
+                                                      jint resize,
+                                                      jfloat ascent,
+                                                      jfloatArray out) {
+    if (!std::isfinite(ascent))
+        return JNI_FALSE;
+    return measure(env,
+                   handle,
+                   fontName,
+                   text,
+                   fontSize,
+                   lineHeight,
+                   boxWidth,
+                   boxHeight,
+                   align,
+                   resize,
+                   ascent,
+                   out);
 }
 
 // ---- Log -----------------------------------------------------------------------------------

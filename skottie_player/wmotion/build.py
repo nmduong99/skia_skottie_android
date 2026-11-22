@@ -75,8 +75,8 @@ skia_use_libwebp_encode = false
 skia_use_freetype = true
 skia_use_harfbuzz = true
 skia_use_icu = true
-skia_use_expat = false
-skia_enable_fontmgr_android = false
+skia_use_expat = true
+skia_enable_fontmgr_android = true
 skia_enable_fontmgr_android_ndk = false
 skia_enable_fontmgr_custom_empty = true
 

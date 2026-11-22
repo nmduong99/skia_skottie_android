@@ -93,39 +93,23 @@ bool RuntimeHooks::setImage(const SkString& id, const std::string& assetId, Reso
 }
 
 bool RuntimeHooks::setText(const SkString& id, const TextSlotEdit& edit, Resources* resources) {
-    using VAlign = skottie::Shaper::VAlign;
-    constexpr SkTextUtils::Align aligns[] = {
-            SkTextUtils::kLeft_Align, SkTextUtils::kRight_Align, SkTextUtils::kCenter_Align};
-    auto value = fSlots->getTextSlot(id);
-    if (!value || edit.horizontalAlign < -1 || edit.horizontalAlign > 2 ||
-        edit.verticalAlign < -1 || edit.verticalAlign > static_cast<int>(VAlign::kVisualBottom)) {
+    if (edit.horizontalAlign < -1 || edit.verticalAlign < -1)
         return false;
-    }
-    if (edit.size) {
-        if (!std::isfinite(*edit.size) || *edit.size <= 0)
-            return false;
-        value->fTextSize = *edit.size;
-    }
-    if (edit.box) {
-        if (!edit.box->isFinite() || !edit.box->isSorted() || !std::isfinite(edit.box->width()) ||
-            !std::isfinite(edit.box->height()))
-            return false;
-        value->fBox = *edit.box;
-    }
-    if (edit.fontName) {
-        value->fTypeface = resources ? resources->font(*edit.fontName) : nullptr;
-        if (!value->fTypeface)
-            return false;
-    }
-    if (edit.text) {
-        auto text = NormalizeLineBreaks(*edit.text);
-        value->fText.set(text.data(), text.size());
-    }
+    json11::Json::object patch;
+    if (edit.text)
+        patch["text"] = *edit.text;
+    if (edit.fontName)
+        patch["fontName"] = *edit.fontName;
+    if (edit.size)
+        patch["fontSize"] = *edit.size;
+    if (edit.box)
+        patch["box"] = json11::Json::array{
+                edit.box->x(), edit.box->y(), edit.box->width(), edit.box->height()};
     if (edit.horizontalAlign >= 0)
-        value->fHAlign = aligns[edit.horizontalAlign];
+        patch["horizontalAlign"] = edit.horizontalAlign;
     if (edit.verticalAlign >= 0)
-        value->fVAlign = static_cast<VAlign>(edit.verticalAlign);
-    return fSlots->setTextSlot(id, *value);
+        patch["verticalAlign"] = edit.verticalAlign;
+    return patchText(id, patch, resources);
 }
 
 }  // namespace wmotion

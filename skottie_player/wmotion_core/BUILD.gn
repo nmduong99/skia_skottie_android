@@ -10,6 +10,11 @@ skia_source_set("wmotion_core") {
   check_includes = false
 
   sources = [
+    "../SkottiePlayer/json11.cpp",
+    "SlotValues.cpp",
+    "Decorations.cpp",
+    "HighlightIsolation.cpp",
+    "FallbackFonts.cpp",
     "AnimationBuilder.cpp",
     "AnimationBuilder.h",
     "LayerObserver.cpp",
@@ -28,6 +33,7 @@ skia_source_set("wmotion_core") {
 
   deps = [
     "//:skia",
+    "//modules/jsonreader",
     "//modules/skottie",
     "//modules/skresources",
     "//modules/sksg",

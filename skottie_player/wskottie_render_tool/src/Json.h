@@ -30,6 +30,10 @@ public:
     void integer(long long value);
     void boolean(bool value);
     void null();
+    void encodedValue(std::string_view json) {
+        beforeValue();
+        fOut.append(json);
+    }
 
     // Convenience for "name": value members.
     void member(std::string_view name, std::string_view value) { key(name); string(value); }

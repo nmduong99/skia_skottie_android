@@ -204,3 +204,7 @@ rule cases and three focused upgrade cases. AC-20 rebuilds all three Android ABI
 exact 30 exported names; each also passes 16 KB alignment checks. AC-19 clean Debian/container
 execution remains owner-deferred, so the runner returns 3. Local linkage lists only C/C++ runtime
 libraries and the glibc floor is 2.38. Android device behavior remains a separate owner gate.
+
+## H40 CPU jobs
+
+The [H40 contract](../../docs/wmotion/contracts/H40-runtime-api.md) adds registered fallback files, pre-seek slot edits, ascent-aware measurement and marker reports. It supersedes the original builder font-manager decision for opted-in jobs.

@@ -42,6 +42,8 @@ int RunMeasure(const std::string& jobPath, const std::string& outputDirectory) {
         json.memberBoolean("ok", typeface != nullptr);
         if (typeface) {
             wmotion::TextMeasureRequest request;
+            request.fAscent = item.fAscent;
+            request.fFallback = resources->fallback;
             request.fText = item.fText;   // the shared code normalizes line breaks
             request.fFontSize = item.fFontSize;
             request.fLineHeight = item.fLineHeight;
